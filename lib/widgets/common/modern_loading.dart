@@ -1,0 +1,667 @@
+// lib/widgets/common/modern_loading.dart
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../theme/design_tokens.dart';
+
+/// 现代 Shimmer 加载效果
+///
+/// 特点:
+/// - 渐变扫光动画
+/// - 支持自定义颜色
+/// - 符合 Material 3 风格
+class ModernShimmer extends StatefulWidget {
+  final Widget child;
+  final Duration duration;
+  final Color? baseColor;
+  final Color? highlightColor;
+
+  const ModernShimmer({
+    super.key,
+    required this.child,
+    this.duration = const Duration(milliseconds: 1500),
+    this.baseColor,
+    this.highlightColor,
+  });
+
+  @override
+  State<ModernShimmer> createState() => _ModernShimmerState();
+}
+
+class _ModernShimmerState extends State<ModernShimmer>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: widget.duration,
+      vsync: this,
+    )..repeat();
+    _animation = Tween<double>(begin: -2, end: 2).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOutSine),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor = widget.baseColor ?? const Color(0xFFE8ECE8);
+    final highlightColor = widget.highlightColor ?? Colors.white;
+
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) {
+            return LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.centerRight,
+              colors: [
+                baseColor,
+                highlightColor,
+                baseColor,
+              ],
+              stops: const [0.0, 0.5, 1.0],
+              transform: _SlideGradientTransform(_animation.value),
+            ).createShader(bounds);
+          },
+          child: widget.child,
+        );
+      },
+    );
+  }
+}
+
+class _SlideGradientTransform extends GradientTransform {
+  final double slidePercent;
+
+  const _SlideGradientTransform(this.slidePercent);
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
+    return Matrix4.translationValues(bounds.width * slidePercent, 0, 0);
+  }
+}
+
+/// 攻略卡片骨架屏 - 现代风格
+class ModernGuideCardSkeleton extends StatelessWidget {
+  const ModernGuideCardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: EdgeInsets.symmetric(vertical: 8.h),
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: DesignTokens.neuBackground,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        boxShadow: DesignTokens.neuRaised,
+      ),
+      child: Row(
+        children: [
+          // 图片占位
+          Container(
+            width: 72.w,
+            height: 72.w,
+            decoration: BoxDecoration(
+              color: DesignTokens.neuBackground,
+              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+            ),
+          ),
+          SizedBox(width: 16.w),
+          // 内容占位
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 标题
+                Container(
+                  height: 18.h,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: DesignTokens.neuBackground,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                // 副标题
+                Container(
+                  height: 14.h,
+                  width: 0.6.sw,
+                  decoration: BoxDecoration(
+                    color: DesignTokens.neuBackground,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                // 日期
+                Container(
+                  height: 12.h,
+                  width: 0.4.sw,
+                  decoration: BoxDecoration(
+                    color: DesignTokens.neuBackground,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 带动画的骨架屏列表
+class ModernSkeletonList extends StatelessWidget {
+  final int itemCount;
+
+  const ModernSkeletonList({super.key, this.itemCount = 3});
+
+  @override
+  Widget build(BuildContext context) {
+    return ModernShimmer(
+      child: ListView.builder(
+        padding: EdgeInsets.symmetric(horizontal: 16.w),
+        itemCount: itemCount,
+        itemBuilder: (context, index) => const ModernGuideCardSkeleton(),
+      ),
+    );
+  }
+}
+
+/// 脉冲 Logo 加载动画
+class PulsingLogoLoader extends StatefulWidget {
+  final double size;
+  final Color? color;
+
+  const PulsingLogoLoader({
+    super.key,
+    this.size = 80,
+    this.color,
+  });
+
+  @override
+  State<PulsingLogoLoader> createState() => _PulsingLogoLoaderState();
+}
+
+class _PulsingLogoLoaderState extends State<PulsingLogoLoader>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _opacityAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 1200),
+      vsync: this,
+    )..repeat(reverse: true);
+
+    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+
+    _opacityAnimation = Tween<double>(begin: 0.7, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.color ?? DesignTokens.forestGreen;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Opacity(
+          opacity: _opacityAnimation.value,
+          child: Transform.scale(
+            scale: _scaleAnimation.value,
+            child: Container(
+              width: widget.size,
+              height: widget.size,
+              decoration: BoxDecoration(
+                gradient: DesignTokens.primaryGradient,
+                borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withOpacity(0.3),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.flight_takeoff_rounded,
+                size: widget.size * 0.5,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 现代加载页面 - 仅显示脉冲 Logo
+class ModernLoadingPage extends StatelessWidget {
+  const ModernLoadingPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final backgroundColor = isDark ? const Color(0xFF0F172A) : DesignTokens.neuBackground;
+
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      color: backgroundColor,
+      child: Center(
+        child: PulsingLogoLoader(
+          size: 80,
+          color: isDark ? DesignTokens.mintGreen : null,
+        ),
+      ),
+    );
+  }
+}
+
+/// 攻略详情页骨架屏
+class GuideDetailSkeleton extends StatelessWidget {
+  const GuideDetailSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0F172A) : null,
+      body: CustomScrollView(
+        slivers: [
+          // 封面区域骨架
+          SliverAppBar(
+            expandedHeight: 200.h,
+            pinned: true,
+            backgroundColor: isDark ? const Color(0xFF1E293B) : DesignTokens.oceanBlue,
+            flexibleSpace: FlexibleSpaceBar(
+              background: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? [const Color(0xFF1E293B), const Color(0xFF334155)]
+                        : [DesignTokens.oceanBlue, DesignTokens.leafGreen],
+                  ),
+                ),
+                child: Container(
+                  alignment: Alignment.bottomLeft,
+                  padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 60.h),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 标题骨架
+                      Container(
+                        height: 24.h,
+                        width: 0.5.sw,
+                        decoration: BoxDecoration(
+                          color: Colors.white24,
+                          borderRadius: BorderRadius.circular(4.r),
+                        ),
+                      ),
+                      SizedBox(height: 12.h),
+                      // 目的地骨架
+                      Container(
+                        height: 16.h,
+                        width: 0.3.sw,
+                        decoration: BoxDecoration(
+                          color: Colors.white24,
+                          borderRadius: BorderRadius.circular(4.r),
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                      // 日期骨架
+                      Container(
+                        height: 14.h,
+                        width: 0.25.sw,
+                        decoration: BoxDecoration(
+                          color: Colors.white24,
+                          borderRadius: BorderRadius.circular(4.r),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // 内容骨架
+          SliverToBoxAdapter(
+            child: ModernShimmer(
+              child: Container(
+                padding: EdgeInsets.all(16.r),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 地图区域骨架
+                    Container(
+                      height: 150.h,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: DesignTokens.neuBackground,
+                        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                      ),
+                    ),
+                    SizedBox(height: 24.h),
+                    // 标题
+                    Container(
+                      height: 20.h,
+                      width: 100.w,
+                      decoration: BoxDecoration(
+                        color: DesignTokens.neuBackground,
+                        borderRadius: BorderRadius.circular(4.r),
+                      ),
+                    ),
+                    SizedBox(height: 16.h),
+                    // 卡片骨架列表
+                    ...List.generate(3, (index) => _buildCardSkeleton(isDark)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCardSkeleton(bool isDark) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 12.h),
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+      ),
+      child: Row(
+        children: [
+          // 时间列
+          Container(
+            width: 50.w,
+            height: 14.h,
+            decoration: BoxDecoration(
+              color: DesignTokens.neuBackground,
+              borderRadius: BorderRadius.circular(4.r),
+            ),
+          ),
+          SizedBox(width: 12.w),
+          // 节点圆圈
+          Container(
+            width: 28.w,
+            height: 28.w,
+            decoration: BoxDecoration(
+              color: DesignTokens.neuBackground,
+              shape: BoxShape.circle,
+            ),
+          ),
+          SizedBox(width: 12.w),
+          // 卡片内容
+          Expanded(
+            child: Container(
+              height: 60.h,
+              decoration: BoxDecoration(
+                color: DesignTokens.neuBackground,
+                borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 个人中心骨架屏
+class ProfileSkeleton extends StatelessWidget {
+  const ProfileSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: isDark
+              ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
+              : [
+                  DesignTokens.oceanBlue.withValues(alpha: 0.08),
+                  Colors.white,
+                ],
+          stops: const [0.0, 0.3],
+        ),
+      ),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              // 标题栏
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: DesignTokens.spacingMd,
+                  vertical: 12.h,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      height: 22.h,
+                      width: 80.w,
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white10 : Colors.grey[200],
+                        borderRadius: BorderRadius.circular(4.r),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 8.h),
+
+              // 用户卡片骨架
+              ModernShimmer(
+                child: Container(
+                  margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
+                  padding: EdgeInsets.all(20.r),
+                  decoration: BoxDecoration(
+                    gradient: DesignTokens.primaryGradient,
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+                  ),
+                  child: Row(
+                    children: [
+                      // 头像骨架
+                      Container(
+                        width: 64.w,
+                        height: 64.w,
+                        decoration: BoxDecoration(
+                          color: Colors.white24,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      SizedBox(width: 16.w),
+                      // 用户信息骨架
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              height: 20.h,
+                              width: 100.w,
+                              decoration: BoxDecoration(
+                                color: Colors.white24,
+                                borderRadius: BorderRadius.circular(4.r),
+                              ),
+                            ),
+                            SizedBox(height: 8.h),
+                            Container(
+                              height: 14.h,
+                              width: 150.w,
+                              decoration: BoxDecoration(
+                                color: Colors.white24,
+                                borderRadius: BorderRadius.circular(10.r),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 20.h),
+
+              // 统计卡片骨架
+              ModernShimmer(
+                child: Container(
+                  margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
+                  padding: EdgeInsets.all(20.r),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+                    boxShadow: isDark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: List.generate(3, (index) => _buildStatSkeleton(isDark)),
+                  ),
+                ),
+              ),
+              SizedBox(height: 20.h),
+
+              // 菜单卡片骨架
+              ModernShimmer(
+                child: Container(
+                  margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
+                  padding: EdgeInsets.all(16.r),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+                    boxShadow: isDark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                  ),
+                  child: Column(
+                    children: List.generate(4, (index) => _buildMenuItemSkeleton(isDark)),
+                  ),
+                ),
+              ),
+              SizedBox(height: 100.h),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatSkeleton(bool isDark) {
+    return Column(
+      children: [
+        Container(
+          width: 40.w,
+          height: 28.h,
+          decoration: BoxDecoration(
+            color: DesignTokens.neuBackground,
+            borderRadius: BorderRadius.circular(4.r),
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Container(
+          width: 50.w,
+          height: 12.h,
+          decoration: BoxDecoration(
+            color: DesignTokens.neuBackground,
+            borderRadius: BorderRadius.circular(4.r),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMenuItemSkeleton(bool isDark) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 12.h),
+      child: Row(
+        children: [
+          Container(
+            width: 40.w,
+            height: 40.w,
+            decoration: BoxDecoration(
+              color: DesignTokens.neuBackground,
+              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Container(
+              height: 16.h,
+              decoration: BoxDecoration(
+                color: DesignTokens.neuBackground,
+                borderRadius: BorderRadius.circular(4.r),
+              ),
+            ),
+          ),
+          Container(
+            width: 20.w,
+            height: 16.h,
+            decoration: BoxDecoration(
+              color: DesignTokens.neuBackground,
+              borderRadius: BorderRadius.circular(4.r),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

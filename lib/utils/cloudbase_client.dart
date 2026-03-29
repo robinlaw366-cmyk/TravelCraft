@@ -1,0 +1,136 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+/// Token 过期回调类型
+typedef TokenExpiredCallback = void Function();
+
+class CloudBaseClient {
+  late String envId;
+  late String accessToken;
+  late String baseUrl;
+  late Map<String, String> headers;
+
+  /// Token 过期回调
+  TokenExpiredCallback? onTokenExpired;
+
+  CloudBaseClient() {
+    envId = dotenv.env['CLOUDBASE_ENV_ID'] ?? '';
+    accessToken = dotenv.env['CLOUDBASE_ACCESS_TOKEN'] ?? '';
+    baseUrl = 'https://$envId.api.tcloudbasegateway.com';
+    headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'Authorization': 'Bearer $accessToken',
+    };
+  }
+
+  /// 更新访问令牌
+  ///
+  /// [newToken] 新的访问令牌
+  void updateAccessToken(String newToken) {
+    accessToken = newToken;
+    headers['Authorization'] = 'Bearer $newToken';
+  }
+
+  /// 清除访问令牌（用于退出登录）
+  void clearAccessToken() {
+    accessToken = '';
+    headers['Authorization'] = '';
+  }
+
+  /// 统一的HTTP请求方法
+  ///
+  /// [method] 请求方法 (GET, POST, PUT, PATCH, DELETE)
+  /// [path] API路径 (如 /v1/rdb/rest/table_name)
+  /// [body] 请求体数据
+  /// [customHeaders] 自定义headers
+  ///
+  /// 返回响应数据或null
+  Future<dynamic> request(
+    String method,
+    String path, {
+    dynamic body,
+    Map<String, String>? customHeaders,
+  }) async {
+    final url = Uri.parse('$baseUrl$path');
+    final requestHeaders = Map<String, String>.from(headers);
+
+    if (customHeaders != null) {
+      requestHeaders.addAll(customHeaders);
+    }
+
+    try {
+      http.Response response;
+
+      switch (method.toUpperCase()) {
+        case 'GET':
+          response = await http.get(url, headers: requestHeaders);
+          break;
+        case 'POST':
+          response = await http.post(
+            url,
+            headers: requestHeaders,
+            body: body != null ? jsonEncode(body) : null,
+          );
+          break;
+        case 'PUT':
+          response = await http.put(
+            url,
+            headers: requestHeaders,
+            body: body != null ? jsonEncode(body) : null,
+          );
+          break;
+        case 'PATCH':
+          response = await http.patch(
+            url,
+            headers: requestHeaders,
+            body: body != null ? jsonEncode(body) : null,
+          );
+          break;
+        case 'DELETE':
+          response = await http.delete(url, headers: requestHeaders);
+          break;
+        default:
+          throw Exception('不支持的HTTP方法: $method');
+      }
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.body.isEmpty) {
+          return true;
+        }
+        return jsonDecode(response.body);
+      } else {
+        // 检查是否是 Token 过期错误
+        if (response.statusCode == 401) {
+          try {
+            final errorBody = jsonDecode(response.body);
+            final errorCode = errorBody?['code'];
+
+            if (errorCode == 'ACCESS_TOKEN_EXPIRED' ||
+                errorCode == 'UNAUTHORIZED' ||
+                errorCode == 'TOKEN_INVALID') {
+              // 触发 Token 过期回调
+              if (onTokenExpired != null) {
+                onTokenExpired!();
+              }
+
+              return null;
+            }
+          } catch (e) {
+            // JSON 解析失败，可能是其他 401 错误
+          }
+        }
+
+        if (kDebugMode) debugPrint('请求失败: ${response.statusCode}');
+        return null;
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('请求异常: $e');
+      return null;
+    }
+  }
+}
+
+final cloudbase = CloudBaseClient();
