@@ -45,9 +45,6 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<!-- 高德地图配置 -->
-	<key>AMapApiKey</key>
-	<string>YOUR_AMAP_IOS_KEY</string>
 	<!-- 定位权限描述 -->
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>TravelCraft需要访问您的位置以在地图上显示您的旅行地点</string>

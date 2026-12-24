@@ -66,7 +66,9 @@ class UserProfileService {
         },
       );
 
-      if (result != null && result['data'] != null && result['data']['id'] != null) {
+      if (result != null &&
+          result['data'] != null &&
+          result['data']['id'] != null) {
         return UserProfile(
           objectId: result['data']['id'],
           userId: userId,
@@ -146,8 +148,10 @@ class UserProfileService {
       nickname: data['nickname'] as String?,
       avatarUrl: data['avatarUrl'] as String?,
       avatarPresetId: data['avatarPresetId'] as String?,
-      createdAt: data['createdAt'] != null ? _parseDate(data['createdAt']) : null,
-      updatedAt: data['updatedAt'] != null ? _parseDate(data['updatedAt']) : null,
+      createdAt:
+          data['createdAt'] != null ? _parseDate(data['createdAt']) : null,
+      updatedAt:
+          data['updatedAt'] != null ? _parseDate(data['updatedAt']) : null,
     );
   }
 

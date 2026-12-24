@@ -3,9 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
-import 'package:uuid/uuid.dart';
 import '../utils/cloudbase_client.dart';
-import 'tcb_config.dart';
 
 /// 存储服务
 ///
@@ -14,8 +12,6 @@ class StorageService {
   static final StorageService _instance = StorageService._internal();
   factory StorageService() => _instance;
   StorageService._internal();
-
-  final _uuid = const Uuid();
 
   /// 上传文件到云存储
   ///
@@ -118,24 +114,6 @@ class StorageService {
     } catch (e) {
       if (kDebugMode) debugPrint('删除文件失败: $e');
       return false;
-    }
-  }
-
-  /// 获取文件的 MIME 类型
-  String _getMimeType(String filePath) {
-    final ext = path.extension(filePath).toLowerCase();
-    switch (ext) {
-      case '.jpg':
-      case '.jpeg':
-        return 'image/jpeg';
-      case '.png':
-        return 'image/png';
-      case '.gif':
-        return 'image/gif';
-      case '.webp':
-        return 'image/webp';
-      default:
-        return 'application/octet-stream';
     }
   }
 }
