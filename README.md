@@ -149,3 +149,12 @@ flutter analyze   # 0 error / 0 warning
 
 注意：短信验证码本身依赖运营商/短信服务商，没有完全免费的
 开源替代；自托管后端仍需自备短信通道，或改用邮箱/匿名登录。
+
+## iOS TestFlight 发布
+
+真机验证走 TestFlight 内部测试（免审核）。工程已就绪
+（iOS 13+、权限文案、出口合规、云构建 workflow），
+分步指南见 [docs/testflight.md](docs/testflight.md)：
+开通开发者账号 → App Store Connect 建 app →
+网页生成证书/描述文件/API Key 填 GitHub Secrets →
+GitHub Actions 云构建（无需 Mac）→ TestFlight 安装。

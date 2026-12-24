@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Travelcraft</string>
+	<string>旅记</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -47,10 +47,12 @@
 	<true/>
 	<!-- 定位权限描述 -->
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>TravelCraft需要访问您的位置以在地图上显示您的旅行地点</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>TravelCraft需要访问您的位置以在地图上显示您的旅行地点</string>
-	<key>NSLocationAlwaysUsageDescription</key>
-	<string>TravelCraft需要访问您的位置以在地图上显示您的旅行地点</string>
+	<string>旅记需要访问您的位置，以便在地图上标记和查看您的旅行地点</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>旅记需要访问您的相册，以便选择头像和攻略封面图片</string>
+	<key>NSCameraUsageDescription</key>
+	<string>旅记需要使用相机，以便拍摄头像照片</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
