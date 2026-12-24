@@ -3,8 +3,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/guide.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_date_utils.dart';
+import '../../utils/budget.dart';
 import 'cover_picker.dart';
 import 'app_toast.dart';
+import '../../theme/app_tokens.dart';
 
 /// 创建攻略弹窗
 class CreateGuideDialog extends StatefulWidget {
@@ -26,6 +28,7 @@ class CreateGuideDialog extends StatefulWidget {
 class _CreateGuideDialogState extends State<CreateGuideDialog> {
   final _titleController = TextEditingController();
   final _destinationController = TextEditingController();
+  final _budgetController = TextEditingController();
   DateTime? _startDate;
   DateTime? _endDate;
   String? _coverUrl;
@@ -36,6 +39,7 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
   void dispose() {
     _titleController.dispose();
     _destinationController.dispose();
+    _budgetController.dispose();
     super.dispose();
   }
 
@@ -51,11 +55,11 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: DesignTokens.forestGreen,
+            colorScheme: ColorScheme.light(
+              primary: context.tokens.primary,
               onPrimary: Colors.white,
               surface: Colors.white,
-              onSurface: DesignTokens.textPrimary,
+              onSurface: context.tokens.ink,
             ),
           ),
           child: child!,
@@ -116,6 +120,7 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
       ownerId: '', // Will be set by service
       coverImageUrl: _coverUrl,
       coverPresetId: _presetId,
+      totalBudget: parseMoneyInput(_budgetController.text),
     );
 
     Navigator.pop(context, guide);
@@ -123,12 +128,11 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
-      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
+      padding: EdgeInsets.fromLTRB(
+          20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: context.tokens.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
       child: SingleChildScrollView(
@@ -145,12 +149,13 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                   style: TextStyle(
                     fontSize: 20.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : DesignTokens.textPrimary,
+                    color: context.tokens.ink,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close, size: 24.sp, color: isDark ? Colors.white54 : null),
+                  icon: Icon(Icons.close,
+                      size: 24.sp, color: context.tokens.inkSecondary),
                 ),
               ],
             ),
@@ -162,15 +167,16 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
               child: Container(
                 height: 100.h,
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : DesignTokens.oceanBlue.withValues(alpha: 0.1),
+                  color: context.tokens.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                   border: Border.all(
-                    color: isDark ? Colors.white24 : DesignTokens.oceanBlue.withValues(alpha: 0.3),
+                    color: context.tokens.primary.withValues(alpha: 0.3),
                   ),
                 ),
                 child: _presetId != null || _coverUrl != null
                     ? ClipRRect(
-                        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                        borderRadius:
+                            BorderRadius.circular(DesignTokens.radiusMd),
                         child: CoverPreview(
                           coverUrl: _coverUrl,
                           presetId: _presetId,
@@ -182,13 +188,13 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.add_photo_alternate_outlined,
-                                color: isDark ? Colors.white54 : DesignTokens.oceanBlue, size: 24.sp),
+                                color: context.tokens.primary, size: 24.sp),
                             SizedBox(width: 8.w),
                             Text(
                               '选择封面（可选）',
                               style: TextStyle(
                                 fontSize: 14.sp,
-                                color: isDark ? Colors.white54 : DesignTokens.oceanBlue,
+                                color: context.tokens.primary,
                               ),
                             ),
                           ],
@@ -201,14 +207,14 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
             // 标题输入
             TextField(
               controller: _titleController,
-              style: TextStyle(fontSize: 16.sp, color: isDark ? Colors.white : null),
+              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
               decoration: InputDecoration(
                 labelText: '攻略标题',
                 hintText: '例如：东京五日游',
-                labelStyle: TextStyle(color: isDark ? Colors.white54 : null),
-                hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
+                labelStyle: TextStyle(color: context.tokens.inkSecondary),
+                hintStyle: TextStyle(color: context.tokens.inkHint),
                 filled: true,
-                fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
+                fillColor: context.tokens.cardAlt,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                   borderSide: BorderSide.none,
@@ -220,14 +226,14 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
             // 目的地输入
             TextField(
               controller: _destinationController,
-              style: TextStyle(fontSize: 16.sp, color: isDark ? Colors.white : null),
+              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
               decoration: InputDecoration(
                 labelText: '目的地',
                 hintText: '例如：日本·东京',
-                labelStyle: TextStyle(color: isDark ? Colors.white54 : null),
-                hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
+                labelStyle: TextStyle(color: context.tokens.inkSecondary),
+                hintStyle: TextStyle(color: context.tokens.inkHint),
                 filled: true,
-                fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
+                fillColor: context.tokens.cardAlt,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                   borderSide: BorderSide.none,
@@ -236,19 +242,40 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
             ),
             SizedBox(height: 12.h),
 
+            SizedBox(height: 12.h),
+            // 总预算（可选）
+            TextField(
+              controller: _budgetController,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
+              decoration: InputDecoration(
+                labelText: '总预算（可选，元）',
+                hintText: '例如：5000，不填也可以',
+                labelStyle: TextStyle(color: context.tokens.inkSecondary),
+                hintStyle: TextStyle(color: context.tokens.inkHint),
+                filled: true,
+                fillColor: context.tokens.cardAlt,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+
             // 日期选择
             GestureDetector(
               onTap: _selectDateRange,
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
+                  color: context.tokens.cardAlt,
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                 ),
                 child: Row(
                   children: [
                     Icon(Icons.calendar_today_outlined,
-                        size: 20.sp, color: isDark ? Colors.white54 : DesignTokens.textSecondary),
+                        size: 20.sp, color: context.tokens.inkSecondary),
                     SizedBox(width: 12.w),
                     Text(
                       _startDate != null && _endDate != null
@@ -257,8 +284,8 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                       style: TextStyle(
                         fontSize: 16.sp,
                         color: _startDate != null
-                            ? (isDark ? Colors.white : DesignTokens.textPrimary)
-                            : (isDark ? Colors.white54 : DesignTokens.textSecondary),
+                            ? context.tokens.ink
+                            : context.tokens.inkSecondary,
                       ),
                     ),
                   ],
@@ -274,7 +301,7 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: DesignTokens.forestGreen,
+                  backgroundColor: context.tokens.primary,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
@@ -284,9 +311,12 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                     ? SizedBox(
                         width: 20.w,
                         height: 20.w,
-                        child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: const CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
                       )
-                    : Text('创建攻略', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600)),
+                    : Text('创建攻略',
+                        style: TextStyle(
+                            fontSize: 16.sp, fontWeight: FontWeight.w600)),
               ),
             ),
           ],

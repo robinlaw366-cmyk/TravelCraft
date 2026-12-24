@@ -4,9 +4,9 @@ import '../../../../theme/design_tokens.dart';
 
 /// Hand-drawn border styles
 enum DoodleStyle {
-  wave,    // 波浪线
-  jitter,  // 抖动线
-  dashed,  // 虚线
+  wave, // 波浪线
+  jitter, // 抖动线
+  dashed, // 虚线
   scallop, // 花边
 }
 
@@ -208,7 +208,9 @@ class _DoodleBorderPainter extends CustomPainter {
 
     // Top edge with scallops
     path.moveTo(0, scallopRadius);
-    for (double x = scallopRadius; x < w - scallopRadius; x += scallopRadius * 2) {
+    for (double x = scallopRadius;
+        x < w - scallopRadius;
+        x += scallopRadius * 2) {
       path.arcToPoint(
         Offset(x + scallopRadius * 2, scallopRadius),
         radius: Radius.circular(scallopRadius),
@@ -218,7 +220,9 @@ class _DoodleBorderPainter extends CustomPainter {
     path.lineTo(w, scallopRadius);
 
     // Right edge
-    for (double y = scallopRadius; y < h - scallopRadius; y += scallopRadius * 2) {
+    for (double y = scallopRadius;
+        y < h - scallopRadius;
+        y += scallopRadius * 2) {
       path.arcToPoint(
         Offset(w - scallopRadius, y + scallopRadius * 2),
         radius: Radius.circular(scallopRadius),
@@ -227,7 +231,9 @@ class _DoodleBorderPainter extends CustomPainter {
     }
 
     // Bottom edge
-    for (double x = w - scallopRadius; x > scallopRadius; x -= scallopRadius * 2) {
+    for (double x = w - scallopRadius;
+        x > scallopRadius;
+        x -= scallopRadius * 2) {
       path.arcToPoint(
         Offset(x - scallopRadius * 2, h - scallopRadius),
         radius: Radius.circular(scallopRadius),
@@ -236,7 +242,9 @@ class _DoodleBorderPainter extends CustomPainter {
     }
 
     // Left edge
-    for (double y = h - scallopRadius; y > scallopRadius; y -= scallopRadius * 2) {
+    for (double y = h - scallopRadius;
+        y > scallopRadius;
+        y -= scallopRadius * 2) {
       path.arcToPoint(
         Offset(scallopRadius, y - scallopRadius * 2),
         radius: Radius.circular(scallopRadius),

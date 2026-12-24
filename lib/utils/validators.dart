@@ -68,7 +68,8 @@ class Validators {
   // Time range validation (format: HH:mm-HH:mm)
   static bool isValidTimeRange(String? timeRange) {
     if (timeRange == null || timeRange.isEmpty) return true; // Optional
-    final regex = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$');
+    final regex =
+        RegExp(r'^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$');
     return regex.hasMatch(timeRange);
   }
 

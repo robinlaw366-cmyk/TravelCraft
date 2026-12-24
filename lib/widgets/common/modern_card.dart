@@ -1,18 +1,13 @@
 // lib/widgets/common/modern_card.dart
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../theme/design_tokens.dart';
+import '../../theme/app_tokens.dart';
 
-/// 现代卡片组件 - 新拟态 + 毛玻璃混合风格
-///
-/// 特点:
-/// - 新拟态 (Neumorphism) 凸起效果
-/// - 可选毛玻璃背景
-/// - 丰富的微交互动画
-/// - 触觉反馈
-/// - 符合现代设计趋势
+/// 现代卡片组件：不透明卡面 + 弱描边 + 柔和阴影（令牌驱动）。
+/// 玻璃只用于导航层，内容卡保持不透明；[useGlassEffect] 为兼容旧 API 保留，
+/// 不再改变卡面材质。
 class ModernCard extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -47,7 +42,6 @@ class _ModernCardState extends State<ModernCard>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
-  late Animation<double> _elevationAnimation;
   bool _isPressed = false;
 
   @override
@@ -59,9 +53,6 @@ class _ModernCardState extends State<ModernCard>
     );
     _scaleAnimation = Tween<double>(begin: 1.0, end: 0.97).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
-    _elevationAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
     );
   }
 
@@ -92,7 +83,6 @@ class _ModernCardState extends State<ModernCard>
   @override
   Widget build(BuildContext context) {
     final isPressed = widget.isPressed || _isPressed;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return GestureDetector(
       onTapDown: widget.onTap != null ? _handleTapDown : null,
@@ -110,163 +100,28 @@ class _ModernCardState extends State<ModernCard>
         },
         child: Container(
           margin: widget.margin ?? EdgeInsets.symmetric(vertical: 8.h),
-          child: widget.useGlassEffect
-              ? _buildGlassCard(isPressed, isDark)
-              : _buildNeuCard(isPressed, isDark),
+          child: _buildCard(isPressed),
         ),
       ),
     );
   }
 
-  /// 新拟态卡片
-  Widget _buildNeuCard(bool isPressed, bool isDark) {
-    final backgroundColor = widget.backgroundColor ??
-        (isDark ? const Color(0xFF334155) : DesignTokens.neuBackground);
-
+  Widget _buildCard(bool isPressed) {
+    final t = context.tokens;
     return Container(
       padding: widget.padding ?? EdgeInsets.all(16.r),
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: widget.backgroundColor ?? t.card,
         borderRadius: BorderRadius.circular(widget.borderRadius),
-        boxShadow: isPressed
-            ? (isDark ? DesignTokens.neuInwardDark : DesignTokens.neuInward)
-            : (isDark ? DesignTokens.neuRaisedDark : DesignTokens.neuRaised),
+        border: Border.all(color: t.outlineSoft),
+        boxShadow: isPressed ? const [] : t.cardShadow,
       ),
       child: widget.child,
     );
   }
-
-  /// 毛玻璃卡片
-  Widget _buildGlassCard(bool isPressed, bool isDark) {
-    final baseColor = isDark ? const Color(0xFF334155) : Colors.white;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(widget.borderRadius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-        child: Container(
-          padding: widget.padding ?? EdgeInsets.all(16.r),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                baseColor.withOpacity(isPressed ? 0.7 : 0.85),
-                baseColor.withOpacity(isPressed ? 0.5 : 0.7),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(widget.borderRadius),
-            border: Border.all(
-              color: (isDark ? Colors.white : Colors.white).withOpacity(0.5),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 20,
-                offset: Offset(0, isPressed ? 4 : 10),
-              ),
-            ],
-          ),
-          child: widget.child,
-        ),
-      ),
-    );
-  }
 }
 
-/// 现代渐变卡片
-class ModernGradientCard extends StatefulWidget {
-  final Widget child;
-  final Gradient gradient;
-  final VoidCallback? onTap;
-  final EdgeInsetsGeometry? padding;
-  final EdgeInsetsGeometry? margin;
-  final double borderRadius;
-
-  const ModernGradientCard({
-    super.key,
-    required this.child,
-    required this.gradient,
-    this.onTap,
-    this.padding,
-    this.margin,
-    this.borderRadius = DesignTokens.radiusLg,
-  });
-
-  @override
-  State<ModernGradientCard> createState() => _ModernGradientCardState();
-}
-
-class _ModernGradientCardState extends State<ModernGradientCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _glowAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 200),
-      vsync: this,
-    );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.97).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
-    _glowAnimation = Tween<double>(begin: 0.3, end: 0.5).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: widget.onTap != null
-          ? (_) {
-              HapticFeedback.lightImpact();
-              _controller.forward();
-            }
-          : null,
-      onTapUp: widget.onTap != null ? (_) => _controller.reverse() : null,
-      onTapCancel: widget.onTap != null ? () => _controller.reverse() : null,
-      onTap: widget.onTap,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return Transform.scale(
-            scale: _scaleAnimation.value,
-            child: child,
-          );
-        },
-        child: Container(
-          margin: widget.margin ?? EdgeInsets.symmetric(vertical: 8.h),
-          padding: widget.padding ?? EdgeInsets.all(16.r),
-          decoration: BoxDecoration(
-            gradient: widget.gradient,
-            borderRadius: BorderRadius.circular(widget.borderRadius),
-            boxShadow: [
-              BoxShadow(
-                color: (widget.gradient.colors.first).withOpacity(_glowAnimation.value),
-                blurRadius: 15,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: widget.child,
-        ),
-      ),
-    );
-  }
-}
-
-/// 状态徽章 - 现代风格
+/// 状态徽章：青绿浅底胶囊（选中态语言），可传色覆盖。
 class ModernBadge extends StatelessWidget {
   final String text;
   final Color? backgroundColor;
@@ -283,17 +138,19 @@ class ModernBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
+    final fg = textColor ?? t.onPrimaryContainer;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: backgroundColor ?? DesignTokens.forestGreen.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12.r),
+        color: backgroundColor ?? t.primaryContainer,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12.sp, color: textColor ?? backgroundColor ?? DesignTokens.forestGreen),
+            Icon(icon, size: 12.sp, color: fg),
             SizedBox(width: 4.w),
           ],
           Text(
@@ -301,7 +158,7 @@ class ModernBadge extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.sp,
               fontWeight: FontWeight.w600,
-              color: textColor ?? backgroundColor ?? DesignTokens.forestGreen,
+              color: fg,
             ),
           ),
         ],

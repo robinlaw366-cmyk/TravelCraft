@@ -13,11 +13,11 @@ enum DoodleCornerPosition {
 
 /// Decoration style
 enum DoodleCornerStyle {
-  flower,  // 小花
-  star,    // 星星
-  cloud,   // 云朵
-  leaf,    // 叶子
-  spiral,  // 螺旋
+  flower, // 小花
+  star, // 星星
+  cloud, // 云朵
+  leaf, // 叶子
+  spiral, // 螺旋
 }
 
 /// DoodleCorner - 角落装饰
@@ -112,7 +112,8 @@ class _DoodleCornerPainter extends CustomPainter {
     }
   }
 
-  void _drawFlower(Canvas canvas, Paint paint, Offset center, double petalRadius) {
+  void _drawFlower(
+      Canvas canvas, Paint paint, Offset center, double petalRadius) {
     final petals = 5;
 
     for (int i = 0; i < petals; i++) {
@@ -125,7 +126,8 @@ class _DoodleCornerPainter extends CustomPainter {
     }
 
     // Center
-    canvas.drawCircle(center, petalRadius * 0.2, paint..color = color.withValues(alpha: 0.7));
+    canvas.drawCircle(
+        center, petalRadius * 0.2, paint..color = color.withValues(alpha: 0.7));
   }
 
   void _drawStar(Canvas canvas, Paint paint, Offset center, double radius) {
@@ -171,12 +173,16 @@ class _DoodleCornerPainter extends CustomPainter {
     // Leaf shape
     path.moveTo(center.dx, center.dy - size);
     path.quadraticBezierTo(
-      center.dx + size * 1.2, center.dy,
-      center.dx, center.dy + size * 0.6,
+      center.dx + size * 1.2,
+      center.dy,
+      center.dx,
+      center.dy + size * 0.6,
     );
     path.quadraticBezierTo(
-      center.dx - size * 1.2, center.dy,
-      center.dx, center.dy - size,
+      center.dx - size * 1.2,
+      center.dy,
+      center.dx,
+      center.dy - size,
     );
 
     canvas.drawPath(path, paint);

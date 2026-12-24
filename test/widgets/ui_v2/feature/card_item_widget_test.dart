@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travelcraft/models/card_item.dart';
 import 'package:travelcraft/widgets/ui_v2/feature/card_item_widget.dart';
+import 'package:travelcraft/widgets/ui_v2/feature/hand_drawn/hand_drawn_icon.dart';
 import 'package:travelcraft/theme/design_tokens.dart';
 
 Widget wrapWithScreenUtil(Widget child) {
@@ -77,7 +78,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.place), findsOneWidget);
+      expect(find.byType(SpotIcon), findsOneWidget);
     });
 
     testWidgets('shows food icon for food type', (tester) async {
@@ -89,7 +90,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.restaurant), findsOneWidget);
+      expect(find.byType(FoodIcon), findsOneWidget);
     });
 
     testWidgets('shows hotel icon for hotel type', (tester) async {
@@ -101,31 +102,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.hotel), findsOneWidget);
-    });
-
-    testWidgets('shows transport icon for transport type', (tester) async {
-      final card = createTestCardItem(type: CardType.transport);
-
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          CardItemWidget(card: card),
-        ),
-      );
-
-      expect(find.byIcon(Icons.directions_car), findsOneWidget);
-    });
-
-    testWidgets('shows note icon for note type', (tester) async {
-      final card = createTestCardItem(type: CardType.note);
-
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          CardItemWidget(card: card),
-        ),
-      );
-
-      expect(find.byIcon(Icons.note), findsOneWidget);
+      expect(find.byType(HotelIcon), findsOneWidget);
     });
 
     testWidgets('calls onTap when tapped', (tester) async {
@@ -225,10 +202,12 @@ void main() {
       );
 
       final container = tester.widget<AnimatedContainer>(
-        find.descendant(
-          of: find.byType(CardItemWidget),
-          matching: find.byType(AnimatedContainer),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(CardItemWidget),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;
@@ -250,7 +229,8 @@ void main() {
 
     testWidgets('truncates long location names', (tester) async {
       final card = createTestCardItem(
-        locationName: 'This is a very long location name that should be truncated with ellipsis',
+        locationName:
+            'This is a very long location name that should be truncated with ellipsis',
       );
 
       await tester.pumpWidget(
@@ -264,7 +244,8 @@ void main() {
       expect(text.overflow, TextOverflow.ellipsis);
     });
 
-    testWidgets('shows both edit and delete buttons when provided', (tester) async {
+    testWidgets('shows both edit and delete buttons when provided',
+        (tester) async {
       final card = createTestCardItem();
 
       await tester.pumpWidget(

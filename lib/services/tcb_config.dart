@@ -5,8 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///
 /// 使用 cloudbase_flutter SDK (v1.0.7)
 class TcbConfig {
-  // 云开发环境 ID
-  static const String envId = 'travelcraft-4gclrs7ub9da33a9';
+  // 云开发环境 ID（标识符，非密钥；可用 --dart-define=CLOUDBASE_ENV_ID 覆盖）
+  static const String envId = String.fromEnvironment(
+    'CLOUDBASE_ENV_ID',
+    defaultValue: 'travelcraft-4gclrs7ub9da33a9',
+  );
 
   // 云开发区域
   static const String region = 'ap-shanghai';

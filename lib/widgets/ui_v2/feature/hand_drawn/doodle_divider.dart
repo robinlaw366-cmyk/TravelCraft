@@ -6,11 +6,11 @@ import '../../../../theme/design_tokens.dart';
 
 /// Decorative icon for divider
 enum DividerDecoration {
-  none,   // 无装饰
-  star,   // 星星
+  none, // 无装饰
+  star, // 星星
   flower, // 小花
-  heart,  // 爱心
-  leaf,   // 叶子
+  heart, // 爱心
+  leaf, // 叶子
 }
 
 /// DoodleDivider - 手绘分隔线
@@ -195,7 +195,8 @@ class _DecorationPainter extends CustomPainter {
     canvas.drawPath(path, paint..style = PaintingStyle.fill);
   }
 
-  void _drawFlower(Canvas canvas, Paint paint, Offset center, double petalRadius) {
+  void _drawFlower(
+      Canvas canvas, Paint paint, Offset center, double petalRadius) {
     final petals = 5;
 
     for (int i = 0; i < petals; i++) {
@@ -204,7 +205,8 @@ class _DecorationPainter extends CustomPainter {
         center.dx + petalRadius * 0.5 * _cos(angle),
         center.dy + petalRadius * 0.5 * _sin(angle),
       );
-      canvas.drawCircle(petalCenter, petalRadius * 0.5, paint..style = PaintingStyle.fill);
+      canvas.drawCircle(
+          petalCenter, petalRadius * 0.5, paint..style = PaintingStyle.fill);
     }
 
     // Center
@@ -217,14 +219,20 @@ class _DecorationPainter extends CustomPainter {
 
     path.moveTo(center.dx, center.dy + size * 0.3);
     path.cubicTo(
-      center.dx - size, center.dy - size * 0.5,
-      center.dx - size * 0.5, center.dy - size,
-      center.dx, center.dy - size * 0.3,
+      center.dx - size,
+      center.dy - size * 0.5,
+      center.dx - size * 0.5,
+      center.dy - size,
+      center.dx,
+      center.dy - size * 0.3,
     );
     path.cubicTo(
-      center.dx + size * 0.5, center.dy - size,
-      center.dx + size, center.dy - size * 0.5,
-      center.dx, center.dy + size * 0.3,
+      center.dx + size * 0.5,
+      center.dy - size,
+      center.dx + size,
+      center.dy - size * 0.5,
+      center.dx,
+      center.dy + size * 0.3,
     );
 
     canvas.drawPath(path, paint..style = PaintingStyle.fill);
@@ -236,12 +244,16 @@ class _DecorationPainter extends CustomPainter {
     // Leaf shape
     path.moveTo(center.dx, center.dy - size);
     path.quadraticBezierTo(
-      center.dx + size, center.dy - size * 0.3,
-      center.dx, center.dy + size,
+      center.dx + size,
+      center.dy - size * 0.3,
+      center.dx,
+      center.dy + size,
     );
     path.quadraticBezierTo(
-      center.dx - size, center.dy - size * 0.3,
-      center.dx, center.dy - size,
+      center.dx - size,
+      center.dy - size * 0.3,
+      center.dx,
+      center.dy - size,
     );
 
     canvas.drawPath(path, paint..style = PaintingStyle.fill);
@@ -250,7 +262,9 @@ class _DecorationPainter extends CustomPainter {
     canvas.drawLine(
       Offset(center.dx, center.dy - size),
       Offset(center.dx, center.dy + size),
-      paint..style = PaintingStyle.stroke..strokeWidth = 1.0,
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
     );
   }
 

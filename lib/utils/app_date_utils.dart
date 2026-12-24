@@ -29,7 +29,9 @@ class AppDateUtils {
   }
 
   static String formatDateRange(DateTime start, DateTime end) {
-    if (start.year == end.year && start.month == end.month && start.day == end.day) {
+    if (start.year == end.year &&
+        start.month == end.month &&
+        start.day == end.day) {
       return formatDateCN(start);
     }
     return '${formatDateCN(start)} - ${formatDateCN(end)}';
@@ -40,7 +42,9 @@ class AppDateUtils {
     final now = DateTime.now();
     final isCurrentYear = start.year == now.year && end.year == now.year;
 
-    if (start.year == end.year && start.month == end.month && start.day == end.day) {
+    if (start.year == end.year &&
+        start.month == end.month &&
+        start.day == end.day) {
       return isCurrentYear ? formatDateShort(start) : formatDateCN(start);
     }
 
@@ -60,7 +64,8 @@ class AppDateUtils {
   static List<DateTime> getDateRange(DateTime start, DateTime end) {
     final dates = <DateTime>[];
     for (var date = DateTime(start.year, start.month, start.day);
-        date.isBefore(end) || date.isAtSameMomentAs(DateTime(end.year, end.month, end.day));
+        date.isBefore(end) ||
+            date.isAtSameMomentAs(DateTime(end.year, end.month, end.day));
         date = date.add(const Duration(days: 1))) {
       dates.add(date);
     }

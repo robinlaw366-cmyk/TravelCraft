@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../services/auth_service.dart';
+import '../services/local_guide_store.dart';
 import '../utils/cloudbase_client.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -8,6 +11,10 @@ class AuthProvider extends ChangeNotifier {
 
   bool _isLoading = false;
   bool _isLoggedIn = false;
+
+  /// 游客（免登录本地）模式：先体验后登录，数据只存本机。
+  bool _isGuest = false;
+  bool get isGuest => _isGuest && !_isLoggedIn;
   String? _errorMessage;
   int _smsCountdown = 0;
   Timer? _countdownTimer;
@@ -25,6 +32,7 @@ class AuthProvider extends ChangeNotifier {
 
   /// 处理 Token 过期
   void _handleTokenExpired() {
+    if (!_isLoggedIn) return; // 游客模式不受云端 token 影响
     _isLoggedIn = false;
     _errorMessage = '登录已过期，请重新登录';
     notifyListeners();
@@ -36,6 +44,12 @@ class AuthProvider extends ChangeNotifier {
 
     await _authService.checkLoginStatus();
     _isLoggedIn = _authService.isLoggedIn;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _isGuest = prefs.getBool(LocalGuideStore.guestModeKey) ?? false;
+    } catch (_) {
+      // 读不到游客标记时按未开启处理，不阻断启动。
+    }
 
     _isLoading = false;
     notifyListeners();
@@ -83,6 +97,8 @@ class AuthProvider extends ChangeNotifier {
 
     if (success) {
       _isLoggedIn = true;
+      _isGuest = false;
+      _persistGuest(false);
       notifyListeners();
       return true;
     } else {
@@ -96,7 +112,26 @@ class AuthProvider extends ChangeNotifier {
     await _authService.logout();
     cloudbase.clearAccessToken();
     _isLoggedIn = false;
+    _isGuest = false;
+    _persistGuest(false);
     notifyListeners();
+  }
+
+  /// 进入游客模式（免登录，先逛逛）。
+  Future<void> enterGuestMode() async {
+    _isGuest = true;
+    _errorMessage = null;
+    await _persistGuest(true);
+    notifyListeners();
+  }
+
+  Future<void> _persistGuest(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(LocalGuideStore.guestModeKey, value);
+    } catch (_) {
+      // 持久化失败不阻断本次使用。
+    }
   }
 
   void clearError() {

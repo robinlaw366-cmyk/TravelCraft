@@ -4,18 +4,22 @@ import '../../models/guide.dart';
 import '../../models/card_item.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_date_utils.dart';
+import '../../utils/budget.dart';
 import 'cover_picker.dart';
 import 'app_toast.dart';
+import '../../theme/app_tokens.dart';
 
 /// 编辑攻略信息弹窗
 class EditGuideDialog extends StatefulWidget {
   final Guide guide;
+
   /// 关联的行程卡片列表，用于验证时间范围
   final List<CardItem>? cards;
 
   const EditGuideDialog({super.key, required this.guide, this.cards});
 
-  static Future<Guide?> show(BuildContext context, Guide guide, {List<CardItem>? cards}) {
+  static Future<Guide?> show(BuildContext context, Guide guide,
+      {List<CardItem>? cards}) {
     return showModalBottomSheet<Guide>(
       context: context,
       isScrollControlled: true,
@@ -31,6 +35,7 @@ class EditGuideDialog extends StatefulWidget {
 class _EditGuideDialogState extends State<EditGuideDialog> {
   late final TextEditingController _titleController;
   late final TextEditingController _destinationController;
+  late final TextEditingController _budgetController;
   late DateTime _startDate;
   late DateTime _endDate;
   String? _coverUrl;
@@ -41,7 +46,10 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.guide.title);
-    _destinationController = TextEditingController(text: widget.guide.destination);
+    _destinationController =
+        TextEditingController(text: widget.guide.destination);
+    _budgetController = TextEditingController(
+        text: widget.guide.totalBudget?.round().toString() ?? '');
     _startDate = widget.guide.startDate;
     _endDate = widget.guide.endDate;
     _coverUrl = widget.guide.coverImageUrl;
@@ -52,6 +60,7 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
   void dispose() {
     _titleController.dispose();
     _destinationController.dispose();
+    _budgetController.dispose();
     super.dispose();
   }
 
@@ -64,11 +73,11 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: DesignTokens.forestGreen,
+            colorScheme: ColorScheme.light(
+              primary: context.tokens.primary,
               onPrimary: Colors.white,
               surface: Colors.white,
-              onSurface: DesignTokens.textPrimary,
+              onSurface: context.tokens.ink,
             ),
           ),
           child: child!,
@@ -103,11 +112,13 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
     final cards = widget.cards;
     if (cards == null || cards.isEmpty) return true;
 
-    final newStart = DateTime(_startDate.year, _startDate.month, _startDate.day);
+    final newStart =
+        DateTime(_startDate.year, _startDate.month, _startDate.day);
     final newEnd = DateTime(_endDate.year, _endDate.month, _endDate.day);
 
     for (final card in cards) {
-      final cardDate = DateTime(card.travelDate.year, card.travelDate.month, card.travelDate.day);
+      final cardDate = DateTime(
+          card.travelDate.year, card.travelDate.month, card.travelDate.day);
       if (cardDate.isBefore(newStart) || cardDate.isAfter(newEnd)) {
         return false;
       }
@@ -120,11 +131,13 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
     final cards = widget.cards;
     if (cards == null || cards.isEmpty) return [];
 
-    final newStart = DateTime(_startDate.year, _startDate.month, _startDate.day);
+    final newStart =
+        DateTime(_startDate.year, _startDate.month, _startDate.day);
     final newEnd = DateTime(_endDate.year, _endDate.month, _endDate.day);
 
     return cards.where((card) {
-      final cardDate = DateTime(card.travelDate.year, card.travelDate.month, card.travelDate.day);
+      final cardDate = DateTime(
+          card.travelDate.year, card.travelDate.month, card.travelDate.day);
       return cardDate.isBefore(newStart) || cardDate.isAfter(newEnd);
     }).toList();
   }
@@ -154,7 +167,11 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
     // 验证时间范围是否包含所有行程卡片
     if (!_validateDateRange()) {
       final outOfRangeCards = _getOutOfRangeCards();
-      final dates = outOfRangeCards.map((c) => AppDateUtils.formatDateCN(c.travelDate)).toSet().take(3).join('、');
+      final dates = outOfRangeCards
+          .map((c) => AppDateUtils.formatDateCN(c.travelDate))
+          .toSet()
+          .take(3)
+          .join('、');
       AppToast.error(context, message: '存在行程日期($dates等)不在新的时间范围内，请先调整行程');
       return;
     }
@@ -168,6 +185,8 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
       endDate: _endDate,
       coverImageUrl: _coverUrl,
       coverPresetId: _presetId,
+      totalBudget: parseMoneyInput(_budgetController.text),
+      clearTotalBudget: parseMoneyInput(_budgetController.text) == null,
     );
 
     Navigator.pop(context, guide);
@@ -175,13 +194,13 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasCards = widget.cards != null && widget.cards!.isNotEmpty;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
+      padding: EdgeInsets.fromLTRB(
+          20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: context.tokens.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
       child: SingleChildScrollView(
@@ -198,12 +217,13 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
                   style: TextStyle(
                     fontSize: 20.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : DesignTokens.textPrimary,
+                    color: context.tokens.ink,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close, size: 24.sp, color: isDark ? Colors.white54 : null),
+                  icon: Icon(Icons.close,
+                      size: 24.sp, color: context.tokens.inkSecondary),
                 ),
               ],
             ),
@@ -215,10 +235,10 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
               child: Container(
                 height: 100.h,
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : DesignTokens.oceanBlue.withValues(alpha: 0.1),
+                  color: context.tokens.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                   border: Border.all(
-                    color: isDark ? Colors.white24 : DesignTokens.oceanBlue.withValues(alpha: 0.3),
+                    color: context.tokens.primary.withValues(alpha: 0.3),
                   ),
                 ),
                 child: ClipRRect(
@@ -236,12 +256,12 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
             // 标题输入
             TextField(
               controller: _titleController,
-              style: TextStyle(fontSize: 16.sp, color: isDark ? Colors.white : null),
+              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
               decoration: InputDecoration(
                 labelText: '攻略标题',
-                labelStyle: TextStyle(color: isDark ? Colors.white54 : null),
+                labelStyle: TextStyle(color: context.tokens.inkSecondary),
                 filled: true,
-                fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
+                fillColor: context.tokens.cardAlt,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                   borderSide: BorderSide.none,
@@ -253,12 +273,12 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
             // 目的地输入
             TextField(
               controller: _destinationController,
-              style: TextStyle(fontSize: 16.sp, color: isDark ? Colors.white : null),
+              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
               decoration: InputDecoration(
                 labelText: '目的地',
-                labelStyle: TextStyle(color: isDark ? Colors.white54 : null),
+                labelStyle: TextStyle(color: context.tokens.inkSecondary),
                 filled: true,
-                fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
+                fillColor: context.tokens.cardAlt,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                   borderSide: BorderSide.none,
@@ -267,19 +287,40 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
             ),
             SizedBox(height: 12.h),
 
+            SizedBox(height: 12.h),
+            // 总预算（可选）
+            TextField(
+              controller: _budgetController,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
+              decoration: InputDecoration(
+                labelText: '总预算（可选，元）',
+                hintText: '例如：5000，清空表示不设预算',
+                labelStyle: TextStyle(color: context.tokens.inkSecondary),
+                hintStyle: TextStyle(color: context.tokens.inkHint),
+                filled: true,
+                fillColor: context.tokens.cardAlt,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+
             // 日期选择
             GestureDetector(
               onTap: _selectDateRange,
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
+                  color: context.tokens.cardAlt,
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                 ),
                 child: Row(
                   children: [
                     Icon(Icons.calendar_today_outlined,
-                        size: 20.sp, color: isDark ? Colors.white54 : DesignTokens.textSecondary),
+                        size: 20.sp, color: context.tokens.inkSecondary),
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Column(
@@ -289,7 +330,7 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
                             AppDateUtils.formatDateRange(_startDate, _endDate),
                             style: TextStyle(
                               fontSize: 16.sp,
-                              color: isDark ? Colors.white : DesignTokens.textPrimary,
+                              color: context.tokens.ink,
                             ),
                           ),
                           if (hasCards)
@@ -299,7 +340,7 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
                                 '已有${widget.cards!.length}个行程，请确保时间范围包含所有行程',
                                 style: TextStyle(
                                   fontSize: 11.sp,
-                                  color: isDark ? Colors.white38 : DesignTokens.textSecondary,
+                                  color: context.tokens.inkSecondary,
                                 ),
                               ),
                             ),
@@ -319,7 +360,7 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: DesignTokens.forestGreen,
+                  backgroundColor: context.tokens.primary,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
@@ -329,9 +370,12 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
                     ? SizedBox(
                         width: 20.w,
                         height: 20.w,
-                        child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: const CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
                       )
-                    : Text('保存', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600)),
+                    : Text('保存',
+                        style: TextStyle(
+                            fontSize: 16.sp, fontWeight: FontWeight.w600)),
               ),
             ),
           ],

@@ -1,5 +1,3 @@
-# 高德地图 SDK 混淆配置
--keep class com.amap.** { *; }
 -keep class com.autonavi.** { *; }
 -keep class com.loc.** { *; }
 

@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../providers/guide_provider.dart';
 import '../../theme/design_tokens.dart';
 import '../../widgets/ui_v2/base/primary_button.dart';
 import '../../widgets/common/app_toast.dart';
+import '../../theme/app_tokens.dart';
+import '../../widgets/ui/map_ambience_background.dart';
 
 /// 登录页面 - 森绿色系 + 毛玻璃效果
 /// 单屏适配，参考业界标准设计
@@ -55,7 +58,8 @@ class _LoginPageV2State extends State<LoginPageV2>
       return;
     }
 
-    final success = await context.read<AuthProvider>().sendSmsCode(_phoneController.text);
+    final success =
+        await context.read<AuthProvider>().sendSmsCode(_phoneController.text);
 
     if (success && mounted) {
       setState(() {
@@ -98,10 +102,20 @@ class _LoginPageV2State extends State<LoginPageV2>
     );
 
     if (success && mounted) {
+      // 登录后切回云端数据通道（本地游客数据保留在本机，不自动合并）。
+      context.read<GuideProvider>().setLocalMode(false);
       context.go('/main');
     } else if (mounted) {
       AppToast.error(context, message: authProvider.errorMessage ?? '登录失败');
     }
+  }
+
+  /// 游客模式：免登录先体验，攻略只存本机，之后可在个人中心登录。
+  void _enterGuest() async {
+    await context.read<AuthProvider>().enterGuestMode();
+    if (!mounted) return;
+    context.read<GuideProvider>().setLocalMode(true);
+    context.go('/main');
   }
 
   void _loginWithWechat() {
@@ -118,8 +132,8 @@ class _LoginPageV2State extends State<LoginPageV2>
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: DesignTokens.primaryGradient,
+        decoration: BoxDecoration(
+          gradient: context.tokens.primaryGradient,
         ),
         child: SafeArea(
           child: FadeTransition(
@@ -130,8 +144,23 @@ class _LoginPageV2State extends State<LoginPageV2>
                 _buildLogo(),
                 SizedBox(height: 32.h),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: DesignTokens.spacingLg),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: DesignTokens.spacingLg),
                   child: _buildLoginCard(context),
+                ),
+                SizedBox(height: 20.h),
+                TextButton.icon(
+                  onPressed: _enterGuest,
+                  icon: Icon(Icons.explore_outlined,
+                      color: Colors.white, size: 20.sp),
+                  label: Text(
+                    '先逛逛 · 游客模式（只存在这台设备）',
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
                 const Spacer(),
                 _buildAgreementCheckbox(),
@@ -151,11 +180,11 @@ class _LoginPageV2State extends State<LoginPageV2>
           width: 72.w,
           height: 72.w,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+            color: context.tokens.card,
+            borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
+                color: context.tokens.shadow.withValues(alpha: 0.15),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
@@ -164,7 +193,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           child: Icon(
             Icons.flight_takeoff_rounded,
             size: 40.sp,
-            color: DesignTokens.forestGreen,
+            color: context.tokens.primary,
           ),
         ),
         SizedBox(height: 16.h),
@@ -185,6 +214,8 @@ class _LoginPageV2State extends State<LoginPageV2>
             color: Colors.white.withValues(alpha: 0.9),
           ),
         ),
+        SizedBox(height: 12.h),
+        const RouteMotif(width: 150, height: 36),
       ],
     );
   }
@@ -196,11 +227,11 @@ class _LoginPageV2State extends State<LoginPageV2>
       width: double.infinity,
       padding: EdgeInsets.all(DesignTokens.spacingMd),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF334155) : Colors.white,
+        color: context.tokens.card,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: context.tokens.shadow.withValues(alpha: 0.12),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -215,7 +246,7 @@ class _LoginPageV2State extends State<LoginPageV2>
             style: TextStyle(
               fontSize: 22.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : DesignTokens.deepGreen,
+              color: context.tokens.ink,
             ),
           ),
           SizedBox(height: 4.h),
@@ -223,7 +254,7 @@ class _LoginPageV2State extends State<LoginPageV2>
             '登录开启您的旅行计划',
             style: TextStyle(
               fontSize: 14.sp,
-              color: isDark ? Colors.white70 : DesignTokens.textSecondary,
+              color: context.tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 24.h),
@@ -247,7 +278,7 @@ class _LoginPageV2State extends State<LoginPageV2>
     return Container(
       height: 46.h,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF7F8F7),
+        color: context.tokens.cardAlt,
         borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
       ),
       child: TextField(
@@ -256,17 +287,17 @@ class _LoginPageV2State extends State<LoginPageV2>
         maxLength: 11,
         style: TextStyle(
           fontSize: 15.sp,
-          color: isDark ? Colors.white : DesignTokens.textPrimary,
+          color: context.tokens.ink,
         ),
         decoration: InputDecoration(
           hintText: '请输入手机号',
           hintStyle: TextStyle(
             fontSize: 14.sp,
-            color: isDark ? Colors.white54 : DesignTokens.textSecondary.withValues(alpha: 0.6),
+            color: context.tokens.inkSecondary.withValues(alpha: 0.6),
           ),
           prefixIcon: Icon(
             Icons.phone_android_outlined,
-            color: DesignTokens.forestGreen,
+            color: context.tokens.primary,
             size: 22.sp,
           ),
           prefixIconConstraints: BoxConstraints(minWidth: 48.w),
@@ -288,7 +319,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           child: Container(
             height: 46.h,
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF7F8F7),
+              color: context.tokens.cardAlt,
               borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
             ),
             child: TextField(
@@ -297,17 +328,17 @@ class _LoginPageV2State extends State<LoginPageV2>
               maxLength: 6,
               style: TextStyle(
                 fontSize: 15.sp,
-                color: isDark ? Colors.white : DesignTokens.textPrimary,
+                color: context.tokens.ink,
               ),
               decoration: InputDecoration(
                 hintText: '请输入验证码',
                 hintStyle: TextStyle(
                   fontSize: 14.sp,
-                  color: isDark ? Colors.white54 : DesignTokens.textSecondary.withValues(alpha: 0.6),
+                  color: context.tokens.inkSecondary.withValues(alpha: 0.6),
                 ),
                 prefixIcon: Icon(
                   Icons.lock_outline,
-                  color: DesignTokens.forestGreen,
+                  color: context.tokens.primary,
                   size: 22.sp,
                 ),
                 prefixIconConstraints: BoxConstraints(minWidth: 48.w),
@@ -332,8 +363,8 @@ class _LoginPageV2State extends State<LoginPageV2>
               style: TextStyle(
                 fontSize: 14.sp,
                 color: _countdown > 0
-                    ? (isDark ? Colors.white54 : DesignTokens.textSecondary)
-                    : DesignTokens.forestGreen,
+                    ? context.tokens.inkSecondary
+                    : context.tokens.primary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -349,7 +380,7 @@ class _LoginPageV2State extends State<LoginPageV2>
         Row(
           children: [
             Expanded(
-              child: Container(height: 1, color: isDark ? Colors.white24 : const Color(0xFFE8E8E8)),
+              child: Container(height: 1, color: context.tokens.outlineSoft),
             ),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -357,12 +388,12 @@ class _LoginPageV2State extends State<LoginPageV2>
                 '其他登录方式',
                 style: TextStyle(
                   fontSize: 12.sp,
-                  color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                  color: context.tokens.inkSecondary,
                 ),
               ),
             ),
             Expanded(
-              child: Container(height: 1, color: isDark ? Colors.white24 : const Color(0xFFE8E8E8)),
+              child: Container(height: 1, color: context.tokens.outlineSoft),
             ),
           ],
         ),
@@ -373,7 +404,7 @@ class _LoginPageV2State extends State<LoginPageV2>
             width: 52.w,
             height: 52.w,
             decoration: BoxDecoration(
-              color: const Color(0xFF07C160),
+              color: const Color(0xFF07C160), // 微信品牌绿（第三方品牌色，不入令牌）
               borderRadius: BorderRadius.circular(26.w),
             ),
             child: Icon(Icons.chat, color: Colors.white, size: 28.sp),
@@ -395,9 +426,11 @@ class _LoginPageV2State extends State<LoginPageV2>
               width: 18.w,
               height: 18.w,
               decoration: BoxDecoration(
-                color: _agreed ? DesignTokens.forestGreen : Colors.transparent,
+                color: _agreed ? context.tokens.primary : Colors.transparent,
                 border: Border.all(
-                  color: _agreed ? DesignTokens.forestGreen : Colors.white.withValues(alpha: 0.6),
+                  color: _agreed
+                      ? context.tokens.primary
+                      : Colors.white.withValues(alpha: 0.6),
                   width: 1.5,
                 ),
                 borderRadius: BorderRadius.circular(3.r),

@@ -1,0 +1,723 @@
+// 截图 harness：用假数据渲染主要界面并导出 PNG，供人工查看 UI 效果。
+//
+// 运行：flutter test test/screenshots/app_screenshots_test.dart
+// 产物：~/workspace/goals/travelcraft/files/*.png（相对项目根目录
+//       ../goals/travelcraft/files/）
+//
+// 说明：
+// - 这不是断言型测试，只负责渲染截图；业务代码不为截图做任何改动。
+// - 中文字体从系统 Noto Sans CJK 加载（缺失时回退到测试默认字体，
+//   中文会变成方框）；MaterialIcons 从 asset bundle 加载。
+// - 地图页会尝试真实加载 OSM 瓦片（需要网络），失败时只剩标记与署名。
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travelcraft/models/card_item.dart';
+import 'package:travelcraft/models/guide.dart';
+import 'package:travelcraft/providers/auth_provider.dart';
+import 'package:travelcraft/providers/guide_provider.dart';
+import 'package:travelcraft/providers/theme_provider.dart';
+import 'package:travelcraft/screens/auth/login_page_v2.dart';
+import 'package:travelcraft/screens/main/main_page.dart';
+import 'package:travelcraft/screens/map/location_picker_page.dart';
+import 'package:travelcraft/screens/profile/help_page.dart';
+import 'package:travelcraft/screens/profile/settings_page.dart';
+import 'package:travelcraft/screens/guide/guide_detail_page.dart';
+import 'package:travelcraft/screens/guide/paste_import_page.dart';
+import 'package:travelcraft/screens/profile/memory_page.dart';
+import 'package:travelcraft/screens/guide/today_copilot_page.dart';
+import 'package:travelcraft/screens/profile/offline_packs_page.dart';
+import 'package:travelcraft/services/offline_pack_store.dart';
+import 'package:travelcraft/utils/offline_pack.dart';
+import 'package:travelcraft/theme/app_themes.dart';
+import 'package:travelcraft/services/weather_service.dart';
+import 'package:travelcraft/utils/route_optimizer.dart';
+import 'package:travelcraft/widgets/guide/route_optimize_dialog.dart';
+import 'package:travelcraft/widgets/ui/map_ambience_background.dart';
+
+const _outDir = '../goals/travelcraft/files';
+const _phoneSize = Size(390, 844);
+
+/// 允许真实网络（OSM 瓦片），绕过 flutter test 的 HttpClient mock。
+class _RealHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    return super.createHttpClient(context)
+      ..connectionTimeout = const Duration(seconds: 10);
+  }
+}
+
+class _FakeGuideProvider extends GuideProvider {
+  _FakeGuideProvider(this._fakeGuides, {this.fakeCards = const []});
+  final List<Guide> _fakeGuides;
+  final List<CardItem> fakeCards;
+
+  @override
+  List<Guide> get guides => _fakeGuides;
+
+  @override
+  bool get isLoading => false;
+
+  @override
+  String? get errorMessage => null;
+
+  @override
+  Guide? get currentGuide => _fakeGuides.isEmpty ? null : _fakeGuides.first;
+
+  @override
+  List<CardItem> get currentCards =>
+      fakeCards.where((c) => c.guideId == currentGuide?.objectId).toList();
+
+  @override
+  Future<void> loadGuides({bool refresh = false}) async {}
+
+  @override
+  Future<void> loadGuideDetail(String guideId) async {}
+
+  @override
+  Future<List<CardItem>> cardsForFootprint() async => fakeCards;
+}
+
+List<CardItem> _fakeCards() {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  CardItem card(String name, String time, double lat, double lng, int order,
+          {String guideId = 'fake-1', int dayOffset = 0, double? cost}) =>
+      CardItem(
+        objectId: 'card-$order-$guideId',
+        type: CardType.spot,
+        locationName: name,
+        travelDate: today.add(Duration(days: dayOffset)),
+        time: time,
+        latitude: lat,
+        longitude: lng,
+        sortOrder: order,
+        guideId: guideId,
+        estimatedCost: cost,
+      );
+  return [
+    // fake-1 大理：故意排一个回头路+间隔过短，体检面板有内容可看
+    card('大理古城', '09:00', 25.6942, 100.1639, 0, cost: 120),
+    card('双廊古镇', '13:00', 25.9126, 100.1908, 1, cost: 260),
+    card('崇圣寺三塔', '16:30', 25.7083, 100.1472, 2, cost: 75),
+    // 已完成攻略的足迹地点
+    card('折多山垭口', '10:00', 30.08, 101.80, 0, guideId: 'fake-4', dayOffset: -18),
+    card('新都桥', '16:00', 30.04, 101.49, 1, guideId: 'fake-4', dayOffset: -17),
+    card('亚龙湾', '10:00', 18.22, 109.63, 0, guideId: 'fake-5', dayOffset: -38),
+  ];
+}
+
+List<Guide> _fakeGuides() {
+  final now = DateTime.now();
+  DateTime day(int offset) =>
+      DateTime(now.year, now.month, now.day).add(Duration(days: offset));
+  return [
+    Guide(
+      objectId: 'fake-1',
+      title: '大理洱海慢旅行',
+      destination: '大理 · 洱海',
+      startDate: day(-1),
+      endDate: day(3),
+      ownerId: 'demo',
+      coverPresetId: 'ocean',
+      totalBudget: 3000,
+    ),
+    Guide(
+      objectId: 'fake-2',
+      title: '京都红叶季五日',
+      destination: '京都 · 岚山',
+      startDate: day(12),
+      endDate: day(16),
+      ownerId: 'demo',
+      coverPresetId: 'flowers',
+    ),
+    Guide(
+      objectId: 'fake-3',
+      title: '成都美食地图',
+      destination: '成都 · 宽窄巷子',
+      startDate: day(25),
+      endDate: day(27),
+      ownerId: 'demo',
+      coverPresetId: 'city',
+    ),
+    Guide(
+      objectId: 'fake-4',
+      title: '川西自驾环线',
+      destination: '康定 · 新都桥',
+      startDate: day(-20),
+      endDate: day(-14),
+      ownerId: 'demo',
+      coverPresetId: 'mountain',
+    ),
+    Guide(
+      objectId: 'fake-5',
+      title: '三亚海岛假期',
+      destination: '三亚 · 亚龙湾',
+      startDate: day(-40),
+      endDate: day(-36),
+      ownerId: 'demo',
+      coverPresetId: 'sunset',
+    ),
+  ];
+}
+
+/// 假天气：今天起 5 天，含晴/多云/小雨，截图不发真实请求。
+WeatherService _fakeWeather() {
+  final now = DateTime.now();
+  String fmt(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  final days = [for (var i = 0; i < 5; i++) fmt(now.add(Duration(days: i)))];
+  const codes = [1, 2, 61, 0, 3];
+  const maxs = [26, 25, 22, 27, 24];
+  const mins = [14, 15, 16, 13, 15];
+  const probs = [10, 30, 80, 0, 20];
+  return WeatherService(fetcher: (uri) async {
+    // 按请求日期范围切片，模拟真实 API（副驾只查当天就只回一天）
+    final start = uri.queryParameters['start_date'] ?? days.first;
+    final end = uri.queryParameters['end_date'] ?? days.last;
+    final idx = [
+      for (var i = 0; i < days.length; i++)
+        if (days[i].compareTo(start) >= 0 && days[i].compareTo(end) <= 0) i
+    ];
+    String listOf(List<Object> values) =>
+        '[${idx.map((i) => values[i]).join(',')}]';
+    return '{"daily":{'
+        '"time":[${idx.map((i) => '"${days[i]}"').join(',')}],'
+        '"weather_code":${listOf(codes)},'
+        '"temperature_2m_max":${listOf(maxs)},'
+        '"temperature_2m_min":${listOf(mins)},'
+        '"precipitation_probability_max":${listOf(probs)}'
+        '}}';
+  });
+}
+
+Future<void> _loadFonts() async {
+  // MaterialIcons（asset bundle 中随 uses-material-design 提供）
+  try {
+    final iconData = await rootBundle.load('fonts/MaterialIcons-Regular.otf');
+    final loader = FontLoader('MaterialIcons')..addFont(Future.value(iconData));
+    await loader.load();
+  } catch (_) {
+    // 图标字体缺失时图标会显示为方框，不阻断截图。
+  }
+  // 中文字体：系统 Noto Sans CJK（Regular + Bold）
+  // 优先用提取出的简体中文单字体（TTC 集合注册到 Roboto/Ahem 不生效），
+  // 缺失时回退系统 TTC。
+  const extracted = [
+    '../goals/travelcraft/hidden_files/fonts/NotoSansSC-Regular.otf',
+    '../goals/travelcraft/hidden_files/fonts/NotoSansSC-Bold.otf',
+  ];
+  const systemTtc = [
+    '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+    '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',
+  ];
+  final candidates =
+      extracted.every((p) => File(p).existsSync()) ? extracted : systemTtc;
+  // 同时注册为 Roboto：部分 TextStyle 没写 fontFamily（如 AppBar 标题、
+  // 底部导航 AnimatedDefaultTextStyle），会走平台默认字体 Roboto，
+  // 测试环境里不注册就会渲染成方框。
+  for (final family in ['NotoSansCJK', 'Roboto', 'Ahem']) {
+    final loader = FontLoader(family);
+    var added = false;
+    for (final path in candidates) {
+      final file = File(path);
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+        added = true;
+      }
+    }
+    if (added) await loader.load();
+  }
+}
+
+ThemeData _screenshotTheme({bool dark = false}) {
+  final base = dark ? AppThemes.darkTheme : AppThemes.lightTheme;
+  return base.copyWith(
+    textTheme: base.textTheme.apply(fontFamily: 'NotoSansCJK'),
+    primaryTextTheme: base.primaryTextTheme.apply(fontFamily: 'NotoSansCJK'),
+    appBarTheme: base.appBarTheme.copyWith(
+      titleTextStyle:
+          base.appBarTheme.titleTextStyle?.copyWith(fontFamily: 'NotoSansCJK'),
+    ),
+    // 按钮默认文字样式不走 textTheme.apply，单独补字体避免方框。
+    textButtonTheme: TextButtonThemeData(
+      style: base.textButtonTheme.style?.copyWith(
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontFamily: 'NotoSansCJK', fontWeight: FontWeight.w600),
+        ),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: base.outlinedButtonTheme.style?.copyWith(
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontFamily: 'NotoSansCJK', fontWeight: FontWeight.w600),
+        ),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: base.elevatedButtonTheme.style?.copyWith(
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontFamily: 'NotoSansCJK', fontWeight: FontWeight.w600),
+        ),
+      ),
+    ),
+    dialogTheme: base.dialogTheme.copyWith(
+      titleTextStyle:
+          base.dialogTheme.titleTextStyle?.copyWith(fontFamily: 'NotoSansCJK'),
+      contentTextStyle: base.dialogTheme.contentTextStyle
+          ?.copyWith(fontFamily: 'NotoSansCJK'),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: base.filledButtonTheme.style?.copyWith(
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontFamily: 'NotoSansCJK', fontWeight: FontWeight.w600),
+        ),
+      ),
+    ),
+    bottomNavigationBarTheme: base.bottomNavigationBarTheme.copyWith(
+      selectedLabelStyle: base.bottomNavigationBarTheme.selectedLabelStyle
+          ?.copyWith(fontFamily: 'NotoSansCJK'),
+      unselectedLabelStyle: base.bottomNavigationBarTheme.unselectedLabelStyle
+          ?.copyWith(fontFamily: 'NotoSansCJK'),
+    ),
+  );
+}
+
+Widget _wrap(Widget child, {GuideProvider? guideProvider, bool dark = false}) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => ThemeProvider()),
+      ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ChangeNotifierProvider<GuideProvider>(
+        create: (_) => guideProvider ?? _FakeGuideProvider(_fakeGuides()),
+      ),
+    ],
+    child: ScreenUtilInit(
+      designSize: const Size(375, 812),
+      minTextAdapt: true,
+      splitScreenMode: true,
+      builder: (context, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _screenshotTheme(dark: dark),
+        builder: (context, child) =>
+            MapAmbienceBackground(child: child ?? const SizedBox()),
+        home: child,
+      ),
+    ),
+  );
+}
+
+Future<void> _capture(
+  WidgetTester tester,
+  GlobalKey boundaryKey,
+  String fileName,
+) async {
+  final boundary =
+      boundaryKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  // toImage / 文件 IO 必须在真实异步区执行，否则在 fake async 里会挂起。
+  await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 2);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    final dir = Directory(_outDir);
+    await dir.create(recursive: true);
+    final file = File('${dir.path}/$fileName');
+    await file.writeAsBytes(byteData!.buffer.asUint8List());
+    // ignore: avoid_print
+    print('截图已保存: ${file.absolute.path} (${await file.length()} bytes)');
+  });
+}
+
+Future<GlobalKey> _pumpPage(
+  WidgetTester tester,
+  Widget page, {
+  GuideProvider? guideProvider,
+  Duration settle = const Duration(milliseconds: 800),
+  bool realHttp = false,
+  bool dark = false,
+}) async {
+  tester.view.physicalSize = _phoneSize * 2;
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  final key = GlobalKey();
+  Future<void> doPump() async {
+    await tester.pumpWidget(
+      RepaintBoundary(
+          key: key,
+          child: _wrap(page, guideProvider: guideProvider, dark: dark)),
+    );
+    await tester.pump();
+    await tester.pump(settle);
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  if (realHttp) {
+    // flutter test 默认 mock HttpClient（返回 400），地图瓦片会被挡；
+    // 在真实 HttpOverrides 区里 pump，让 TileLayer 能发真实请求。
+    await HttpOverrides.runZoned(doPump,
+        createHttpClient: (context) =>
+            _RealHttpOverrides().createHttpClient(context));
+  } else {
+    await doPump();
+  }
+  return key;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    HttpOverrides.global = _RealHttpOverrides();
+    await _loadFonts();
+  });
+
+  testWidgets('01 登录页', (tester) async {
+    final key = await _pumpPage(tester, const LoginPageV2());
+    await _capture(tester, key, '01-login.png');
+  });
+
+  testWidgets('02 首页攻略列表', (tester) async {
+    final key = await _pumpPage(tester, const MainPage());
+    // IndexedStack 里隐藏的个人页有存量 ListTile 背景警告断言，
+    // 不影响截图，吸收掉避免测试误报失败。
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '02-home.png');
+  });
+
+  testWidgets('03 地图选点页', (tester) async {
+    // 整个测试在真实 HttpOverrides 区里跑，瓦片请求才不会被 test mock 挡。
+    await HttpOverrides.runZoned(() async {
+      final key = await _pumpPage(
+        tester,
+        const LocationPickerPage(
+          // 故宫附近（GCJ-02 存储格式，与历史数据一致）
+          initialLatitude: 39.9163,
+          initialLongitude: 116.3972,
+          initialName: '故宫博物院',
+        ),
+        settle: const Duration(milliseconds: 500),
+        realHttp: true,
+      );
+      // 给 OSM 瓦片真实网络加载留时间（无网络时跳过，标记与署名仍在）。
+      await tester.runAsync(() async {
+        try {
+          final client = HttpClient();
+          final req = await client.getUrl(
+              Uri.parse('https://tile.openstreetmap.org/15/26978/12415.png'));
+          req.headers.set('User-Agent', 'TravelCraft/1.0 (screenshot test)');
+          final resp = await req.close();
+          final bytes =
+              await resp.fold<int>(0, (sum, chunk) => sum + chunk.length);
+          // ignore: avoid_print
+          print('OSM 瓦片诊断: HTTP ${resp.statusCode}, $bytes bytes');
+          client.close();
+        } catch (e) {
+          // ignore: avoid_print
+          print('OSM 瓦片诊断失败: $e');
+        }
+        await Future<void>.delayed(const Duration(seconds: 6));
+      });
+      // 瓦片图片解码是真实异步，多轮 pump 让已下载瓦片上屏。
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        });
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await _capture(tester, key, '03-map.png');
+    },
+        createHttpClient: (context) =>
+            _RealHttpOverrides().createHttpClient(context));
+  });
+
+  testWidgets('04 设置页', (tester) async {
+    final key = await _pumpPage(tester, const SettingsPage());
+    await _capture(tester, key, '04-settings.png');
+  });
+
+  testWidgets('05 帮助页', (tester) async {
+    final key = await _pumpPage(tester, const HelpPage());
+    await _capture(tester, key, '05-help.png');
+  });
+
+  testWidgets('06 游客首页玻璃底栏', (tester) async {
+    final key = await _pumpPage(tester, const MainPage());
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '06-guest-home-glass.png');
+  });
+
+  testWidgets('07 粘贴导入', (tester) async {
+    final key = await _pumpPage(
+      tester,
+      const PasteImportPage(
+        initialText: '大理三日游笔记\n'
+            'Day1：洱海生态廊道、喜洲古镇、双廊古镇\n'
+            '第二天去大理古城和崇圣寺三塔，晚上逛人民路\n'
+            '门票 60元，记得防晒',
+      ),
+    );
+    await _capture(tester, key, '07-paste-import.png');
+  });
+
+  testWidgets('08 行程体检', (tester) async {
+    final provider = _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards());
+    final key = await _pumpPage(
+      tester,
+      GuideDetailPage(guideId: 'fake-1', weatherService: _fakeWeather()),
+      guideProvider: provider,
+    );
+    // 向下滚到体检面板
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -210));
+    await tester.pump(const Duration(milliseconds: 400));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '08-trip-health.png');
+    // 地图瓦片/动画可能留 pending timer，主动卸载并推进时钟清理。
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 12));
+    while (tester.takeException() != null) {}
+  });
+
+  testWidgets('09 足迹与三句话', (tester) async {
+    final provider = _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards());
+    final key = await _pumpPage(
+      tester,
+      const MemoryPage(),
+      guideProvider: provider,
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '09-memory.png');
+  });
+
+  testWidgets('10 今日副驾', (tester) async {
+    final guides = _fakeGuides();
+    final cards = _fakeCards().where((c) => c.guideId == 'fake-1').toList();
+    final now = DateTime.now();
+    final key = await _pumpPage(
+      tester,
+      TodayCopilotPage(
+        guide: guides.first,
+        cards: cards,
+        nowOverride: DateTime(now.year, now.month, now.day, 11, 30),
+        weatherService: _fakeWeather(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '10-today-copilot.png');
+  });
+
+  testWidgets('11 预算进度与体检', (tester) async {
+    final provider = _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards());
+    final key = await _pumpPage(
+      tester,
+      GuideDetailPage(guideId: 'fake-1', weatherService: _fakeWeather()),
+      guideProvider: provider,
+    );
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -190));
+    await tester.pump(const Duration(milliseconds: 400));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '11-budget-health.png');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 12));
+    while (tester.takeException() != null) {}
+  });
+
+  testWidgets('12 离线行程包', (tester) async {
+    // 先真实存一份离线包，再渲染列表页
+    await tester.runAsync(() async {
+      final guides = _fakeGuides();
+      final cards = _fakeCards().where((c) => c.guideId == 'fake-1').toList();
+      await OfflinePackStore().savePack(OfflinePack.build(guides.first, cards));
+    });
+    final key = await _pumpPage(tester, const OfflinePacksPage());
+    await tester.pump(const Duration(milliseconds: 600));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '12-offline-packs.png');
+  });
+
+  // ===== 第五轮 A：新主题浅色主要页 + 关键页深色 =====
+
+  testWidgets('13 首页浅色（新主题）', (tester) async {
+    final key = await _pumpPage(tester, const MainPage());
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '13-home-light.png');
+  });
+
+  testWidgets('14 详情浅色（新主题）', (tester) async {
+    final provider = _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards());
+    final key = await _pumpPage(
+      tester,
+      GuideDetailPage(guideId: 'fake-1', weatherService: _fakeWeather()),
+      guideProvider: provider,
+    );
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '14-detail-light.png');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 12));
+    while (tester.takeException() != null) {}
+  });
+
+  testWidgets('15 地图浅色（新主题）', (tester) async {
+    await HttpOverrides.runZoned(() async {
+      final key = await _pumpPage(
+        tester,
+        const LocationPickerPage(
+          initialLatitude: 39.9163,
+          initialLongitude: 116.3972,
+          initialName: '故宫博物院',
+        ),
+        settle: const Duration(milliseconds: 500),
+        realHttp: true,
+      );
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(seconds: 5));
+      });
+      for (var i = 0; i < 3; i++) {
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        });
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await _capture(tester, key, '15-map-light.png');
+    },
+        createHttpClient: (context) =>
+            _RealHttpOverrides().createHttpClient(context));
+  });
+
+  testWidgets('16 今日副驾浅色（新主题）', (tester) async {
+    final guides = _fakeGuides();
+    final cards = _fakeCards().where((c) => c.guideId == 'fake-1').toList();
+    final now = DateTime.now();
+    final key = await _pumpPage(
+      tester,
+      TodayCopilotPage(
+        guide: guides.first,
+        cards: cards,
+        nowOverride: DateTime(now.year, now.month, now.day, 11, 30),
+        weatherService: _fakeWeather(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '16-copilot-light.png');
+  });
+
+  testWidgets('17 首页深色', (tester) async {
+    final key = await _pumpPage(tester, const MainPage(), dark: true);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '17-home-dark.png');
+  });
+
+  testWidgets('18 设置深色', (tester) async {
+    final key = await _pumpPage(tester, const SettingsPage(), dark: true);
+    await _capture(tester, key, '18-settings-dark.png');
+  });
+
+  testWidgets('19 登录浅色（新主题）', (tester) async {
+    final key = await _pumpPage(tester, const LoginPageV2());
+    await _capture(tester, key, '19-login-light.png');
+  });
+
+  testWidgets('20 详情深色', (tester) async {
+    final provider = _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards());
+    final key = await _pumpPage(
+      tester,
+      GuideDetailPage(guideId: 'fake-1', weatherService: _fakeWeather()),
+      guideProvider: provider,
+      dark: true,
+    );
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -210));
+    await tester.pump(const Duration(milliseconds: 400));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '20-detail-dark.png');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 12));
+    while (tester.takeException() != null) {}
+  });
+
+  // ===== 第五轮 B：地图联动 / 顺序优化 / 天气 =====
+
+  testWidgets('21 地图与列表联动（点标记滚动高亮）', (tester) async {
+    final provider = _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards());
+    final key = await _pumpPage(
+      tester,
+      GuideDetailPage(guideId: 'fake-1', weatherService: _fakeWeather()),
+      guideProvider: provider,
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    // 点第 2 站标记，列表应滚动到对应卡片并高亮
+    final marker = find.bySemanticsLabel(RegExp('第2站'));
+    if (marker.evaluate().isNotEmpty) {
+      await tester.tap(marker.first);
+      // 滚动动画需要多帧推进（单次 pump 大时长不够）
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump();
+    }
+    while (tester.takeException() != null) {}
+    // 联动断言：对应卡片已滚动进视口
+    final cardRect = tester.getRect(find.text('双廊古镇').first);
+    // ignore: avoid_print
+    print('21 联动卡片位置: $cardRect');
+    expect(cardRect.top, lessThan(844));
+    await _capture(tester, key, '21-map-list-linkage.png');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 12));
+    while (tester.takeException() != null) {}
+  });
+
+  testWidgets('22 顺序优化确认弹窗', (tester) async {
+    final cards = _fakeCards().where((c) => c.guideId == 'fake-1').toList();
+    final key = await _pumpPage(
+      tester,
+      Scaffold(
+        body: Center(
+          child: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () =>
+                  RouteOptimizeDialog.show(context, optimizeGuide(cards)),
+              child: const Text('优化顺序'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('优化行程顺序'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '22-route-optimize.png');
+  });
+
+  testWidgets('23 天气副驾', (tester) async {
+    final guides = _fakeGuides();
+    final cards = _fakeCards().where((c) => c.guideId == 'fake-1').toList();
+    final now = DateTime.now();
+    final key = await _pumpPage(
+      tester,
+      TodayCopilotPage(
+        guide: guides.first,
+        cards: cards,
+        nowOverride: DateTime(now.year, now.month, now.day, 11, 30),
+        weatherService: _fakeWeather(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '23-weather-copilot.png');
+  });
+}

@@ -49,8 +49,3 @@ flutter {
     source = "../.."
 }
 
-dependencies {
-    // 高德地图 SDK
-    implementation 'com.amap.api:3dmap:8.1.0'
-    implementation 'com.amap.api:location:6.4.5'
-}

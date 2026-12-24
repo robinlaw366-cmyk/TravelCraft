@@ -10,6 +10,9 @@ class Guide {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  /// 可选总预算（元）。null 表示没填，体检不做预算检查。
+  final double? totalBudget;
+
   Guide({
     this.objectId,
     required this.title,
@@ -21,6 +24,7 @@ class Guide {
     this.coverPresetId,
     this.createdAt,
     this.updatedAt,
+    this.totalBudget,
   });
 
   factory Guide.fromMap(Map<String, dynamic> map) {
@@ -38,17 +42,24 @@ class Guide {
       return DateTime.now();
     }
 
+    String? asString(dynamic v) => v?.toString();
+    double? asDouble(dynamic v) =>
+        v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
+
     return Guide(
-      objectId: map['objectId'] as String?,
-      title: map['title'] as String? ?? '',
-      destination: map['destination'] as String? ?? '',
+      objectId: asString(map['objectId'] ?? map['_id']),
+      title: asString(map['title']) ?? '',
+      destination: asString(map['destination']) ?? '',
       startDate: parseDateField(map['startDate']),
       endDate: parseDateField(map['endDate']),
-      ownerId: map['ownerId'] as String? ?? '',
-      coverImageUrl: map['coverImageUrl'] as String?,
-      coverPresetId: map['coverPresetId'] as String?,
-      createdAt: map['createdAt'] != null ? parseDateField(map['createdAt']) : null,
-      updatedAt: map['updatedAt'] != null ? parseDateField(map['updatedAt']) : null,
+      ownerId: asString(map['ownerId'] ?? map['_openid']) ?? '',
+      coverImageUrl: asString(map['coverImageUrl']),
+      coverPresetId: asString(map['coverPresetId']),
+      createdAt:
+          map['createdAt'] != null ? parseDateField(map['createdAt']) : null,
+      updatedAt:
+          map['updatedAt'] != null ? parseDateField(map['updatedAt']) : null,
+      totalBudget: asDouble(map['totalBudget']),
     );
   }
 
@@ -62,6 +73,7 @@ class Guide {
       'ownerId': ownerId,
       if (coverImageUrl != null) 'coverImageUrl': coverImageUrl,
       if (coverPresetId != null) 'coverPresetId': coverPresetId,
+      if (totalBudget != null) 'totalBudget': totalBudget,
     };
   }
 
@@ -76,6 +88,8 @@ class Guide {
     String? coverPresetId,
     DateTime? createdAt,
     DateTime? updatedAt,
+    double? totalBudget,
+    bool clearTotalBudget = false,
   }) {
     return Guide(
       objectId: objectId ?? this.objectId,
@@ -88,10 +102,17 @@ class Guide {
       coverPresetId: coverPresetId ?? this.coverPresetId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      totalBudget: clearTotalBudget ? null : (totalBudget ?? this.totalBudget),
     );
   }
 
-  int get days => endDate.difference(startDate).inDays + 1;
+  /// 行程天数（含首尾）；结束早于开始时按 1 天计，避免显示负数。
+  int get days {
+    final diff = DateTime(endDate.year, endDate.month, endDate.day)
+        .difference(DateTime(startDate.year, startDate.month, startDate.day))
+        .inDays;
+    return diff < 0 ? 1 : diff + 1;
+  }
 
   /// 获取攻略状态
   /// - 'ongoing': 进行中

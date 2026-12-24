@@ -5,12 +5,13 @@ import '../../../models/card_item.dart';
 import '../../../theme/design_tokens.dart';
 import '../base/base_card.dart';
 import 'hand_drawn/hand_drawn_icon.dart';
+import '../../../theme/app_tokens.dart';
 
 /// Card item widget with warm theme and type-specific colors
 ///
 /// Features:
 /// - Hand-drawn type-specific icon
-/// - Type-specific color (spot, food, hotel, transport, note)
+/// - Type-specific color (spot, food, hotel)
 /// - Warm earth-tone design
 /// - Tap animation
 /// - Optional delete button
@@ -29,18 +30,14 @@ class CardItemWidget extends StatelessWidget {
     this.onDelete,
   });
 
-  Color get _typeColor {
+  Color _typeColor(BuildContext context) {
     switch (card.type) {
       case CardType.spot:
-        return DesignTokens.spotCard;
+        return context.tokens.spot;
       case CardType.food:
-        return DesignTokens.foodCard;
+        return context.tokens.food;
       case CardType.hotel:
-        return DesignTokens.hotelCard;
-      case CardType.transport:
-        return DesignTokens.transportCard;
-      case CardType.note:
-        return DesignTokens.noteCard;
+        return context.tokens.hotel;
     }
   }
 
@@ -55,10 +52,6 @@ class CardItemWidget extends StatelessWidget {
         return FoodIcon(color: color, size: iconSize);
       case CardType.hotel:
         return HotelIcon(color: color, size: iconSize);
-      case CardType.transport:
-        return TransportIcon(color: color, size: iconSize);
-      case CardType.note:
-        return NoteIcon(color: color, size: iconSize);
     }
   }
 
@@ -73,7 +66,7 @@ class CardItemWidget extends StatelessWidget {
             width: 48.w,
             height: 48.w,
             decoration: BoxDecoration(
-              color: _typeColor,
+              color: _typeColor(context),
               borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
             ),
             child: Center(
@@ -92,7 +85,7 @@ class CardItemWidget extends StatelessWidget {
                   card.type.displayName,
                   style: TextStyle(
                     fontSize: 11.sp,
-                    color: _typeColor,
+                    color: _typeColor(context),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -103,7 +96,7 @@ class CardItemWidget extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w600,
-                    color: DesignTokens.textPrimary,
+                    color: context.tokens.ink,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -117,14 +110,14 @@ class CardItemWidget extends StatelessWidget {
                       Icon(
                         Icons.access_time,
                         size: 12.sp,
-                        color: DesignTokens.textSecondary,
+                        color: context.tokens.inkSecondary,
                       ),
                       SizedBox(width: 4.w),
                       Text(
                         card.time!,
                         style: TextStyle(
                           fontSize: 12.sp,
-                          color: DesignTokens.textSecondary,
+                          color: context.tokens.inkSecondary,
                         ),
                       ),
                     ],
@@ -142,7 +135,7 @@ class CardItemWidget extends StatelessWidget {
                 IconButton(
                   icon: Icon(
                     Icons.edit,
-                    color: DesignTokens.forestGreen,
+                    color: context.tokens.primary,
                     size: 20.sp,
                   ),
                   onPressed: onEdit,
@@ -156,7 +149,7 @@ class CardItemWidget extends StatelessWidget {
                 IconButton(
                   icon: Icon(
                     Icons.close,
-                    color: DesignTokens.textSecondary,
+                    color: context.tokens.inkSecondary,
                     size: 20.sp,
                   ),
                   onPressed: onDelete,

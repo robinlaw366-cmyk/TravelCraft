@@ -1,6 +1,7 @@
 // lib/widgets/common/cached_image.dart
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../theme/app_tokens.dart';
 
 /// Optimized image widget with caching support
 ///
@@ -33,7 +34,7 @@ class CachedImage extends StatelessWidget {
   Widget build(BuildContext context) {
     // If no URL, show error widget
     if (url == null || url!.isEmpty) {
-      return _buildErrorWidget();
+      return _buildErrorWidget(context);
     }
 
     final image = CachedNetworkImage(
@@ -42,11 +43,10 @@ class CachedImage extends StatelessWidget {
       height: height,
       fit: fit,
       // Memory optimization: use low-quality placeholder
-      placeholder: (context, url) => placeholder ?? _buildPlaceholder(),
-      errorWidget: (context, url, error) => errorWidget ?? _buildErrorWidget(),
+      placeholder: (context, url) => placeholder ?? _buildPlaceholder(context),
+      errorWidget: (context, url, error) =>
+          errorWidget ?? _buildErrorWidget(context),
       // Cache settings
-      maxWidth: width != null ? (width! * 2).toInt() : null,
-      maxHeight: height != null ? (height! * 2).toInt() : null,
       memCacheWidth: width != null ? (width! * 2).toInt() : null,
       memCacheHeight: height != null ? (height! * 2).toInt() : null,
     );
@@ -61,32 +61,32 @@ class CachedImage extends StatelessWidget {
     return image;
   }
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(BuildContext context) {
     return Container(
       width: width,
       height: height,
-      color: Colors.grey[200],
+      color: context.tokens.backgroundAlt,
       child: Center(
         child: SizedBox(
           width: 24,
           height: 24,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.grey[400]!),
+            valueColor: AlwaysStoppedAnimation<Color>(context.tokens.outline),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildErrorWidget() {
+  Widget _buildErrorWidget(BuildContext context) {
     return Container(
       width: width,
       height: height,
-      color: Colors.grey[200],
+      color: context.tokens.backgroundAlt,
       child: Icon(
         Icons.image_not_supported_outlined,
-        color: Colors.grey[400],
+        color: context.tokens.outline,
         size: 32,
       ),
     );

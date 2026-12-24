@@ -1,0 +1,329 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/card_item.dart';
+import '../../models/guide.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/guide_provider.dart';
+import '../../services/map_service.dart';
+import '../../theme/design_tokens.dart';
+import '../../utils/paste_import.dart';
+import '../../widgets/common/app_toast.dart';
+import '../../theme/app_tokens.dart';
+
+/// 粘贴导入：把攻略笔记/聊天记录粘贴进来，抽取候选地点，
+/// 勾选确认后生成攻略与卡片。可选逐个补坐标（Nominatim，
+/// 遵守 ≥1100ms 间隔与缓存；失败保留纯名称卡片）。
+class PasteImportPage extends StatefulWidget {
+  /// 预填文本（分享进入/截图 harness 用），非空时自动抽取一次。
+  final String? initialText;
+
+  const PasteImportPage({super.key, this.initialText});
+
+  @override
+  State<PasteImportPage> createState() => _PasteImportPageState();
+}
+
+class _PasteImportPageState extends State<PasteImportPage> {
+  final _textController = TextEditingController();
+  final _titleController = TextEditingController(text: '粘贴导入的行程');
+  final _destinationController = TextEditingController();
+
+  List<String> _candidates = [];
+  final Set<String> _selected = {};
+  bool _extracted = false;
+  bool _geocode = false;
+  bool _creating = false;
+  String? _progress;
+  late DateTime _startDate;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _startDate =
+        DateTime(now.year, now.month, now.day).add(const Duration(days: 7));
+    if (widget.initialText != null && widget.initialText!.isNotEmpty) {
+      _textController.text = widget.initialText!;
+      _candidates = extractPlaceCandidates(widget.initialText!);
+      _selected.addAll(_candidates);
+      _extracted = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    _titleController.dispose();
+    _destinationController.dispose();
+    super.dispose();
+  }
+
+  void _extract() {
+    final found = extractPlaceCandidates(_textController.text);
+    setState(() {
+      _candidates = found;
+      _selected
+        ..clear()
+        ..addAll(found);
+      _extracted = true;
+    });
+    if (found.isEmpty) {
+      AppToast.show(context, message: '没抽到地点，试试一行一个地点名');
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _startDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+      lastDate: DateTime.now().add(const Duration(days: 730)),
+    );
+    if (picked != null) setState(() => _startDate = picked);
+  }
+
+  Future<void> _create() async {
+    final names = _candidates.where(_selected.contains).toList();
+    if (names.isEmpty) {
+      AppToast.show(context, message: '至少勾选一个地点');
+      return;
+    }
+    setState(() {
+      _creating = true;
+      _progress = '正在创建攻略…';
+    });
+
+    final provider = context.read<GuideProvider>();
+    final auth = context.read<AuthProvider>();
+    final destination = _destinationController.text.trim();
+    final guide = Guide(
+      title: _titleController.text.trim().isEmpty
+          ? '粘贴导入的行程'
+          : _titleController.text.trim(),
+      destination: destination.isEmpty ? names.first : destination,
+      startDate: _startDate,
+      endDate: _startDate,
+      ownerId: auth.userId ?? 'local-guest',
+    );
+    final created = await provider.createGuide(guide);
+    if (!mounted) return;
+    if (created == null || created.objectId == null) {
+      setState(() {
+        _creating = false;
+        _progress = null;
+      });
+      AppToast.error(context, message: provider.errorMessage ?? '创建失败，请重试');
+      return;
+    }
+
+    final cards = <CardItem>[];
+    for (var i = 0; i < names.length; i++) {
+      double? lat;
+      double? lng;
+      if (_geocode) {
+        if (mounted) {
+          setState(
+              () => _progress = '正在补坐标 ${i + 1}/${names.length}：${names[i]}');
+        }
+        try {
+          final query =
+              destination.isEmpty ? names[i] : '${names[i]} $destination';
+          final results =
+              await PlaceSearchService.search(keywords: query, limit: 1);
+          if (results.isNotEmpty) {
+            // Nominatim 返回 WGS-84，存储格式是 GCJ-02，边界转换。
+            final (gLat, gLng) = CoordinateConverter.wgs84ToGcj02(
+              results.first.latitude,
+              results.first.longitude,
+            );
+            lat = gLat;
+            lng = gLng;
+          }
+        } catch (_) {
+          // 补坐标失败保留纯名称卡片，不阻断导入。
+        }
+      }
+      cards.add(CardItem(
+        type: CardType.spot,
+        locationName: names[i],
+        travelDate: _startDate,
+        latitude: lat,
+        longitude: lng,
+        sortOrder: i,
+        guideId: created.objectId!,
+      ));
+    }
+
+    await provider.createCards(cards);
+    if (!mounted) return;
+    setState(() {
+      _creating = false;
+      _progress = null;
+    });
+    AppToast.success(context, message: '已导入 ${cards.length} 个地点');
+    context.pushReplacement('/guide/${created.objectId}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('粘贴导入')),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 32.h),
+        children: [
+          Text(
+            '把攻略笔记或聊天记录粘贴进来，自动抽出地点，勾选后生成行程。',
+            style: TextStyle(
+              fontSize: 14.sp,
+              color: context.tokens.inkSecondary,
+            ),
+          ),
+          SizedBox(height: 16.h),
+          TextField(
+            controller: _textController,
+            maxLines: 8,
+            decoration: InputDecoration(
+              hintText: '例如：\nDay1：洱海生态廊道、喜洲古镇、双廊\n第二天去大理古城和崇圣寺三塔…',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+              ),
+              filled: true,
+              fillColor: context.tokens.card,
+            ),
+          ),
+          SizedBox(height: 12.h),
+          FilledButton.icon(
+            onPressed: _creating ? null : _extract,
+            icon: const Icon(Icons.auto_fix_high_rounded),
+            label: const Text('抽取地点'),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.tokens.primary,
+              minimumSize: Size(double.infinity, 48.h),
+            ),
+          ),
+          if (_extracted) ...[
+            SizedBox(height: 20.h),
+            Row(
+              children: [
+                Text(
+                  '候选地点（已选 ${_selected.length}/${_candidates.length}）',
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w600,
+                    color: context.tokens.ink,
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => setState(() {
+                    if (_selected.length == _candidates.length) {
+                      _selected.clear();
+                    } else {
+                      _selected
+                        ..clear()
+                        ..addAll(_candidates);
+                    }
+                  }),
+                  child: Text(
+                      _selected.length == _candidates.length ? '全不选' : '全选'),
+                ),
+              ],
+            ),
+            if (_candidates.isEmpty)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 16.h),
+                child: Text(
+                  '没有抽到地点。试试一行写一个地点名，或用顿号分隔。',
+                  style: TextStyle(
+                    color: context.tokens.inkSecondary,
+                  ),
+                ),
+              )
+            else
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 8.h,
+                children: [
+                  for (final name in _candidates)
+                    FilterChip(
+                      label: Text(name),
+                      selected: _selected.contains(name),
+                      onSelected: (value) => setState(() {
+                        if (value) {
+                          _selected.add(name);
+                        } else {
+                          _selected.remove(name);
+                        }
+                      }),
+                      selectedColor:
+                          context.tokens.primary.withValues(alpha: 0.18),
+                      checkmarkColor: context.tokens.primary,
+                    ),
+                ],
+              ),
+            SizedBox(height: 20.h),
+            TextField(
+              controller: _titleController,
+              decoration: const InputDecoration(
+                labelText: '攻略标题',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            SizedBox(height: 12.h),
+            TextField(
+              controller: _destinationController,
+              decoration: const InputDecoration(
+                labelText: '目的地（可选，补坐标时更准）',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            SizedBox(height: 12.h),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.calendar_today_outlined),
+              title: const Text('出发日期'),
+              subtitle: Text(
+                  '${_startDate.year}年${_startDate.month}月${_startDate.day}日（所有地点先放第一天，之后可调整）'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _pickDate,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('自动补坐标'),
+              subtitle: const Text('逐个用 OpenStreetMap 查询，每个约 1 秒；查不到的保留纯名称'),
+              value: _geocode,
+              onChanged: (value) => setState(() => _geocode = value),
+            ),
+            SizedBox(height: 16.h),
+            if (_progress != null) ...[
+              Row(
+                children: [
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(child: Text(_progress!)),
+                ],
+              ),
+              SizedBox(height: 12.h),
+            ],
+            FilledButton.icon(
+              onPressed: _creating ? null : _create,
+              icon: const Icon(Icons.check_rounded),
+              label: Text('生成行程（${_selected.length} 个地点）'),
+              style: FilledButton.styleFrom(
+                backgroundColor: context.tokens.primary,
+                minimumSize: Size(double.infinity, 50.h),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

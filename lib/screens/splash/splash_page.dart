@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/design_tokens.dart';
 import '../../widgets/common/modern_loading.dart';
+import '../../theme/app_tokens.dart';
+import '../../widgets/ui/map_ambience_background.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -73,7 +75,7 @@ class _SplashPageState extends State<SplashPage>
 
         if (!mounted) return;
 
-        if (authProvider.isLoggedIn) {
+        if (authProvider.isLoggedIn || authProvider.isGuest) {
           context.go('/main');
         } else {
           context.go('/login');
@@ -92,8 +94,8 @@ class _SplashPageState extends State<SplashPage>
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: DesignTokens.primaryGradient,
+        decoration: BoxDecoration(
+          gradient: context.tokens.primaryGradient,
         ),
         child: SafeArea(
           child: Center(
@@ -109,11 +111,13 @@ class _SplashPageState extends State<SplashPage>
                       width: 110.w,
                       height: 110.w,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-                        color: Colors.white,
+                        borderRadius:
+                            BorderRadius.circular(DesignTokens.radiusLg),
+                        color: context.tokens.card,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.15),
+                            color:
+                                context.tokens.shadow.withValues(alpha: 0.15),
                             blurRadius: 30,
                             offset: const Offset(0, 12),
                           ),
@@ -122,7 +126,7 @@ class _SplashPageState extends State<SplashPage>
                       child: Icon(
                         Icons.flight_takeoff_rounded,
                         size: 56.sp,
-                        color: DesignTokens.forestGreen,
+                        color: context.tokens.primary,
                       ),
                     ),
                   ),
@@ -158,7 +162,12 @@ class _SplashPageState extends State<SplashPage>
                     ),
                   ),
                 ),
-                SizedBox(height: 50.h),
+                SizedBox(height: 24.h),
+                FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: const RouteMotif(width: 180, height: 40),
+                ),
+                SizedBox(height: 26.h),
 
                 // 加载指示器
                 FadeTransition(

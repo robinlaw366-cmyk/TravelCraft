@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../theme/design_tokens.dart';
+import '../../../theme/app_tokens.dart';
 import 'primary_button.dart'; // For ButtonSize enum
 
 /// Secondary button with transparent background and coral pink border
@@ -141,10 +142,10 @@ class _SecondaryButtonState extends State<SecondaryButton>
               decoration: BoxDecoration(
                 color: Colors.transparent,
                 border: Border.all(
-                  color: DesignTokens.coralPink,
+                  color: context.tokens.primary,
                   width: 2.0,
                 ),
-                borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: Material(
                 color: Colors.transparent,
@@ -156,7 +157,7 @@ class _SecondaryButtonState extends State<SecondaryButton>
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              DesignTokens.coralPink,
+                              context.tokens.primary,
                             ),
                           ),
                         )
@@ -166,7 +167,7 @@ class _SecondaryButtonState extends State<SecondaryButton>
                             if (widget.icon != null) ...[
                               Icon(
                                 widget.icon,
-                                color: DesignTokens.coralPink,
+                                color: context.tokens.primary,
                                 size: _iconSize,
                               ),
                               const SizedBox(width: DesignTokens.spacingSm),
@@ -174,7 +175,7 @@ class _SecondaryButtonState extends State<SecondaryButton>
                             Text(
                               widget.text,
                               style: TextStyle(
-                                color: DesignTokens.coralPink,
+                                color: context.tokens.primary,
                                 fontSize: _fontSize,
                                 fontWeight: FontWeight.w600,
                               ),

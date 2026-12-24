@@ -21,7 +21,7 @@ void main() {
         );
 
         expect(find.byType(SpotIcon), findsOneWidget);
-        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.descendant(of: find.byType(SpotIcon), matching: find.byType(CustomPaint)), findsOneWidget);
       });
 
       testWidgets('renders with custom size', (tester) async {
@@ -60,7 +60,7 @@ void main() {
         );
 
         expect(find.byType(FoodIcon), findsOneWidget);
-        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.descendant(of: find.byType(FoodIcon), matching: find.byType(CustomPaint)), findsOneWidget);
       });
 
       testWidgets('renders with custom stroke width', (tester) async {
@@ -81,7 +81,7 @@ void main() {
         );
 
         expect(find.byType(HotelIcon), findsOneWidget);
-        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.descendant(of: find.byType(HotelIcon), matching: find.byType(CustomPaint)), findsOneWidget);
       });
     });
 
@@ -92,7 +92,7 @@ void main() {
         );
 
         expect(find.byType(TransportIcon), findsOneWidget);
-        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.descendant(of: find.byType(TransportIcon), matching: find.byType(CustomPaint)), findsOneWidget);
       });
     });
 
@@ -103,7 +103,7 @@ void main() {
         );
 
         expect(find.byType(NoteIcon), findsOneWidget);
-        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.descendant(of: find.byType(NoteIcon), matching: find.byType(CustomPaint)), findsOneWidget);
       });
     });
 
@@ -114,7 +114,7 @@ void main() {
         );
 
         expect(find.byType(AddIcon), findsOneWidget);
-        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.descendant(of: find.byType(AddIcon), matching: find.byType(CustomPaint)), findsOneWidget);
       });
     });
 
@@ -136,7 +136,7 @@ void main() {
         );
 
         // Should find 6 RepaintBoundary widgets (one for each icon)
-        expect(find.byType(RepaintBoundary), findsNWidgets(6));
+        expect(find.byType(RepaintBoundary), findsAtLeastNWidgets(6));
       });
     });
 

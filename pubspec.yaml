@@ -40,8 +40,9 @@ dependencies:
   # Tencent CloudBase SDK (新版)
   cloudbase_flutter: ^1.0.7
 
-  # AMap (高德地图) - 使用 plus_x 版本，已修复 hashValues 兼容性问题
-  amap_flutter_map_plus_x: ^3.1.2
+  # 开源地图：flutter_map + OpenStreetMap 瓦片（无需 key）
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
 
 dev_dependencies:
   flutter_test:
@@ -50,6 +51,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
-  assets:
-    - lib/.env
+  # 不要把 lib/.env 打包进 app：里面含 CloudBase access token，
+  # 打包后任何人解包 APK/IPA 都能拿到。配置注入方式见 README。

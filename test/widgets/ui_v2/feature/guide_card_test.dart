@@ -42,26 +42,20 @@ Guide createTestGuide({
 
 void main() {
   group('GuideCard', () {
-    testWidgets('renders front card with guide title', (tester) async {
+    testWidgets('renders guide title', (tester) async {
       final guide = createTestGuide(title: 'Tokyo Adventure');
 
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(guide: guide),
-        ),
-      );
+      await tester.pumpWidget(wrapWithScreenUtil(GuideCard(guide: guide)));
+      await tester.pump();
 
       expect(find.text('Tokyo Adventure'), findsOneWidget);
     });
 
-    testWidgets('shows destination on front', (tester) async {
+    testWidgets('shows destination', (tester) async {
       final guide = createTestGuide(destination: 'Tokyo, Japan');
 
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(guide: guide),
-        ),
-      );
+      await tester.pumpWidget(wrapWithScreenUtil(GuideCard(guide: guide)));
+      await tester.pump();
 
       expect(find.text('Tokyo, Japan'), findsOneWidget);
     });
@@ -69,177 +63,54 @@ void main() {
     testWidgets('shows days badge', (tester) async {
       final guide = createTestGuide(days: 5);
 
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(guide: guide),
-        ),
-      );
+      await tester.pumpWidget(wrapWithScreenUtil(GuideCard(guide: guide)));
+      await tester.pump();
 
       expect(find.text('5天'), findsOneWidget);
     });
 
-    testWidgets('flips to back card on tap', (tester) async {
+    testWidgets('shows card count badge when provided', (tester) async {
       final guide = createTestGuide();
 
       await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(guide: guide),
-        ),
+        wrapWithScreenUtil(GuideCard(guide: guide, cardCount: 5)),
       );
+      await tester.pump();
 
-      // Initially shows front
-      expect(find.text('Test Guide'), findsOneWidget);
-
-      // Tap to flip
-      await tester.tap(find.byType(GuideCard));
-      await tester.pumpAndSettle(Duration(seconds: 1));
-
-      // Should show back card with stats
-      expect(find.text('行程'), findsOneWidget);
-      expect(find.text('地点'), findsOneWidget);
+      expect(find.text('5个地点'), findsOneWidget);
     });
 
-    testWidgets('shows destination on back', (tester) async {
-      final guide = createTestGuide();
-
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(guide: guide),
-        ),
-      );
-
-      // Flip to back
-      await tester.tap(find.byType(GuideCard));
-      await tester.pumpAndSettle(Duration(seconds: 1));
-
-      expect(find.text('Test Destination'), findsOneWidget);
-    });
-
-    testWidgets('shows card count on back when provided', (tester) async {
-      final guide = createTestGuide();
-
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(
-            guide: guide,
-            cardCount: 5,
-          ),
-        ),
-      );
-
-      // Flip to back
-      await tester.tap(find.byType(GuideCard));
-      await tester.pumpAndSettle(Duration(seconds: 1));
-
-      expect(find.text('5个'), findsOneWidget);
-    });
-
-    testWidgets('calls onTap on flip', (tester) async {
+    testWidgets('calls onTap when tapped', (tester) async {
       final guide = createTestGuide();
       var tapped = false;
 
       await tester.pumpWidget(
         wrapWithScreenUtil(
-          GuideCard(
-            guide: guide,
-            onTap: () => tapped = true,
-          ),
+          GuideCard(guide: guide, onTap: () => tapped = true),
         ),
       );
+      await tester.pump();
 
       await tester.tap(find.byType(GuideCard));
-      await tester.pumpAndSettle(Duration(seconds: 1));
+      await tester.pump();
 
       expect(tapped, true);
-    });
-
-    testWidgets('shows edit button when onEdit provided', (tester) async {
-      final guide = createTestGuide();
-
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(
-            guide: guide,
-            onEdit: () {},
-          ),
-        ),
-      );
-
-      // Flip to back
-      await tester.tap(find.byType(GuideCard));
-      await tester.pumpAndSettle(Duration(seconds: 1));
-
-      expect(find.byIcon(Icons.edit), findsOneWidget);
-    });
-
-    testWidgets('shows delete button when onDelete provided', (tester) async {
-      final guide = createTestGuide();
-
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(
-            guide: guide,
-            onDelete: () {},
-          ),
-        ),
-      );
-
-      // Flip to back
-      await tester.tap(find.byType(GuideCard));
-      await tester.pumpAndSettle(Duration(seconds: 1));
-
-      expect(find.byIcon(Icons.delete), findsOneWidget);
-    });
-
-    testWidgets('calls onEdit when edit button tapped', (tester) async {
-      final guide = createTestGuide();
-      var edited = false;
-
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(
-            guide: guide,
-            onEdit: () => edited = true,
-          ),
-        ),
-      );
-
-      // Flip to back
-      await tester.tap(find.byType(GuideCard));
-      await tester.pumpAndSettle(Duration(seconds: 1));
-
-      // Tap edit button
-      await tester.tap(find.byIcon(Icons.edit));
-      await tester.pumpAndSettle();
-
-      expect(edited, true);
     });
 
     testWidgets('formats date range correctly', (tester) async {
       final guide = createTestGuide();
 
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(guide: guide),
-        ),
-      );
+      await tester.pumpWidget(wrapWithScreenUtil(GuideCard(guide: guide)));
+      await tester.pump();
 
-      // Should show formatted dates
       expect(find.textContaining('月'), findsOneWidget);
     });
 
-    testWidgets('shows map placeholder on back', (tester) async {
+    testWidgets('shows map placeholder cover by default', (tester) async {
       final guide = createTestGuide();
 
-      await tester.pumpWidget(
-        wrapWithScreenUtil(
-          GuideCard(guide: guide),
-        ),
-      );
-
-      // Flip to back
-      await tester.tap(find.byType(GuideCard));
-      await tester.pumpAndSettle(Duration(seconds: 1));
+      await tester.pumpWidget(wrapWithScreenUtil(GuideCard(guide: guide)));
+      await tester.pump();
 
       expect(find.byIcon(Icons.map), findsOneWidget);
     });

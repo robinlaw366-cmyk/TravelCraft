@@ -3,12 +3,8 @@ class Constants {
   static const String appName = 'TravelCraft';
   static const String appVersion = '1.0.0';
 
-  // Tencent CloudBase config
-  static const String tencentCloudEnvId = 'travelcraft-4gclrs7ub9da33a9';
-
-  // Amap config (replace with your own)
-  static const String amapAndroidKey = 'YOUR_AMAP_ANDROID_KEY';
-  static const String amapIosKey = 'YOUR_AMAP_IOS_KEY';
+  // 地图使用 OpenStreetMap + Nominatim + OSRM，无需 key，
+  // 见 lib/services/map_service.dart。
 
   // Pagination
   static const int defaultPageSize = 20;

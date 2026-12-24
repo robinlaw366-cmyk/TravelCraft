@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travelcraft/models/card_item.dart';
 import 'package:travelcraft/widgets/map_widget.dart';
+import 'package:travelcraft/widgets/ui/map_ambience_background.dart';
 
 Widget wrapWithScreenUtil(Widget child) {
   return ScreenUtilInit(
@@ -42,7 +43,8 @@ CardItem createTestCardWithLocation({
 void main() {
   group('MapWidget', () {
     group('Placeholder', () {
-      testWidgets('shows placeholder when no cards with location', (tester) async {
+      testWidgets('shows placeholder when no cards with location',
+          (tester) async {
         // Cards without location
         final cards = [
           CardItem(
@@ -59,8 +61,8 @@ void main() {
           wrapWithScreenUtil(MapWidget(cards: cards)),
         );
 
-        expect(find.text('暂无地图标记'), findsOneWidget);
-        expect(find.byIcon(Icons.map_outlined), findsOneWidget);
+        expect(find.text('暂无地图标记（站点还没有坐标）'), findsOneWidget);
+        expect(find.byType(RouteMotif), findsOneWidget);
       });
 
       testWidgets('shows placeholder when cards list is empty', (tester) async {
@@ -68,7 +70,7 @@ void main() {
           wrapWithScreenUtil(const MapWidget(cards: [])),
         );
 
-        expect(find.text('暂无地图标记'), findsOneWidget);
+        expect(find.text('添加行程后，这里会显示地图'), findsOneWidget);
       });
     });
 
@@ -123,12 +125,9 @@ void main() {
         expect(CardType.hotel.displayName, '住宿');
       });
 
-      test('transport displayName is 交通', () {
-        expect(CardType.transport.displayName, '交通');
-      });
-
-      test('note displayName is 备注', () {
-        expect(CardType.note.displayName, '备注');
+      test('fromString 兼容旧数据 transport/note 转 spot', () {
+        expect(CardType.fromString('transport'), CardType.spot);
+        expect(CardType.fromString('note'), CardType.spot);
       });
     });
   });

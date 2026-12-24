@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/card_item.dart';
 import '../../theme/design_tokens.dart';
-import '../../services/amap_config.dart';
+import '../../services/map_service.dart';
+import '../../theme/app_tokens.dart';
 
 /// 交通编辑结果
 class TransportResult {
   final TransportType transport;
   final String? notes;
   final bool isDeleted;
-  final int? distanceMeters;  // 距离（米）
-  final int? durationSeconds;  // 时长（秒）
+  final int? distanceMeters; // 距离（米）
+  final int? durationSeconds; // 时长（秒）
 
   const TransportResult({
     required this.transport,
@@ -21,7 +22,8 @@ class TransportResult {
   });
 
   /// 删除操作的标记
-  static const TransportResult deleted = TransportResult(transport: TransportType.walk, isDeleted: true);
+  static const TransportResult deleted =
+      TransportResult(transport: TransportType.walk, isDeleted: true);
 }
 
 /// 交通编辑弹窗
@@ -101,8 +103,10 @@ class _TransportDialogState extends State<TransportDialog> {
 
   Future<void> _calculateRoute() async {
     // 检查坐标是否有效
-    if (widget.fromLat == null || widget.fromLng == null ||
-        widget.toLat == null || widget.toLng == null) {
+    if (widget.fromLat == null ||
+        widget.fromLng == null ||
+        widget.toLat == null ||
+        widget.toLng == null) {
       return;
     }
 
@@ -132,12 +136,16 @@ class _TransportDialogState extends State<TransportDialog> {
   }
 
   void _submit() {
-    Navigator.pop(context, TransportResult(
-      transport: _selectedTransport,
-      notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
-      distanceMeters: _routeResult?.distanceMeters?.toInt(),
-      durationSeconds: _routeResult?.durationSeconds,
-    ));
+    Navigator.pop(
+        context,
+        TransportResult(
+          transport: _selectedTransport,
+          notes: _notesController.text.trim().isEmpty
+              ? null
+              : _notesController.text.trim(),
+          distanceMeters: _routeResult?.distanceMeters.toInt(),
+          durationSeconds: _routeResult?.durationSeconds,
+        ));
   }
 
   void _delete() {
@@ -149,9 +157,10 @@ class _TransportDialogState extends State<TransportDialog> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
+      padding: EdgeInsets.fromLTRB(
+          20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: context.tokens.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
       child: SingleChildScrollView(
@@ -168,12 +177,13 @@ class _TransportDialogState extends State<TransportDialog> {
                   style: TextStyle(
                     fontSize: 20.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : DesignTokens.textPrimary,
+                    color: context.tokens.ink,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close, size: 24.sp, color: isDark ? Colors.white54 : null),
+                  icon: Icon(Icons.close,
+                      size: 24.sp, color: context.tokens.inkSecondary),
                 ),
               ],
             ),
@@ -183,7 +193,9 @@ class _TransportDialogState extends State<TransportDialog> {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withValues(alpha: 0.05) : DesignTokens.forestGreen.withValues(alpha: 0.08),
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : context.tokens.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
               ),
               child: Row(
@@ -193,7 +205,7 @@ class _TransportDialogState extends State<TransportDialog> {
                       widget.fromLocation,
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: isDark ? Colors.white : DesignTokens.textPrimary,
+                        color: context.tokens.ink,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -202,14 +214,15 @@ class _TransportDialogState extends State<TransportDialog> {
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12.w),
-                    child: Icon(Icons.arrow_forward, size: 20.sp, color: DesignTokens.forestGreen),
+                    child: Icon(Icons.arrow_forward,
+                        size: 20.sp, color: context.tokens.primary),
                   ),
                   Expanded(
                     child: Text(
                       widget.toLocation,
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: isDark ? Colors.white : DesignTokens.textPrimary,
+                        color: context.tokens.ink,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -227,7 +240,7 @@ class _TransportDialogState extends State<TransportDialog> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w500,
-                color: isDark ? Colors.white70 : DesignTokens.textSecondary,
+                color: context.tokens.inkSecondary,
               ),
             ),
             SizedBox(height: 12.h),
@@ -239,15 +252,20 @@ class _TransportDialogState extends State<TransportDialog> {
                 return GestureDetector(
                   onTap: () => _onTransportChanged(type),
                   child: Container(
-                    width: (MediaQuery.of(context).size.width - 40.w - 20.w) / 3,
-                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+                    width:
+                        (MediaQuery.of(context).size.width - 40.w - 20.w) / 3,
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? DesignTokens.forestGreen.withValues(alpha: 0.15)
-                          : (isDark ? Colors.white10 : Colors.grey.withValues(alpha: 0.1)),
-                      borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                          ? context.tokens.primary.withValues(alpha: 0.15)
+                          : context.tokens.backgroundAlt,
+                      borderRadius:
+                          BorderRadius.circular(DesignTokens.radiusMd),
                       border: Border.all(
-                        color: isSelected ? DesignTokens.forestGreen : (isDark ? Colors.white24 : Colors.grey.withValues(alpha: 0.3)),
+                        color: isSelected
+                            ? context.tokens.primary
+                            : context.tokens.outline,
                         width: isSelected ? 2 : 1,
                       ),
                     ),
@@ -261,9 +279,11 @@ class _TransportDialogState extends State<TransportDialog> {
                           style: TextStyle(
                             fontSize: 12.sp,
                             color: isSelected
-                                ? DesignTokens.forestGreen
-                                : (isDark ? Colors.white70 : DesignTokens.textSecondary),
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                                ? context.tokens.primary
+                                : context.tokens.inkSecondary,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.normal,
                           ),
                         ),
                       ],
@@ -281,14 +301,14 @@ class _TransportDialogState extends State<TransportDialog> {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white70 : DesignTokens.textSecondary,
+                  color: context.tokens.inkSecondary,
                 ),
               ),
               SizedBox(height: 8.h),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
+                  color: context.tokens.cardAlt,
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                 ),
                 child: _isLoadingRoute
@@ -300,7 +320,7 @@ class _TransportDialogState extends State<TransportDialog> {
                             height: 16.w,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: DesignTokens.forestGreen,
+                              color: context.tokens.primary,
                             ),
                           ),
                           SizedBox(width: 8.w),
@@ -308,7 +328,7 @@ class _TransportDialogState extends State<TransportDialog> {
                             '计算中...',
                             style: TextStyle(
                               fontSize: 14.sp,
-                              color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                              color: context.tokens.inkSecondary,
                             ),
                           ),
                         ],
@@ -317,23 +337,25 @@ class _TransportDialogState extends State<TransportDialog> {
                         ? Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.straighten_rounded, size: 18.sp, color: DesignTokens.forestGreen),
+                              Icon(Icons.straighten_rounded,
+                                  size: 18.sp, color: context.tokens.primary),
                               SizedBox(width: 4.w),
                               Text(
                                 _routeResult!.distanceText,
                                 style: TextStyle(
                                   fontSize: 14.sp,
-                                  color: isDark ? Colors.white : DesignTokens.textPrimary,
+                                  color: context.tokens.ink,
                                 ),
                               ),
                               SizedBox(width: 16.w),
-                              Icon(Icons.schedule_rounded, size: 18.sp, color: DesignTokens.forestGreen),
+                              Icon(Icons.schedule_rounded,
+                                  size: 18.sp, color: context.tokens.primary),
                               SizedBox(width: 4.w),
                               Text(
                                 _routeResult!.durationText,
                                 style: TextStyle(
                                   fontSize: 14.sp,
-                                  color: isDark ? Colors.white : DesignTokens.textPrimary,
+                                  color: context.tokens.ink,
                                 ),
                               ),
                             ],
@@ -342,7 +364,7 @@ class _TransportDialogState extends State<TransportDialog> {
                             '暂无数据',
                             style: TextStyle(
                               fontSize: 14.sp,
-                              color: isDark ? Colors.white38 : Colors.grey,
+                              color: context.tokens.inkHint,
                             ),
                           ),
               ),
@@ -355,23 +377,24 @@ class _TransportDialogState extends State<TransportDialog> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w500,
-                color: isDark ? Colors.white70 : DesignTokens.textSecondary,
+                color: context.tokens.inkSecondary,
               ),
             ),
             SizedBox(height: 8.h),
             TextField(
               controller: _notesController,
-              style: TextStyle(fontSize: 15.sp, color: isDark ? Colors.white : null),
+              style: TextStyle(fontSize: 15.sp, color: context.tokens.ink),
               decoration: InputDecoration(
                 hintText: '例如：航班号、车牌、公交线路等',
-                hintStyle: TextStyle(color: isDark ? Colors.white38 : Colors.grey),
+                hintStyle: TextStyle(color: context.tokens.inkHint),
                 filled: true,
-                fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
+                fillColor: context.tokens.cardAlt,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                   borderSide: BorderSide.none,
                 ),
-                contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
               ),
               maxLines: 2,
             ),
@@ -385,10 +408,11 @@ class _TransportDialogState extends State<TransportDialog> {
                     child: OutlinedButton(
                       onPressed: _delete,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
-                        side: const BorderSide(color: Colors.red),
+                        foregroundColor: context.tokens.error,
+                        side: BorderSide(color: context.tokens.error),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                          borderRadius:
+                              BorderRadius.circular(DesignTokens.radiusMd),
                         ),
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                       ),
@@ -401,14 +425,17 @@ class _TransportDialogState extends State<TransportDialog> {
                   child: ElevatedButton(
                     onPressed: _submit,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: DesignTokens.forestGreen,
+                      backgroundColor: context.tokens.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                        borderRadius:
+                            BorderRadius.circular(DesignTokens.radiusMd),
                       ),
                       padding: EdgeInsets.symmetric(vertical: 14.h),
                     ),
-                    child: Text('保存', style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600)),
+                    child: Text('保存',
+                        style: TextStyle(
+                            fontSize: 15.sp, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ],
@@ -420,7 +447,9 @@ class _TransportDialogState extends State<TransportDialog> {
   }
 
   bool _hasValidCoordinates() {
-    return widget.fromLat != null && widget.fromLng != null &&
-           widget.toLat != null && widget.toLng != null;
+    return widget.fromLat != null &&
+        widget.fromLng != null &&
+        widget.toLat != null &&
+        widget.toLng != null;
   }
 }

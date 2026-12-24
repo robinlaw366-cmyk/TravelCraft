@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../config/preset_assets.dart';
 import '../../theme/design_tokens.dart';
+import '../../theme/app_tokens.dart';
 
 /// 封面选择器组件
 ///
@@ -44,7 +45,7 @@ class CoverPicker extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
-                  color: DesignTokens.textPrimary,
+                  color: context.tokens.ink,
                 ),
               ),
               IconButton(
@@ -61,7 +62,7 @@ class CoverPicker extends StatelessWidget {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w500,
-              color: DesignTokens.textSecondary,
+              color: context.tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 12.h),
@@ -89,11 +90,12 @@ class CoverPicker extends StatelessWidget {
                     gradient: cover.gradient,
                     borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                     border: isSelected
-                        ? Border.all(color: DesignTokens.oceanBlue, width: 3)
+                        ? Border.all(color: context.tokens.primary, width: 3)
                         : null,
                     boxShadow: [
                       BoxShadow(
-                        color: cover.gradientColors.first.withOpacity(0.3),
+                        color:
+                            cover.gradientColors.first.withValues(alpha: 0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 4),
                       ),
@@ -105,7 +107,7 @@ class CoverPicker extends StatelessWidget {
                       Center(
                         child: Icon(
                           cover.icon,
-                          color: Colors.white.withOpacity(0.8),
+                          color: Colors.white.withValues(alpha: 0.8),
                           size: 36.sp,
                         ),
                       ),
@@ -121,7 +123,7 @@ class CoverPicker extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                             shadows: [
                               Shadow(
-                                color: Colors.black.withOpacity(0.5),
+                                color: Colors.black.withValues(alpha: 0.5),
                                 blurRadius: 4,
                               ),
                             ],
@@ -136,7 +138,7 @@ class CoverPicker extends StatelessWidget {
                           child: Container(
                             padding: EdgeInsets.all(4.r),
                             decoration: BoxDecoration(
-                              color: DesignTokens.oceanBlue,
+                              color: context.tokens.primary,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
@@ -160,7 +162,7 @@ class CoverPicker extends StatelessWidget {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w500,
-              color: DesignTokens.textSecondary,
+              color: context.tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 12.h),
@@ -170,10 +172,10 @@ class CoverPicker extends StatelessWidget {
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 16.h),
               decoration: BoxDecoration(
-                color: DesignTokens.oceanBlue.withOpacity(0.1),
+                color: context.tokens.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 border: Border.all(
-                  color: DesignTokens.oceanBlue.withOpacity(0.3),
+                  color: context.tokens.primary.withValues(alpha: 0.3),
                   width: 1,
                 ),
               ),
@@ -181,13 +183,13 @@ class CoverPicker extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.photo_library_outlined,
-                      color: DesignTokens.oceanBlue, size: 24.sp),
+                      color: context.tokens.primary, size: 24.sp),
                   SizedBox(width: 8.w),
                   Text(
                     '从相册选择封面图片',
                     style: TextStyle(
                       fontSize: 14.sp,
-                      color: DesignTokens.oceanBlue,
+                      color: context.tokens.primary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -210,7 +212,7 @@ class CoverPicker extends StatelessWidget {
       imageQuality: 85,
     );
 
-    if (image != null) {
+    if (image != null && context.mounted) {
       onCoverSelected(image.path, null);
       Navigator.pop(context);
     }
@@ -268,7 +270,7 @@ class CoverPreview extends StatelessWidget {
         child: Center(
           child: Icon(
             preset.icon,
-            color: Colors.white.withOpacity(0.6),
+            color: Colors.white.withValues(alpha: 0.6),
             size: 48.sp,
           ),
         ),
@@ -298,25 +300,25 @@ class CoverPreview extends StatelessWidget {
           height: height,
           width: double.infinity,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _buildFallback(),
+          errorBuilder: (context, _, __) => _buildFallback(context),
         ),
       );
     }
 
-    return _buildFallback();
+    return _buildFallback(context);
   }
 
-  Widget _buildFallback() {
+  Widget _buildFallback(BuildContext context) {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        gradient: DesignTokens.primaryGradient,
+        gradient: context.tokens.primaryGradient,
         borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
       ),
       child: Center(
         child: Icon(
           fallbackIcon ?? Icons.image,
-          color: Colors.white.withOpacity(0.6),
+          color: Colors.white.withValues(alpha: 0.6),
           size: 48.sp,
         ),
       ),

@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../models/guide.dart';
-import '../../../theme/design_tokens.dart';
 import '../../../config/preset_assets.dart';
 import '../base/base_card.dart';
+import '../../../theme/app_tokens.dart';
 
 /// Guide card - simple click to view details
 ///
@@ -38,10 +38,10 @@ class GuideCard extends StatelessWidget {
       child: Stack(
         children: [
           // Cover image
-          Container(
+          SizedBox(
             width: double.infinity,
             height: 180.h,
-            child: _buildCoverImage(),
+            child: _buildCoverImage(context),
           ),
 
           // Gradient overlay
@@ -82,19 +82,19 @@ class GuideCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (guide.destination != null) ...[
+                if (guide.destination.isNotEmpty) ...[
                   SizedBox(height: 4.h),
                   Row(
                     children: [
                       Icon(
                         Icons.location_on,
-                        color: DesignTokens.forestGreen,
+                        color: context.tokens.primary,
                         size: 16.sp,
                       ),
                       SizedBox(width: 4.w),
                       Expanded(
                         child: Text(
-                          guide.destination!,
+                          guide.destination,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.9),
                             fontSize: 14.sp,
@@ -125,7 +125,7 @@ class GuideCard extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
               decoration: BoxDecoration(
-                gradient: DesignTokens.primaryGradient,
+                gradient: context.tokens.primaryGradient,
                 borderRadius: BorderRadius.circular(12.r),
                 boxShadow: [
                   BoxShadow(
@@ -162,14 +162,14 @@ class GuideCard extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.place,
-                      color: DesignTokens.forestGreen,
+                      color: context.tokens.primary,
                       size: 14.sp,
                     ),
                     SizedBox(width: 4.w),
                     Text(
                       '$cardCount个地点',
                       style: TextStyle(
-                        color: DesignTokens.forestGreen,
+                        color: context.tokens.primary,
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w600,
                       ),
@@ -183,7 +183,7 @@ class GuideCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCoverImage() {
+  Widget _buildCoverImage(BuildContext context) {
     // 如果有预设封面
     if (guide.coverPresetId != null) {
       final preset = PresetAssets.defaultCovers.firstWhere(
@@ -198,7 +198,7 @@ class GuideCard extends StatelessWidget {
           child: Icon(
             preset.icon,
             size: 60.sp,
-            color: Colors.white.withOpacity(0.4),
+            color: Colors.white.withValues(alpha: 0.4),
           ),
         ),
       );
@@ -207,11 +207,12 @@ class GuideCard extends StatelessWidget {
     // 如果有自定义封面URL
     if (guide.coverImageUrl != null && guide.coverImageUrl!.isNotEmpty) {
       // 检查是否是本地文件
-      if (guide.coverImageUrl!.startsWith('/') || guide.coverImageUrl!.startsWith('file://')) {
+      if (guide.coverImageUrl!.startsWith('/') ||
+          guide.coverImageUrl!.startsWith('file://')) {
         return Image.file(
           File(guide.coverImageUrl!),
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _buildPlaceholder(),
+          errorBuilder: (context, _, __) => _buildPlaceholder(context),
         );
       }
 
@@ -219,39 +220,32 @@ class GuideCard extends StatelessWidget {
       return Image.network(
         guide.coverImageUrl!,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _buildPlaceholder(),
+        errorBuilder: (context, _, __) => _buildPlaceholder(context),
       );
     }
 
     // 默认封面
-    return _buildPlaceholder();
+    return _buildPlaceholder(context);
   }
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: DesignTokens.primaryGradient,
+        gradient: context.tokens.primaryGradient,
       ),
       child: Center(
         child: Icon(
           Icons.map,
           size: 60.sp,
-          color: Colors.white.withOpacity(0.3),
+          color: Colors.white.withValues(alpha: 0.3),
         ),
       ),
     );
   }
 
   String _formatDateRange() {
-    if (guide.startDate == null) return '日期待定';
-
-    final start = guide.startDate!;
+    final start = guide.startDate;
     final end = guide.endDate;
-
-    if (end == null) {
-      return '${start.month}月${start.day}日';
-    }
-
     return '${start.month}月${start.day}日 - ${end.month}月${end.day}日';
   }
 }

@@ -1,7 +1,6 @@
 // lib/widgets/ui_v2/feature/flip_card.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../theme/design_tokens.dart';
 import 'flip_card_controller.dart';
 
 /// A card that can be flipped to reveal content on the back
@@ -130,12 +129,10 @@ class _FlipCardState extends State<FlipCard>
       hint: 'Double tap to flip',
       child: GestureDetector(
         onTap: widget.enableTapGesture ? _handleTap : null,
-        onHorizontalDragStart: widget.enableSwipeGesture
-            ? _handleHorizontalDragStart
-            : null,
-        onHorizontalDragUpdate: widget.enableSwipeGesture
-            ? _handleHorizontalDragUpdate
-            : null,
+        onHorizontalDragStart:
+            widget.enableSwipeGesture ? _handleHorizontalDragStart : null,
+        onHorizontalDragUpdate:
+            widget.enableSwipeGesture ? _handleHorizontalDragUpdate : null,
         onHorizontalDragEnd:
             widget.enableSwipeGesture ? _handleHorizontalDragEnd : null,
         child: AnimatedBuilder(
@@ -153,7 +150,8 @@ class _FlipCardState extends State<FlipCard>
                   ? widget.front
                   : Transform(
                       alignment: Alignment.center,
-                      transform: Matrix4.identity()..rotateY(3.14159), // 旋转180度使背面文字正常
+                      transform: Matrix4.identity()
+                        ..rotateY(3.14159), // 旋转180度使背面文字正常
                       child: widget.back,
                     ),
             );

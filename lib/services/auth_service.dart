@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:cloudbase_flutter/cloudbase_flutter.dart';
 import '../utils/cloudbase_client.dart';
 import 'tcb_config.dart';
 
@@ -197,16 +196,14 @@ class AuthService {
       );
 
       // 如果登录失败（用户不存在），尝试注册
-      if (loginResult == null) {
-        loginResult = await cloudbase.request(
-          'POST',
-          '/auth/v1/signup',
-          body: {
-            'phone_number': phoneNumber,
-            'verification_token': verificationToken,
-          },
-        );
-      }
+      loginResult ??= await cloudbase.request(
+        'POST',
+        '/auth/v1/signup',
+        body: {
+          'phone_number': phoneNumber,
+          'verification_token': verificationToken,
+        },
+      );
 
       if (loginResult != null) {
         final accessToken = loginResult['access_token'];
@@ -215,7 +212,8 @@ class AuthService {
         cloudbase.updateAccessToken(accessToken);
 
         // 清除旧的昵称数据（如果用户没有自定义过）
-        final hasCustomNickname = TcbConfig.prefs.getBool('has_custom_nickname') ?? false;
+        final hasCustomNickname =
+            TcbConfig.prefs.getBool('has_custom_nickname') ?? false;
         if (!hasCustomNickname) {
           await TcbConfig.prefs.remove('nickname');
         }
@@ -227,7 +225,8 @@ class AuthService {
 
           // 检查是否是首次登录（本地没有自定义昵称）
           final savedNickname = TcbConfig.prefs.getString('nickname');
-          final hasCustomNickname = TcbConfig.prefs.getBool('has_custom_nickname') ?? false;
+          final hasCustomNickname =
+              TcbConfig.prefs.getBool('has_custom_nickname') ?? false;
 
           if (hasCustomNickname && savedNickname != null) {
             // 用户已自定义昵称，使用自定义的

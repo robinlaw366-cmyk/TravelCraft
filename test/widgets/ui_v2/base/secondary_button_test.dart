@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travelcraft/theme/design_tokens.dart';
 import 'package:travelcraft/widgets/ui_v2/base/secondary_button.dart';
 import 'package:travelcraft/widgets/ui_v2/base/primary_button.dart';
 
@@ -32,7 +33,7 @@ void main() {
       expect(find.text('Cancel'), findsOneWidget);
     });
 
-    testWidgets('has coral pink border', (tester) async {
+    testWidgets('has primary teal border', (tester) async {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           SecondaryButton(
@@ -43,16 +44,18 @@ void main() {
       );
 
       final container = tester.widget<Container>(
-        find.descendant(
-          of: find.byType(SecondaryButton),
-          matching: find.byType(Container),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(SecondaryButton),
+              matching: find.byType(Container),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;
       expect(decoration.border, isA<BoxBorder>());
       final border = decoration.border as BoxBorder;
-      expect(border.top.color, equals(const Color(0xFFFF8A80))); // coralPink
+      expect(border.top.color, equals(DesignTokens.oceanBlue)); // 主色青绿
     });
 
     testWidgets('has transparent background', (tester) async {
@@ -66,10 +69,12 @@ void main() {
       );
 
       final container = tester.widget<Container>(
-        find.descendant(
-          of: find.byType(SecondaryButton),
-          matching: find.byType(Container),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(SecondaryButton),
+              matching: find.byType(Container),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;
@@ -92,7 +97,8 @@ void main() {
       expect(pressed, true);
     });
 
-    testWidgets('shows loading indicator when isLoading is true', (tester) async {
+    testWidgets('shows loading indicator when isLoading is true',
+        (tester) async {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           SecondaryButton(
@@ -107,7 +113,8 @@ void main() {
       expect(find.text('Cancel'), findsNothing);
     });
 
-    testWidgets('does not call onPressed when disabled (onPressed is null)', (tester) async {
+    testWidgets('does not call onPressed when disabled (onPressed is null)',
+        (tester) async {
       var pressed = false;
 
       await tester.pumpWidget(
