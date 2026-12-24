@@ -5,6 +5,18 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// 正式签名：android/key.properties 存在时启用（该文件不进仓库，见 .gitignore）。
+// key.properties 字段：storeFile / storePassword / keyAlias / keyPassword。
+// 没有该文件时 release 回退 debug 签名，可侧载测试、不可上架。
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+def hasReleaseKeystore = keystorePropertiesFile.exists() &&
+        keystoreProperties['storeFile'] != null &&
+        file(keystoreProperties['storeFile']).exists()
+
 android {
     namespace = "com.travelcraft.travelcraft"
     compileSdk = flutter.compileSdkVersion
@@ -24,17 +36,27 @@ android {
         applicationId = "com.travelcraft.travelcraft"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 23
+        minSdkVersion = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                keyAlias = keystoreProperties['keyAlias']
+                keyPassword = keystoreProperties['keyPassword']
+                storeFile = file(keystoreProperties['storeFile'])
+                storePassword = keystoreProperties['storePassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            // 有正式 keystore 用正式签名；否则 debug 签名（仅供侧载测试）。
+            signingConfig = hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
 

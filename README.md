@@ -158,3 +158,11 @@ flutter analyze   # 0 error / 0 warning
 开通开发者账号 → App Store Connect 建 app →
 网页生成证书/描述文件/API Key 填 GitHub Secrets →
 GitHub Actions 云构建（无需 Mac）→ TestFlight 安装。
+
+## Android 真机验证与发布
+
+侧载 APK 即可真机验证（游客模式免登录）；正式签名走
+`android/key.properties` 或 GitHub Secrets，缺省回退 debug 签名。
+分步指南见 [docs/android-release.md](docs/android-release.md)：
+侧载安装、keystore 生成与保管、云构建出包、
+Google Play 内部测试与国内商店简述。

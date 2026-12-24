@@ -61,3 +61,8 @@ git_commit_result.txt
 test_*.txt
 test_app.py
 devtools_options.yaml
+
+# Android signing (never commit)
+android/key.properties
+*.jks
+*.keystore
