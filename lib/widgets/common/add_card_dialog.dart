@@ -3,9 +3,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/card_item.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_date_utils.dart';
+import '../../utils/budget.dart';
 import '../ui_v2/feature/hand_drawn/hand_drawn_icon.dart';
 import '../../screens/map/location_picker_page.dart';
 import 'app_toast.dart';
+import '../../theme/app_tokens.dart';
 
 /// 添加/编辑行程弹窗
 class AddCardDialog extends StatefulWidget {
@@ -13,7 +15,6 @@ class AddCardDialog extends StatefulWidget {
   final DateTime startDate;
   final DateTime endDate;
   final CardItem? existingCard;
-  final int? existingIndex;
 
   const AddCardDialog({
     super.key,
@@ -21,7 +22,6 @@ class AddCardDialog extends StatefulWidget {
     required this.startDate,
     required this.endDate,
     this.existingCard,
-    this.existingIndex,
   });
 
   static Future<CardItem?> show({
@@ -30,7 +30,6 @@ class AddCardDialog extends StatefulWidget {
     required DateTime startDate,
     required DateTime endDate,
     CardItem? existingCard,
-    int? existingIndex,
   }) {
     return showModalBottomSheet<CardItem>(
       context: context,
@@ -41,7 +40,6 @@ class AddCardDialog extends StatefulWidget {
         startDate: startDate,
         endDate: endDate,
         existingCard: existingCard,
-        existingIndex: existingIndex,
       ),
     );
   }
@@ -54,6 +52,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
   late CardType _selectedType;
   late DateTime _selectedDate;
   final _locationController = TextEditingController();
+  final _costController = TextEditingController();
   String? _selectedTime;
   double? _latitude;
   double? _longitude;
@@ -67,6 +66,8 @@ class _AddCardDialogState extends State<AddCardDialog> {
       _locationController.text = widget.existingCard!.locationName;
       _selectedTime = widget.existingCard!.time;
       _latitude = widget.existingCard!.latitude;
+      _costController.text =
+          widget.existingCard!.estimatedCost?.round().toString() ?? '';
       _longitude = widget.existingCard!.longitude;
     } else {
       _selectedType = CardType.spot;
@@ -77,6 +78,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
   @override
   void dispose() {
     _locationController.dispose();
+    _costController.dispose();
     super.dispose();
   }
 
@@ -94,8 +96,8 @@ class _AddCardDialogState extends State<AddCardDialog> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: DesignTokens.forestGreen,
+            colorScheme: ColorScheme.light(
+              primary: context.tokens.primary,
               onPrimary: Colors.white,
             ),
           ),
@@ -106,7 +108,8 @@ class _AddCardDialogState extends State<AddCardDialog> {
 
     if (picked != null) {
       setState(() {
-        _selectedTime = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+        _selectedTime =
+            '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
       });
     }
   }
@@ -154,8 +157,14 @@ class _AddCardDialogState extends State<AddCardDialog> {
       time: _selectedTime,
       latitude: _latitude,
       longitude: _longitude,
-      sortOrder: widget.existingIndex ?? 0,
+      // 编辑时保留原顺序
+      sortOrder: widget.existingCard?.sortOrder ?? 0,
       guideId: widget.guideId,
+      estimatedCost: parseMoneyInput(_costController.text),
+      nextTransport: widget.existingCard?.nextTransport,
+      nextTransportNotes: widget.existingCard?.nextTransportNotes,
+      transportDistance: widget.existingCard?.transportDistance,
+      transportDuration: widget.existingCard?.transportDuration,
     );
 
     Navigator.pop(context, card);
@@ -164,22 +173,23 @@ class _AddCardDialogState extends State<AddCardDialog> {
   Color _getTypeColor(CardType type) {
     switch (type) {
       case CardType.spot:
-        return DesignTokens.spotCard;
+        return context.tokens.spot;
       case CardType.food:
-        return DesignTokens.foodCard;
+        return context.tokens.food;
       case CardType.hotel:
-        return DesignTokens.hotelCard;
+        return context.tokens.hotel;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final dates = AppDateUtils.getDateRange(widget.startDate, widget.endDate);
 
     // 确保 _selectedDate 在 dates 列表中存在（按日期比较，而非对象引用）
     DateTime selectedDateInList = _selectedDate;
-    final matchingDate = dates.where((d) => AppDateUtils.isSameDay(d, _selectedDate)).firstOrNull;
+    final matchingDate = dates
+        .where((d) => AppDateUtils.isSameDay(d, _selectedDate))
+        .firstOrNull;
     if (matchingDate != null) {
       selectedDateInList = matchingDate;
     } else {
@@ -188,9 +198,10 @@ class _AddCardDialogState extends State<AddCardDialog> {
     }
 
     return Container(
-      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
+      padding: EdgeInsets.fromLTRB(
+          20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: context.tokens.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
       child: SingleChildScrollView(
@@ -207,12 +218,13 @@ class _AddCardDialogState extends State<AddCardDialog> {
                   style: TextStyle(
                     fontSize: 20.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : DesignTokens.textPrimary,
+                    color: context.tokens.ink,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close, size: 24.sp, color: isDark ? Colors.white54 : null),
+                  icon: Icon(Icons.close,
+                      size: 24.sp, color: context.tokens.inkSecondary),
                 ),
               ],
             ),
@@ -224,7 +236,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w500,
-                color: isDark ? Colors.white70 : DesignTokens.textSecondary,
+                color: context.tokens.inkSecondary,
               ),
             ),
             SizedBox(height: 8.h),
@@ -236,25 +248,33 @@ class _AddCardDialogState extends State<AddCardDialog> {
                 return GestureDetector(
                   onTap: () => setState(() => _selectedType = type),
                   child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
                     decoration: BoxDecoration(
-                      color: isSelected ? color.withValues(alpha: 0.2) : (isDark ? Colors.white10 : Colors.grey.withValues(alpha: 0.1)),
+                      color: isSelected
+                          ? color.withValues(alpha: 0.2)
+                          : context.tokens.backgroundAlt,
                       borderRadius: BorderRadius.circular(20.r),
                       border: Border.all(
-                        color: isSelected ? color : (isDark ? Colors.white24 : Colors.grey.withValues(alpha: 0.3)),
+                        color: isSelected ? color : context.tokens.outline,
                       ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _buildTypeIcon(type, isSelected ? color : (isDark ? Colors.white54 : DesignTokens.textSecondary)),
+                        _buildTypeIcon(type,
+                            isSelected ? color : context.tokens.inkSecondary),
                         SizedBox(width: 6.w),
                         Text(
                           type.displayName,
                           style: TextStyle(
                             fontSize: 13.sp,
-                            color: isSelected ? color : (isDark ? Colors.white54 : DesignTokens.textSecondary),
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                            color: isSelected
+                                ? color
+                                : context.tokens.inkSecondary,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.normal,
                           ),
                         ),
                       ],
@@ -271,7 +291,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w500,
-                color: isDark ? Colors.white70 : DesignTokens.textSecondary,
+                color: context.tokens.inkSecondary,
               ),
             ),
             SizedBox(height: 8.h),
@@ -280,27 +300,31 @@ class _AddCardDialogState extends State<AddCardDialog> {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
+                  color: context.tokens.cardAlt,
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.place_outlined, size: 20.sp, color: isDark ? Colors.white54 : DesignTokens.textSecondary),
+                    Icon(Icons.place_outlined,
+                        size: 20.sp, color: context.tokens.inkSecondary),
                     SizedBox(width: 10.w),
                     Expanded(
                       child: Text(
-                        _locationController.text.isEmpty ? '请点击选择地点' : _locationController.text,
+                        _locationController.text.isEmpty
+                            ? '请点击选择地点'
+                            : _locationController.text,
                         style: TextStyle(
                           fontSize: 15.sp,
                           color: _locationController.text.isEmpty
-                              ? (isDark ? Colors.white38 : Colors.grey)
-                              : (isDark ? Colors.white : DesignTokens.textPrimary),
+                              ? context.tokens.inkHint
+                              : context.tokens.ink,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Icon(Icons.chevron_right, size: 20.sp, color: isDark ? Colors.white38 : Colors.grey),
+                    Icon(Icons.chevron_right,
+                        size: 20.sp, color: context.tokens.inkHint),
                   ],
                 ),
               ),
@@ -312,7 +336,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
                 '已选择: ${_locationController.text}',
                 style: TextStyle(
                   fontSize: 12.sp,
-                  color: DesignTokens.forestGreen,
+                  color: context.tokens.primary,
                 ),
               ),
             ],
@@ -330,22 +354,25 @@ class _AddCardDialogState extends State<AddCardDialog> {
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w500,
-                          color: isDark ? Colors.white70 : DesignTokens.textSecondary,
+                          color: context.tokens.inkSecondary,
                         ),
                       ),
                       SizedBox(height: 8.h),
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 12.w, vertical: 14.h),
                         decoration: BoxDecoration(
-                          color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                          color: context.tokens.cardAlt,
+                          borderRadius:
+                              BorderRadius.circular(DesignTokens.radiusSm),
                         ),
                         child: DropdownButton<DateTime>(
                           value: selectedDateInList,
                           isExpanded: true,
                           underline: const SizedBox(),
-                          dropdownColor: isDark ? const Color(0xFF1E293B) : null,
-                          style: TextStyle(fontSize: 15.sp, color: isDark ? Colors.white : DesignTokens.textPrimary),
+                          dropdownColor: context.tokens.card,
+                          style: TextStyle(
+                              fontSize: 15.sp, color: context.tokens.ink),
                           items: dates.asMap().entries.map((entry) {
                             final index = entry.key;
                             final date = entry.value;
@@ -353,7 +380,8 @@ class _AddCardDialogState extends State<AddCardDialog> {
                             final dayNumber = index + 1;
                             return DropdownMenuItem(
                               value: date,
-                              child: Text('D$dayNumber - ${AppDateUtils.formatDateCN(date)}'),
+                              child: Text(
+                                  'D$dayNumber - ${AppDateUtils.formatDateCN(date)}'),
                             );
                           }).toList(),
                           onChanged: (date) {
@@ -376,29 +404,33 @@ class _AddCardDialogState extends State<AddCardDialog> {
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w500,
-                          color: isDark ? Colors.white70 : DesignTokens.textSecondary,
+                          color: context.tokens.inkSecondary,
                         ),
                       ),
                       SizedBox(height: 8.h),
                       GestureDetector(
                         onTap: _selectTime,
                         child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 14.h),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 12.w, vertical: 14.h),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                            color: context.tokens.cardAlt,
+                            borderRadius:
+                                BorderRadius.circular(DesignTokens.radiusSm),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.access_time, size: 20.sp, color: isDark ? Colors.white54 : DesignTokens.textSecondary),
+                              Icon(Icons.access_time,
+                                  size: 20.sp,
+                                  color: context.tokens.inkSecondary),
                               SizedBox(width: 8.w),
                               Text(
                                 _selectedTime ?? '选择时间',
                                 style: TextStyle(
                                   fontSize: 15.sp,
                                   color: _selectedTime != null
-                                      ? (isDark ? Colors.white : DesignTokens.textPrimary)
-                                      : (isDark ? Colors.white54 : DesignTokens.textSecondary),
+                                      ? context.tokens.ink
+                                      : context.tokens.inkSecondary,
                                 ),
                               ),
                             ],
@@ -410,6 +442,27 @@ class _AddCardDialogState extends State<AddCardDialog> {
                 ),
               ],
             ),
+
+            SizedBox(height: 16.h),
+            // 预计花费（可选）
+            TextField(
+              controller: _costController,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
+              decoration: InputDecoration(
+                labelText: '预计花费（可选，元）',
+                hintText: '例如：门票 60，不填也可以',
+                labelStyle: TextStyle(color: context.tokens.inkSecondary),
+                hintStyle: TextStyle(color: context.tokens.inkHint),
+                filled: true,
+                fillColor: context.tokens.cardAlt,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
             SizedBox(height: 24.h),
 
             // 提交按钮
@@ -419,7 +472,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
               child: ElevatedButton(
                 onPressed: _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: DesignTokens.forestGreen,
+                  backgroundColor: context.tokens.primary,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
@@ -427,7 +480,8 @@ class _AddCardDialogState extends State<AddCardDialog> {
                 ),
                 child: Text(
                   widget.existingCard != null ? '保存' : '添加',
-                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
+                  style:
+                      TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
                 ),
               ),
             ),

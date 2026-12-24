@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:amap_flutter_map_plus_x/amap_flutter_map.dart';
-import 'package:amap_flutter_base_plus/amap_flutter_base_plus.dart';
+import 'package:latlong2/latlong.dart';
 
-import '../../models/card_item.dart';
-import '../../services/amap_config.dart';
-import '../../theme/app_colors.dart';
+import '../models/card_item.dart';
+import '../services/map_service.dart';
+import '../theme/app_tokens.dart';
+import '../utils/card_order.dart';
+import 'ui/map_ambience_background.dart';
 
-/// 高德地图组件
-/// 显示卡片位置标记，支持选择交互
+/// 开源地图组件（flutter_map + OpenStreetMap 瓦片，无需 key）。
+///
+/// 与卡片列表同屏联动：
+/// - 标记带序号（与列表展示顺序一致），珊瑚虚线按行程顺序连线；
+/// - 点标记回调 [onCardSelected]，由详情页滚动列表到对应卡片并高亮；
+/// - 外部选中变化（点卡片）时地图聚焦到该标记；
+/// - 无坐标卡片不打标记，列表侧点击时由详情页提示。
+///
+/// 卡片坐标是存储格式 GCJ-02，显示前转 WGS-84。
 class MapWidget extends StatefulWidget {
   final List<CardItem> cards;
   final CardItem? selectedCard;
@@ -26,169 +35,164 @@ class MapWidget extends StatefulWidget {
 }
 
 class _MapWidgetState extends State<MapWidget> {
-  AMapController? _mapController;
+  final MapController _mapController = MapController();
   bool _isMapReady = false;
 
-  @override
-  void initState() {
-    super.initState();
+  LatLng _toWgs(CardItem card) {
+    final (lat, lng) =
+        CoordinateConverter.gcj02ToWgs84(card.latitude!, card.longitude!);
+    return LatLng(lat, lng);
   }
 
   @override
   void didUpdateWidget(MapWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.cards != oldWidget.cards) {
-      // 卡片变化时移动到所有标记
-      Future.delayed(const Duration(milliseconds: 100), () {
-        _moveToAllMarkers();
-      });
-    }
-    if (widget.selectedCard != oldWidget.selectedCard) {
+    if (!_isMapReady) return;
+    if (!isSameCard(widget.selectedCard, oldWidget.selectedCard)) {
+      // 选中变化优先聚焦标记，不再全图适配把焦点冲掉。
       _moveToSelectedCard();
+    } else if (widget.cards != oldWidget.cards) {
+      Future.delayed(const Duration(milliseconds: 100), _moveToAllMarkers);
     }
   }
 
-  /// 移动到选中的卡片位置
   void _moveToSelectedCard() {
-    if (_mapController == null || widget.selectedCard == null) return;
-    if (!widget.selectedCard!.hasLocation) return;
+    final card = widget.selectedCard;
+    if (card == null || !card.hasLocation) return;
+    final zoom = _mapController.camera.zoom;
+    _mapController.move(_toWgs(card), zoom < 13.5 ? 13.5 : zoom);
+  }
 
-    _mapController!.moveCamera(
-      CameraUpdate.newLatLng(
-        LatLng(widget.selectedCard!.latitude!, widget.selectedCard!.longitude!),
+  void _moveToAllMarkers() {
+    if (!mounted || !_isMapReady) return;
+    final points = locatedInDisplayOrder(widget.cards).map(_toWgs).toList();
+    if (points.isEmpty) return;
+    if (points.length == 1) {
+      _mapController.move(points.first, 15);
+    } else {
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds.fromPoints(points),
+          padding: const EdgeInsets.all(50),
+        ),
+      );
+    }
+  }
+
+  List<Marker> _buildMarkers() {
+    final located = locatedInDisplayOrder(widget.cards);
+    return [
+      for (var i = 0; i < located.length; i++) _buildMarker(located[i], i + 1),
+    ];
+  }
+
+  Marker _buildMarker(CardItem card, int sequence) {
+    final tokens = context.tokens;
+    final isSelected = isSameCard(widget.selectedCard, card);
+    final pinColor = isSelected ? tokens.primary : tokens.accent;
+    return Marker(
+      point: _toWgs(card),
+      width: 44,
+      height: 44,
+      alignment: Alignment.topCenter,
+      child: Semantics(
+        button: true,
+        label: '第$sequence站 ${card.locationName}${isSelected ? '，已选中' : ''}',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => widget.onCardSelected?.call(card),
+          child: Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              Icon(
+                Icons.location_on,
+                size: isSelected ? 42 : 34,
+                color: pinColor,
+                shadows: [
+                  Shadow(
+                    color: tokens.shadow.withValues(alpha: 0.35),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              Positioned(
+                top: isSelected ? 7 : 5,
+                child: Text(
+                  '$sequence',
+                  style: TextStyle(
+                    fontSize: isSelected ? 13 : 11,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  /// 移动到所有标记的可见范围
-  void _moveToAllMarkers() {
-    if (_mapController == null) return;
-
-    final cardsWithLocation = widget.cards.where((c) => c.hasLocation).toList();
-    if (cardsWithLocation.isEmpty) return;
-
-    if (cardsWithLocation.length == 1) {
-      _mapController!.moveCamera(
-        CameraUpdate.newLatLngZoom(
-          LatLng(cardsWithLocation.first.latitude!, cardsWithLocation.first.longitude!),
-          15,
-        ),
-      );
-    } else {
-      final latitudes = cardsWithLocation.map((c) => c.latitude!).toList();
-      final longitudes = cardsWithLocation.map((c) => c.longitude!).toList();
-
-      final minLat = latitudes.reduce((a, b) => a < b ? a : b);
-      final maxLat = latitudes.reduce((a, b) => a > b ? a : b);
-      final minLng = longitudes.reduce((a, b) => a < b ? a : b);
-      final maxLng = longitudes.reduce((a, b) => a > b ? a : b);
-
-      _mapController!.moveCamera(
-        CameraUpdate.newLatLngBounds(
-          LatLngBounds(
-            southwest: LatLng(minLat, minLng),
-            northeast: LatLng(maxLat, maxLng),
-          ),
-          50.0, // padding
-        ),
-      );
-    }
-  }
-
-  /// 构建地图标记
-  Set<Marker> _buildMarkers() {
-    final markers = <Marker>{};
-    final cardsWithLocation = widget.cards.where((c) => c.hasLocation).toList();
-
-    for (final card in cardsWithLocation) {
-      final objectId = card.objectId;
-      if (objectId == null) continue;
-
-      final isSelected = widget.selectedCard?.objectId == objectId;
-
-      markers.add(Marker(
-        position: LatLng(card.latitude!, card.longitude!),
-        infoWindow: InfoWindow(
-          title: card.locationName,
-          snippet: card.time != null ? '时间: ${card.time}' : null,
-        ),
-        icon: isSelected
-            ? BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure)
-            : BitmapDescriptor.defaultMarker,
-        onTap: (markerId) {
-          widget.onCardSelected?.call(card);
-        },
-      ));
-    }
-
-    return markers;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final cardsWithLocation = widget.cards.where((c) => c.hasLocation).toList();
-
-    // 检查Key是否已配置
-    if (!AMapConfig.isConfigured) {
-      return _buildPlaceholder('请配置高德地图Key');
+    final located = locatedInDisplayOrder(widget.cards);
+    if (located.isEmpty) {
+      return _buildPlaceholder(
+        widget.cards.isEmpty ? '添加行程后，这里会显示地图' : '暂无地图标记（站点还没有坐标）',
+      );
     }
 
-    // 无位置数据
-    if (cardsWithLocation.isEmpty) {
-      return _buildPlaceholder('暂无地图标记');
-    }
-
-    return AMapWidget(
-          privacyStatement: AMapConfig.privacyStatement,
-          initialCameraPosition: CameraPosition(
-            target: LatLng(
-              cardsWithLocation.first.latitude!,
-              cardsWithLocation.first.longitude!,
-            ),
-            zoom: AMapConfig.defaultZoom,
+    return FlutterMap(
+      mapController: _mapController,
+      options: MapOptions(
+        initialCenter: _toWgs(located.first),
+        initialZoom: MapConfig.defaultZoom,
+        onMapReady: () {
+          _isMapReady = true;
+          Future.delayed(const Duration(milliseconds: 500), _moveToAllMarkers);
+        },
+      ),
+      children: [
+        TileLayer(
+          urlTemplate: MapConfig.tileUrlTemplate,
+          userAgentPackageName: 'com.travelcraft.app',
+        ),
+        if (located.length > 1)
+          PolylineLayer(
+            polylines: [
+              Polyline(
+                points: located.map(_toWgs).toList(),
+                color: context.tokens.route.withValues(alpha: 0.85),
+                strokeWidth: 3,
+                pattern: StrokePattern.dashed(segments: const [8, 6]),
+              ),
+            ],
           ),
-          onMapCreated: (controller) {
-            _mapController = controller;
-            _isMapReady = true;
-            // 延迟移动到所有标记
-            Future.delayed(const Duration(milliseconds: 500), () {
-              _moveToAllMarkers();
-            });
-          },
-          markers: _buildMarkers(),
-          onCameraMove: (_) {},
-          onCameraMoveEnd: (_) {},
-          myLocationStyleOptions: MyLocationStyleOptions(false),
-        );
+        MarkerLayer(markers: _buildMarkers()),
+        const RichAttributionWidget(
+          attributions: [
+            TextSourceAttribution('© OpenStreetMap contributors'),
+          ],
+        ),
+      ],
+    );
   }
 
-  /// 构建占位符
   Widget _buildPlaceholder(String message) {
     return Container(
-      color: AppColors.background,
+      decoration: BoxDecoration(gradient: context.tokens.mapGradient),
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.map_outlined, size: 48.sp, color: AppColors.textSecondary),
+            const RouteMotif(),
             SizedBox(height: 8.h),
             Text(
               message,
               style: TextStyle(
-                fontSize: 14.sp,
-                color: AppColors.textSecondary,
-              ),
+                  fontSize: 14.sp, color: context.tokens.inkSecondary),
             ),
-            if (!AMapConfig.isConfigured) ...[
-              SizedBox(height: 8.h),
-              Text(
-                '申请地址: console.amap.com',
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  color: AppColors.textHint,
-                ),
-              ),
-            ],
           ],
         ),
       ),

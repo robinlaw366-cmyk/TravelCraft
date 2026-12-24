@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../theme/app_tokens.dart';
+import '../ui/map_ambience_background.dart';
 
 class EmptyWidget extends StatelessWidget {
   final String message;
@@ -19,10 +21,12 @@ class EmptyWidget extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          const RouteMotif(),
+          SizedBox(height: 16.h),
           Icon(
             icon,
             size: 64.sp,
-            color: Colors.grey[400],
+            color: context.tokens.outline,
           ),
           SizedBox(height: 16.h),
           Text(
@@ -30,7 +34,7 @@ class EmptyWidget extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 16.sp,
-              color: Colors.grey[600],
+              color: context.tokens.inkSecondary,
             ),
           ),
           if (action != null) ...[

@@ -25,8 +25,10 @@ void main() {
 
     test('corner positions are defined', () {
       expect(HandDrawnTheme.cornerPositions.length, 4);
-      expect(HandDrawnTheme.cornerPositions, contains(DoodleCornerPosition.topLeft));
-      expect(HandDrawnTheme.cornerPositions, contains(DoodleCornerPosition.bottomRight));
+      expect(HandDrawnTheme.cornerPositions,
+          contains(DoodleCornerPosition.topLeft));
+      expect(HandDrawnTheme.cornerPositions,
+          contains(DoodleCornerPosition.bottomRight));
     });
   });
 }

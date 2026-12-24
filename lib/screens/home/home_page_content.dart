@@ -7,6 +7,7 @@ import '../../models/guide.dart';
 import '../../models/card_item.dart';
 import '../../providers/guide_provider.dart';
 import '../../services/card_service.dart';
+import '../../services/service_exception.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_date_utils.dart';
 import '../../widgets/common/modern_loading.dart';
@@ -16,7 +17,10 @@ import '../../widgets/common/create_guide_dialog.dart';
 import '../../widgets/common/edit_guide_dialog.dart';
 import '../../widgets/common/confirm_dialog.dart';
 import '../../config/preset_assets.dart';
+import '../guide/paste_import_page.dart';
 import 'dart:io';
+import '../../theme/app_tokens.dart';
+import '../../widgets/ui/map_ambience_background.dart';
 
 /// 首页内容 (不含 Scaffold，用于嵌入 MainPage)
 class HomePageContent extends StatefulWidget {
@@ -30,6 +34,8 @@ class _HomePageContentState extends State<HomePageContent>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final List<String> _tabs = ['全部', '进行中', '即将开始', '已完成'];
+  bool _searching = false;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -44,96 +50,100 @@ class _HomePageContentState extends State<HomePageContent>
   }
 
   List<dynamic> _filterGuides(List<dynamic> guides, int tabIndex) {
-    if (tabIndex == 0) return guides;
+    var result = guides;
 
-    final statusMap = {
-      1: 'ongoing',
-      2: 'upcoming',
-      3: 'completed',
-    };
+    if (tabIndex != 0) {
+      final statusMap = {
+        1: 'ongoing',
+        2: 'upcoming',
+        3: 'completed',
+      };
+      final targetStatus = statusMap[tabIndex];
+      result = result.where((g) => g.status == targetStatus).toList();
+    }
 
-    final targetStatus = statusMap[tabIndex];
-    return guides.where((g) => g.status == targetStatus).toList();
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isNotEmpty) {
+      result = result
+          .where((g) =>
+              g.title.toLowerCase().contains(query) ||
+              g.destination.toLowerCase().contains(query))
+          .toList();
+    }
+
+    return result;
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
-              : [
-                  DesignTokens.forestGreen.withValues(alpha: 0.08),
-                  Colors.white,
-                ],
-          stops: const [0.0, 0.3],
-        ),
-      ),
-      child: SafeArea(
-        child: Column(
-          children: [
-            // 自定义 AppBar
-            _buildAppBar(context, isDark),
-            // Tab 栏
-            _buildTabBar(isDark),
-            // 内容区域
-            Expanded(
-              child: Consumer<GuideProvider>(
-                builder: (context, provider, child) {
-                  if (provider.isLoading && provider.guides.isEmpty) {
-                    return _buildLoadingList();
-                  }
+    return SafeArea(
+      child: Column(
+        children: [
+          // 自定义 AppBar
+          _buildAppBar(context, isDark),
+          if (context.watch<GuideProvider>().isLocalMode)
+            _buildLocalModeBanner(isDark),
+          if (_searching) _buildSearchBar(isDark),
+          // Tab 栏
+          _buildTabBar(isDark),
+          // 内容区域
+          Expanded(
+            child: Consumer<GuideProvider>(
+              builder: (context, provider, child) {
+                if (provider.isLoading && provider.guides.isEmpty) {
+                  return _buildLoadingList();
+                }
 
-                  final filteredGuides = _filterGuides(
-                    provider.guides,
-                    _tabController.index,
-                  );
+                final filteredGuides = _filterGuides(
+                  provider.guides,
+                  _tabController.index,
+                );
 
-                  if (filteredGuides.isEmpty) {
-                    return _buildEmptyState(context, provider, isDark);
-                  }
+                if (provider.guides.isEmpty && provider.errorMessage != null) {
+                  return _buildErrorState(context, provider);
+                }
 
-                  return RefreshIndicator(
-                    onRefresh: () => provider.loadGuides(refresh: true),
-                    color: DesignTokens.forestGreen,
-                    child: ListView.builder(
-                      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 100.h),
-                      itemCount: filteredGuides.length,
-                      cacheExtent: 500,
-                      itemBuilder: (context, index) {
-                        final guide = filteredGuides[index];
-                        return RepaintBoundary(
-                          key: ValueKey(guide.objectId),
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 0.0, end: 1.0),
-                            duration: Duration(
-                              milliseconds: 300 + (index * 50).clamp(0, 200),
-                            ),
-                            builder: (context, value, child) {
-                              return Opacity(
-                                opacity: value,
-                                child: Transform.translate(
-                                  offset: Offset(0, 20 * (1 - value)),
-                                  child: child,
-                                ),
-                              );
-                            },
-                            child: _GuideCard(guide: guide),
+                if (filteredGuides.isEmpty) {
+                  return _buildEmptyState(context, provider, isDark);
+                }
+
+                return RefreshIndicator(
+                  onRefresh: () => provider.loadGuides(refresh: true),
+                  color: context.tokens.primary,
+                  child: ListView.builder(
+                    padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 100.h),
+                    itemCount: filteredGuides.length,
+                    cacheExtent: 500,
+                    itemBuilder: (context, index) {
+                      final guide = filteredGuides[index];
+                      return RepaintBoundary(
+                        key: ValueKey(guide.objectId),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.0, end: 1.0),
+                          duration: Duration(
+                            milliseconds: 300 + (index * 50).clamp(0, 200),
                           ),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
+                          builder: (context, value, child) {
+                            return Opacity(
+                              opacity: value,
+                              child: Transform.translate(
+                                offset: Offset(0, 20 * (1 - value)),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: _GuideCard(guide: guide),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -148,11 +158,11 @@ class _HomePageContentState extends State<HomePageContent>
             width: 44.w,
             height: 44.w,
             decoration: BoxDecoration(
-              gradient: DesignTokens.primaryGradient,
+              gradient: context.tokens.primaryGradient,
               borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
               boxShadow: [
                 BoxShadow(
-                  color: DesignTokens.forestGreen.withValues(alpha: 0.3),
+                  color: context.tokens.primary.withValues(alpha: 0.3),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -175,28 +185,98 @@ class _HomePageContentState extends State<HomePageContent>
                   style: TextStyle(
                     fontSize: 20.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : DesignTokens.textPrimary,
+                    color: context.tokens.ink,
                   ),
                 ),
                 Text(
                   '我的旅行攻略',
                   style: TextStyle(
                     fontSize: 12.sp,
-                    color: isDark ? Colors.white70 : DesignTokens.textSecondary,
+                    color: context.tokens.inkSecondary,
                   ),
                 ),
               ],
             ),
           ),
-          // 搜索按钮
+          // 粘贴导入
           _buildIconButton(
-            icon: Icons.search_rounded,
+            icon: Icons.content_paste_rounded,
             isDark: isDark,
             onTap: () {
-              AppToast.show(context, message: '搜索功能开发中');
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PasteImportPage()),
+              );
+            },
+          ),
+          SizedBox(width: 8.w),
+          // 搜索按钮
+          _buildIconButton(
+            icon: _searching ? Icons.close_rounded : Icons.search_rounded,
+            isDark: isDark,
+            onTap: () {
+              setState(() {
+                _searching = !_searching;
+                if (!_searching) _searchQuery = '';
+              });
             },
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLocalModeBanner(bool isDark) {
+    return Container(
+      margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: context.tokens.primaryContainer.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        border: Border.all(color: context.tokens.outlineSoft),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.phone_android_rounded,
+              size: 16.sp, color: context.tokens.primary),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              '游客模式：攻略只存在这台设备，登录后可云端同步',
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: context.tokens.inkSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchBar(bool isDark) {
+    return Container(
+      margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w),
+      decoration: BoxDecoration(
+        color: context.tokens.card,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: context.tokens.outline),
+      ),
+      child: TextField(
+        autofocus: true,
+        onChanged: (value) => setState(() => _searchQuery = value),
+        style: TextStyle(
+          fontSize: 14.sp,
+          color: context.tokens.ink,
+        ),
+        decoration: InputDecoration(
+          icon: Icon(Icons.search_rounded,
+              size: 20.sp, color: context.tokens.inkSecondary),
+          hintText: '搜索攻略标题或目的地',
+          hintStyle:
+              TextStyle(fontSize: 14.sp, color: context.tokens.inkSecondary),
+          border: InputBorder.none,
+        ),
       ),
     );
   }
@@ -205,14 +285,15 @@ class _HomePageContentState extends State<HomePageContent>
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 16.w),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF334155) : const Color(0xFFF5F7F5),
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        color: context.tokens.card,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: context.tokens.outlineSoft),
       ),
       child: TabBar(
         controller: _tabController,
         onTap: (index) => setState(() {}),
         labelColor: Colors.white,
-        unselectedLabelColor: isDark ? Colors.white60 : DesignTokens.textSecondary,
+        unselectedLabelColor: context.tokens.inkSecondary,
         labelStyle: TextStyle(
           fontSize: 13.sp,
           fontWeight: FontWeight.w600,
@@ -222,11 +303,11 @@ class _HomePageContentState extends State<HomePageContent>
           fontWeight: FontWeight.w500,
         ),
         indicator: BoxDecoration(
-          gradient: DesignTokens.primaryGradient,
-          borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+          gradient: context.tokens.primaryGradient,
+          borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: DesignTokens.forestGreen.withValues(alpha: 0.3),
+              color: context.tokens.primary.withValues(alpha: 0.3),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -251,10 +332,11 @@ class _HomePageContentState extends State<HomePageContent>
         width: 44.w,
         height: 44.w,
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFF5F7F5),
-          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+          color: context.tokens.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: context.tokens.outlineSoft),
         ),
-        child: Icon(icon, size: 22.sp, color: isDark ? Colors.white : DesignTokens.textPrimary),
+        child: Icon(icon, size: 22.sp, color: context.tokens.ink),
       ),
     );
   }
@@ -263,41 +345,86 @@ class _HomePageContentState extends State<HomePageContent>
     return const ModernSkeletonList(itemCount: 3);
   }
 
-  Widget _buildEmptyState(BuildContext context, GuideProvider provider, bool isDark) {
+  /// 加载失败（区别于「还没有攻略」）：说明原因并给重试入口。
+  Widget _buildErrorState(BuildContext context, GuideProvider provider) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(32.r),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const RouteMotif(),
+            SizedBox(height: 16.h),
+            Icon(Icons.cloud_off_outlined,
+                size: 44.sp, color: context.tokens.inkHint),
+            SizedBox(height: 12.h),
+            Text(
+              provider.errorMessage ?? '加载失败',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15.sp, color: context.tokens.ink),
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              provider.isLocalMode
+                  ? '本地数据读取出了问题，重启 app 再试试'
+                  : '检查网络后重试，游客模式下的数据不受影响',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 13.sp, color: context.tokens.inkSecondary),
+            ),
+            SizedBox(height: 20.h),
+            FilledButton.icon(
+              onPressed: () => provider.loadGuides(refresh: true),
+              icon: const Icon(Icons.refresh),
+              label: const Text('重新加载'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(
+      BuildContext context, GuideProvider provider, bool isDark) {
     // 如果有攻略但当前 Tab 为空
     if (provider.guides.isNotEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            const RouteMotif(),
+            SizedBox(height: 16.h),
             Container(
               width: 100.w,
               height: 100.w,
               decoration: BoxDecoration(
-                color: DesignTokens.forestGreen.withValues(alpha: isDark ? 0.2 : 0.1),
+                color: context.tokens.primary
+                    .withValues(alpha: isDark ? 0.2 : 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.filter_alt_outlined,
                 size: 48.sp,
-                color: DesignTokens.forestGreen,
+                color: context.tokens.primary,
               ),
             ),
             SizedBox(height: 16.h),
             Text(
-              '当前分类暂无攻略',
+              _searchQuery.trim().isNotEmpty
+                  ? '没有找到「${_searchQuery.trim()}」相关攻略'
+                  : '当前分类暂无攻略',
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w500,
-                color: isDark ? Colors.white : DesignTokens.textPrimary,
+                color: context.tokens.ink,
               ),
             ),
             SizedBox(height: 8.h),
             Text(
-              '试试其他分类吧',
+              _searchQuery.trim().isNotEmpty ? '换个关键词试试' : '试试其他分类吧',
               style: TextStyle(
                 fontSize: 14.sp,
-                color: isDark ? Colors.white60 : DesignTokens.textSecondary,
+                color: context.tokens.inkSecondary,
               ),
             ),
           ],
@@ -310,6 +437,8 @@ class _HomePageContentState extends State<HomePageContent>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          const RouteMotif(width: 200, height: 52),
+          SizedBox(height: 20.h),
           Container(
             width: 120.w,
             height: 120.w,
@@ -318,8 +447,8 @@ class _HomePageContentState extends State<HomePageContent>
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  DesignTokens.forestGreen.withValues(alpha: 0.2),
-                  DesignTokens.leafGreen.withValues(alpha: 0.2),
+                  context.tokens.primary.withValues(alpha: 0.2),
+                  context.tokens.primaryDeep.withValues(alpha: 0.2),
                 ],
               ),
               shape: BoxShape.circle,
@@ -327,7 +456,7 @@ class _HomePageContentState extends State<HomePageContent>
             child: Icon(
               Icons.map_outlined,
               size: 60.sp,
-              color: DesignTokens.forestGreen,
+              color: context.tokens.primary,
             ),
           ),
           SizedBox(height: 24.h),
@@ -336,15 +465,17 @@ class _HomePageContentState extends State<HomePageContent>
             style: TextStyle(
               fontSize: 20.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : DesignTokens.textPrimary,
+              color: context.tokens.ink,
             ),
           ),
           SizedBox(height: 8.h),
           Text(
-            '点击下方按钮创建您的第一个旅行攻略',
+            provider.isLocalMode
+                ? '游客模式也能创建，攻略只存在这台设备；\n也可以点右上角粘贴导入笔记'
+                : '点击下方按钮创建您的第一个旅行攻略，\n或点右上角粘贴导入笔记',
             style: TextStyle(
               fontSize: 14.sp,
-              color: isDark ? Colors.white60 : DesignTokens.textSecondary,
+              color: context.tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 32.h),
@@ -366,11 +497,11 @@ class _HomePageContentState extends State<HomePageContent>
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
               decoration: BoxDecoration(
-                gradient: DesignTokens.primaryGradient,
+                gradient: context.tokens.primaryGradient,
                 borderRadius: BorderRadius.circular(24.r),
                 boxShadow: [
                   BoxShadow(
-                    color: DesignTokens.forestGreen.withValues(alpha: 0.3),
+                    color: context.tokens.primary.withValues(alpha: 0.3),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -410,8 +541,6 @@ class _GuideCard extends StatefulWidget {
 }
 
 class _GuideCardState extends State<_GuideCard> {
-  bool _isPressed = false;
-
   void _handleMenuAction(String value) async {
     if (value == 'edit') {
       final guide = Guide(
@@ -430,12 +559,21 @@ class _GuideCardState extends State<_GuideCard> {
       // 加载该攻略关联的行程卡片，用于日期范围验证
       List<CardItem> cards = [];
       if (widget.guide.objectId != null) {
-        cards = await CardService().getCardsByGuideId(widget.guide.objectId!);
+        try {
+          cards = await CardService().getCardsByGuideId(widget.guide.objectId!);
+        } catch (e) {
+          if (mounted) {
+            AppToast.error(context,
+                message: serviceErrorMessage(e, '加载行程卡片失败'));
+          }
+          return;
+        }
       }
 
       if (!mounted) return;
 
-      final updatedGuide = await EditGuideDialog.show(context, guide, cards: cards);
+      final updatedGuide =
+          await EditGuideDialog.show(context, guide, cards: cards);
       if (updatedGuide != null && mounted) {
         final provider = context.read<GuideProvider>();
         final success = await provider.updateGuide(updatedGuide);
@@ -451,7 +589,7 @@ class _GuideCardState extends State<_GuideCard> {
         title: '删除攻略',
         content: '确定要删除这个攻略吗？关联的行程安排也会一并删除，此操作不可恢复。',
         confirmText: '删除',
-        confirmColor: Colors.red,
+        confirmColor: context.tokens.error,
       );
 
       if (confirmed == true && mounted) {
@@ -468,10 +606,7 @@ class _GuideCardState extends State<_GuideCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return ModernCard(
-      isPressed: _isPressed,
       onTap: () => context.push('/guide/${widget.guide.objectId}'),
       child: Row(
         children: [
@@ -490,7 +625,7 @@ class _GuideCardState extends State<_GuideCard> {
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : DesignTokens.textPrimary,
+                    color: context.tokens.ink,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -502,7 +637,7 @@ class _GuideCardState extends State<_GuideCard> {
                     Icon(
                       Icons.calendar_today_outlined,
                       size: 12.sp,
-                      color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                      color: context.tokens.inkSecondary,
                     ),
                     SizedBox(width: 4.w),
                     Expanded(
@@ -513,7 +648,7 @@ class _GuideCardState extends State<_GuideCard> {
                         ),
                         style: TextStyle(
                           fontSize: 12.sp,
-                          color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                          color: context.tokens.inkSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -528,7 +663,7 @@ class _GuideCardState extends State<_GuideCard> {
                     Icon(
                       Icons.place_outlined,
                       size: 14.sp,
-                      color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                      color: context.tokens.inkSecondary,
                     ),
                     SizedBox(width: 4.w),
                     Expanded(
@@ -536,7 +671,7 @@ class _GuideCardState extends State<_GuideCard> {
                         widget.guide.destination ?? '未知目的地',
                         style: TextStyle(
                           fontSize: 13.sp,
-                          color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                          color: context.tokens.inkSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -554,7 +689,7 @@ class _GuideCardState extends State<_GuideCard> {
             icon: Icon(
               Icons.more_vert,
               size: 22.sp,
-              color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+              color: context.tokens.inkSecondary,
             ),
             onSelected: _handleMenuAction,
             itemBuilder: (context) => [
@@ -568,13 +703,14 @@ class _GuideCardState extends State<_GuideCard> {
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                    Icon(Icons.delete_outline,
+                        color: context.tokens.error, size: 20),
                     SizedBox(width: 8),
-                    Text('删除', style: TextStyle(color: Colors.red)),
+                    Text('删除', style: TextStyle(color: context.tokens.error)),
                   ],
                 ),
               ),
@@ -601,7 +737,7 @@ class _GuideCardState extends State<_GuideCard> {
           borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
           boxShadow: [
             BoxShadow(
-              color: preset.gradientColors.first.withOpacity(0.3),
+              color: preset.gradientColors.first.withValues(alpha: 0.3),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -609,16 +745,18 @@ class _GuideCardState extends State<_GuideCard> {
         ),
         child: Icon(
           preset.icon,
-          color: Colors.white.withOpacity(0.8),
+          color: Colors.white.withValues(alpha: 0.8),
           size: 32.sp,
         ),
       );
     }
 
     // 如果有自定义封面URL
-    if (widget.guide.coverImageUrl != null && widget.guide.coverImageUrl!.isNotEmpty) {
+    if (widget.guide.coverImageUrl != null &&
+        widget.guide.coverImageUrl!.isNotEmpty) {
       // 检查是否是本地文件
-      if (widget.guide.coverImageUrl!.startsWith('/') || widget.guide.coverImageUrl!.startsWith('file://')) {
+      if (widget.guide.coverImageUrl!.startsWith('/') ||
+          widget.guide.coverImageUrl!.startsWith('file://')) {
         return ClipRRect(
           borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
           child: Image.file(
@@ -654,11 +792,11 @@ class _GuideCardState extends State<_GuideCard> {
       width: 72.w,
       height: 72.w,
       decoration: BoxDecoration(
-        gradient: DesignTokens.primaryGradient,
+        gradient: context.tokens.primaryGradient,
         borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.forestGreen.withOpacity(0.3),
+            color: context.tokens.primary.withValues(alpha: 0.3),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),

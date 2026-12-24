@@ -3,10 +3,32 @@ import '../models/guide.dart';
 import '../models/card_item.dart';
 import '../services/guide_service.dart';
 import '../services/card_service.dart';
+import '../services/local_guide_store.dart';
+import '../services/service_exception.dart';
+import '../utils/card_order.dart';
 
 class GuideProvider extends ChangeNotifier {
   final GuideService _guideService = GuideService();
   final CardService _cardService = CardService();
+  final LocalGuideStore _localStore = LocalGuideStore();
+
+  /// 本地（游客）模式：攻略 CRUD 走本机存储，与云端数据完全隔离。
+  bool _localMode = false;
+  bool get isLocalMode => _localMode;
+
+  /// 切换数据通道。切换时清空内存列表，避免本地/云端数据互相污染；
+  /// 两边各自的持久化数据都原样保留。
+  void setLocalMode(bool value) {
+    if (_localMode == value) return;
+    _localMode = value;
+    _guides = [];
+    _currentGuide = null;
+    _currentCards = [];
+    _currentPage = 0;
+    _hasMore = !value;
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   List<Guide> _guides = [];
   Guide? _currentGuide;
@@ -24,6 +46,21 @@ class GuideProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   Future<void> loadGuides({bool refresh = false}) async {
+    if (_localMode) {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+      try {
+        _guides = await _localStore.loadGuides();
+        _hasMore = false;
+      } catch (e) {
+        _errorMessage = '加载本地攻略失败，请重试';
+      } finally {
+        _isLoading = false;
+        notifyListeners();
+      }
+      return;
+    }
     if (_isLoading) return;
 
     if (refresh) {
@@ -33,39 +70,66 @@ class GuideProvider extends ChangeNotifier {
     }
 
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
-    final newGuides = await _guideService.getMyGuides(
-      skip: _currentPage * 20,
-    );
+    try {
+      final newGuides = await _guideService.getMyGuides(
+        skip: _currentPage * 20,
+      );
 
-    if (newGuides.length < 20) {
-      _hasMore = false;
+      if (newGuides.length < 20) {
+        _hasMore = false;
+      }
+
+      // 按 objectId 去重，避免刷新/分页竞态时列表出现重复攻略。
+      final knownIds =
+          _guides.map((g) => g.objectId).whereType<String>().toSet();
+      _guides = [
+        ..._guides,
+        ...newGuides.where(
+          (g) => g.objectId == null || knownIds.add(g.objectId!),
+        ),
+      ];
+      _currentPage++;
+    } catch (e) {
+      _errorMessage = serviceErrorMessage(e, '加载攻略失败，请下拉重试');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-
-    _guides = [..._guides, ...newGuides];
-    _currentPage++;
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   /// 加载攻略详情 - 并行加载攻略和卡片
   Future<void> loadGuideDetail(String guideId) async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
-    // 并行加载攻略和卡片
-    final results = await Future.wait([
-      _guideService.getGuideById(guideId),
-      _cardService.getCardsByGuideId(guideId),
-    ]);
+    try {
+      if (_localMode) {
+        _currentGuide = await _localStore.getGuideById(guideId);
+        _currentCards = await _localStore.loadCards(guideId);
+        if (_currentGuide == null) _errorMessage = '攻略不存在或加载失败';
+        return;
+      }
+      // 并行加载攻略和卡片
+      final results = await Future.wait([
+        _guideService.getGuideById(guideId),
+        _cardService.getCardsByGuideId(guideId),
+      ]);
 
-    _currentGuide = results[0] as Guide?;
-    _currentCards = results[1] as List<CardItem>;
-
-    _isLoading = false;
-    notifyListeners();
+      _currentGuide = results[0] as Guide?;
+      _currentCards = results[1] as List<CardItem>;
+      if (_currentGuide == null) {
+        _errorMessage = '攻略不存在或加载失败';
+      }
+    } catch (e) {
+      _errorMessage = serviceErrorMessage(e, '加载攻略详情失败，请重试');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<Guide?> createGuide(Guide guide) async {
@@ -73,7 +137,15 @@ class GuideProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    final newGuide = await _guideService.createGuide(guide);
+    Guide? newGuide;
+    try {
+      newGuide = _localMode
+          ? await _localStore.createGuide(guide)
+          : await _guideService.createGuide(guide);
+    } catch (e) {
+      _errorMessage = serviceErrorMessage(e, '保存失败，请重试');
+      newGuide = null;
+    }
 
     _isLoading = false;
 
@@ -83,7 +155,7 @@ class GuideProvider extends ChangeNotifier {
       notifyListeners();
       return newGuide;
     } else {
-      _errorMessage = '保存失败，请重试';
+      _errorMessage ??= '保存失败，请重试';
       notifyListeners();
       return null;
     }
@@ -94,7 +166,15 @@ class GuideProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    final updatedGuide = await _guideService.updateGuide(guide);
+    Guide? updatedGuide;
+    try {
+      updatedGuide = _localMode
+          ? await _localStore.updateGuide(guide)
+          : await _guideService.updateGuide(guide);
+    } catch (e) {
+      _errorMessage = serviceErrorMessage(e, '保存失败，请重试');
+      updatedGuide = null;
+    }
 
     _isLoading = false;
 
@@ -107,142 +187,205 @@ class GuideProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } else {
-      _errorMessage = '保存失败，请重试';
+      _errorMessage ??= '保存失败，请重试';
       notifyListeners();
       return false;
     }
   }
 
-  Future<bool> deleteGuide(String guideId) async {
-    final success = await _guideService.deleteGuide(guideId);
-
-    if (success) {
-      _guides.removeWhere((g) => g.objectId == guideId);
-      await _cardService.deleteCardsByGuideId(guideId);
+  /// 统一兜底：服务层抛 ServiceException 时转成 errorMessage 并返回 false，
+  /// 避免异常直达 UI 导致无提示失败。
+  Future<bool> _guard(Future<bool> Function() op, String fallback) async {
+    try {
+      return await op();
+    } catch (e) {
+      _errorMessage = serviceErrorMessage(e, fallback);
       notifyListeners();
-      return true;
+      return false;
     }
-
-    return false;
   }
 
-  Future<bool> addCard(CardItem card) async {
-    final newCard = await _cardService.createCard(card);
-
-    if (newCard != null) {
-      _currentCards.add(newCard);
-      // 新增卡片后清理交通数据（可能需要清空最后一个节点的交通）
-      await _cleanupTransportData();
-      notifyListeners();
-      return true;
-    }
-
-    return false;
-  }
-
-  Future<bool> updateCard(CardItem card) async {
-    // 乐观更新：先更新本地数据
-    final index = _currentCards.indexWhere((c) => c.objectId == card.objectId);
-    CardItem? oldCard;
-    if (index != -1) {
-      oldCard = _currentCards[index];
-      _currentCards[index] = card;
-      notifyListeners();
-    }
-
-    // 同步到服务器
-    final updatedCard = await _cardService.updateCard(card);
-
-    if (updatedCard != null) {
-      // 服务器更新成功，使用服务器返回的数据
-      if (index != -1) {
-        _currentCards[index] = updatedCard;
-        // 如果日期或时间变化，可能影响排序，需要清理交通数据
-        if (oldCard != null &&
-            (oldCard.travelDate != card.travelDate || oldCard.time != card.time)) {
-          await _cleanupTransportData();
+  Future<bool> deleteGuide(String guideId) => _guard(() async {
+        if (_localMode) {
+          await _localStore.deleteGuide(guideId);
+          _guides.removeWhere((g) => g.objectId == guideId);
+          notifyListeners();
+          return true;
         }
-        notifyListeners();
-      }
-      return true;
-    } else {
-      // 服务器更新失败，回滚本地数据
-      if (index != -1 && oldCard != null) {
-        _currentCards[index] = oldCard;
-        notifyListeners();
-      }
-      return false;
-    }
-  }
+        final success = await _guideService.deleteGuide(guideId);
 
-  Future<bool> deleteCard(String cardId) async {
-    // 先找到要删除的卡片（用于后续交通清理）
-    final deletedCard = _currentCards.firstWhere(
-      (c) => c.objectId == cardId,
-      orElse: () => _currentCards.first,
-    );
+        if (success) {
+          _guides.removeWhere((g) => g.objectId == guideId);
+          await _cardService.deleteCardsByGuideId(guideId);
+          notifyListeners();
+          return true;
+        }
 
-    final success = await _cardService.deleteCard(cardId);
+        return false;
+      }, '删除攻略失败，请重试');
 
-    if (success) {
-      _currentCards.removeWhere((c) => c.objectId == cardId);
-      // 删除卡片后清理交通数据
-      await _cleanupTransportData();
-      notifyListeners();
-      return true;
-    }
+  Future<bool> addCard(CardItem card) => _guard(() async {
+        // 新卡片排到最后：sortOrder 取现有最大值 +1，
+        // 否则默认 0 会让新卡片在展示顺序里跳到最前。
+        final nextOrder = _currentCards.isEmpty
+            ? 0
+            : _currentCards
+                    .map((c) => c.sortOrder)
+                    .reduce((a, b) => a > b ? a : b) +
+                1;
+        final toCreate = card.copyWith(sortOrder: nextOrder);
+        final newCard = _localMode
+            ? await _localStore.createCard(toCreate)
+            : await _cardService.createCard(toCreate);
 
-    return false;
-  }
+        if (newCard != null) {
+          _currentCards.add(newCard);
+          // 新增卡片后清理交通数据（可能需要清空最后一个节点的交通）
+          await _cleanupTransportData();
+          notifyListeners();
+          return true;
+        }
+
+        return false;
+      }, '添加卡片失败，请重试');
+
+  Future<bool> updateCard(CardItem card) => _guard(() async {
+        // 乐观更新：先更新本地数据
+        final index =
+            _currentCards.indexWhere((c) => c.objectId == card.objectId);
+        CardItem? oldCard;
+        if (index != -1) {
+          oldCard = _currentCards[index];
+          _currentCards[index] = card;
+          notifyListeners();
+        }
+
+        // 同步到服务器
+        final updatedCard = _localMode
+            ? await _localStore.updateCard(card)
+            : await _cardService.updateCard(card);
+
+        if (updatedCard != null) {
+          // 服务器更新成功，使用服务器返回的数据
+          if (index != -1) {
+            _currentCards[index] = updatedCard;
+            // 如果日期或时间变化，可能影响排序，需要清理交通数据
+            if (oldCard != null &&
+                (oldCard.travelDate != card.travelDate ||
+                    oldCard.time != card.time)) {
+              await _cleanupTransportData();
+            }
+            notifyListeners();
+          }
+          return true;
+        } else {
+          // 服务器更新失败，回滚本地数据
+          if (index != -1 && oldCard != null) {
+            _currentCards[index] = oldCard;
+            notifyListeners();
+          }
+          return false;
+        }
+      }, '更新卡片失败，请重试');
+
+  Future<bool> deleteCard(String cardId) => _guard(() async {
+        final success = _localMode
+            ? await _deleteLocalCard(cardId)
+            : await _cardService.deleteCard(cardId);
+
+        if (success) {
+          _currentCards.removeWhere((c) => c.objectId == cardId);
+          // 删除卡片后清理交通数据
+          await _cleanupTransportData();
+          notifyListeners();
+          return true;
+        }
+
+        return false;
+      }, '删除卡片失败，请重试');
 
   /// 批量删除卡片
-  Future<bool> deleteCards(List<String> cardIds) async {
-    if (cardIds.isEmpty) return true;
+  Future<bool> deleteCards(List<String> cardIds) => _guard(() async {
+        if (cardIds.isEmpty) return true;
 
-    final success = await _cardService.deleteCards(cardIds);
+        final success = _localMode
+            ? await _deleteLocalCards(cardIds)
+            : await _cardService.deleteCards(cardIds);
 
-    if (success) {
-      _currentCards.removeWhere((c) => c.objectId != null && cardIds.contains(c.objectId));
-      notifyListeners();
-      return true;
-    }
+        if (success) {
+          _currentCards.removeWhere(
+              (c) => c.objectId != null && cardIds.contains(c.objectId));
+          notifyListeners();
+          return true;
+        }
 
-    return false;
-  }
+        return false;
+      }, '删除卡片失败，请重试');
 
   /// 批量更新卡片
-  Future<bool> updateCards(List<CardItem> cards) async {
-    if (cards.isEmpty) return true;
+  Future<bool> updateCards(List<CardItem> cards) => _guard(() async {
+        if (cards.isEmpty) return true;
 
-    final success = await _cardService.updateCards(cards);
+        final success = _localMode
+            ? await _updateLocalCards(cards)
+            : await _cardService.updateCards(cards);
 
-    if (success) {
-      for (final updatedCard in cards) {
-        final index = _currentCards.indexWhere((c) => c.objectId == updatedCard.objectId);
-        if (index != -1) {
-          _currentCards[index] = updatedCard;
+        if (success) {
+          for (final updatedCard in cards) {
+            final index = _currentCards
+                .indexWhere((c) => c.objectId == updatedCard.objectId);
+            if (index != -1) {
+              _currentCards[index] = updatedCard;
+            }
+          }
+          notifyListeners();
+          return true;
         }
-      }
-      notifyListeners();
-      return true;
-    }
 
-    return false;
-  }
+        return false;
+      }, '更新卡片失败，请重试');
 
   /// 批量创建卡片
-  Future<bool> createCards(List<CardItem> cards) async {
-    if (cards.isEmpty) return true;
+  Future<bool> createCards(List<CardItem> cards) => _guard(() async {
+        if (cards.isEmpty) return true;
 
-    final createdCards = await _cardService.createCards(cards);
+        final createdCards = _localMode
+            ? await _localStore.createCards(cards)
+            : await _cardService.createCards(cards);
 
-    if (createdCards.isNotEmpty) {
-      _currentCards.addAll(createdCards);
-      notifyListeners();
-      return true;
+        if (createdCards.isNotEmpty) {
+          _currentCards.addAll(createdCards);
+          notifyListeners();
+          return true;
+        }
+
+        return false;
+      }, '创建卡片失败，请重试');
+
+  Future<bool> _deleteLocalCard(String cardId) async {
+    final guideId = _currentGuide?.objectId;
+    if (guideId == null) return false;
+    await _localStore.deleteCard(guideId, cardId);
+    return true;
+  }
+
+  Future<bool> _deleteLocalCards(List<String> cardIds) async {
+    for (final id in cardIds) {
+      await _deleteLocalCard(id);
     }
+    return true;
+  }
 
-    return false;
+  Future<bool> _updateLocalCards(List<CardItem> cards) async {
+    await _localStore.updateCards(cards);
+    return true;
+  }
+
+  /// 足迹统计用：本地模式返回全部本地卡片；云端模式只返回当前攻略卡片
+  /// （避免为统计拉全量云端数据）。
+  Future<List<CardItem>> cardsForFootprint() async {
+    if (_localMode) return _localStore.loadEveryCard();
+    return _currentCards;
   }
 
   void clearCurrentGuide() {
@@ -265,13 +408,8 @@ class GuideProvider extends ChangeNotifier {
   Future<void> _cleanupTransportData() async {
     if (_currentCards.isEmpty) return;
 
-    // 按日期+时间排序
-    final sortedCards = List<CardItem>.from(_currentCards)
-      ..sort((a, b) {
-        final dateCompare = a.travelDate.compareTo(b.travelDate);
-        if (dateCompare != 0) return dateCompare;
-        return (a.time ?? '').compareTo(b.time ?? '');
-      });
+    // 与展示顺序一致
+    final sortedCards = sortedForDisplay(_currentCards);
 
     final cardsToUpdate = <CardItem>[];
 
@@ -281,15 +419,20 @@ class GuideProvider extends ChangeNotifier {
       final updatedCard = lastCard.copyWith(clearNextTransport: true);
       cardsToUpdate.add(updatedCard);
       // 更新本地数据
-      final index = _currentCards.indexWhere((c) => c.objectId == lastCard.objectId);
+      final index =
+          _currentCards.indexWhere((c) => c.objectId == lastCard.objectId);
       if (index != -1) {
         _currentCards[index] = updatedCard;
       }
     }
 
-    // 批量更新到服务器
+    // 批量持久化（本地模式写本机，云端模式写服务器）
     if (cardsToUpdate.isNotEmpty) {
-      await _cardService.updateCards(cardsToUpdate);
+      if (_localMode) {
+        await _localStore.updateCards(cardsToUpdate);
+      } else {
+        await _cardService.updateCards(cardsToUpdate);
+      }
       notifyListeners();
     }
   }

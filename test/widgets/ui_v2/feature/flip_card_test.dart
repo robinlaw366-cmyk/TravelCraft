@@ -29,8 +29,8 @@ void main() {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           FlipCard(
-            front: Container(child: Text('Front')),
-            back: Container(child: Text('Back')),
+            front: Text('Front'),
+            back: Text('Back'),
           ),
         ),
       );
@@ -43,8 +43,8 @@ void main() {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           FlipCard(
-            front: Container(child: Text('Front')),
-            back: Container(child: Text('Back')),
+            front: Text('Front'),
+            back: Text('Back'),
             flipDuration: Duration(milliseconds: 100),
           ),
         ),
@@ -65,8 +65,8 @@ void main() {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           FlipCard(
-            front: Container(child: Text('Front')),
-            back: Container(child: Text('Back')),
+            front: Text('Front'),
+            back: Text('Back'),
             flipDuration: Duration(milliseconds: 100),
           ),
         ),
@@ -88,8 +88,8 @@ void main() {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           FlipCard(
-            front: Container(child: Text('Front')),
-            back: Container(child: Text('Back')),
+            front: Text('Front'),
+            back: Text('Back'),
             enableTapGesture: false,
           ),
         ),
@@ -108,8 +108,8 @@ void main() {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           FlipCard(
-            front: Container(child: Text('Front')),
-            back: Container(child: Text('Back')),
+            front: Text('Front'),
+            back: Text('Back'),
             flipDuration: Duration(milliseconds: 100),
             onFlip: () => flipCount++,
           ),
@@ -126,8 +126,8 @@ void main() {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           FlipCard(
-            front: Container(child: Text('Front')),
-            back: Container(child: Text('Back')),
+            front: Text('Front'),
+            back: Text('Back'),
           ),
         ),
       );
@@ -146,8 +146,8 @@ void main() {
         wrapWithScreenUtil(
           FlipCard(
             controller: controller,
-            front: Container(child: Text('Front')),
-            back: Container(child: Text('Back')),
+            front: Text('Front'),
+            back: Text('Back'),
             flipDuration: Duration(milliseconds: 100),
           ),
         ),

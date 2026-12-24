@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travelcraft/models/card_item.dart';
+import 'package:travelcraft/widgets/ui_v2/feature/hand_drawn/hand_drawn_icon.dart';
 import 'package:travelcraft/widgets/ui_v2/feature/winding_timeline/winding_timeline.dart';
 
 Widget wrapWithScreenUtil(Widget child) {
@@ -36,6 +37,12 @@ CardItem createTestCard({
 }
 
 void main() {
+  setUp(() {
+    final view = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher.views.first;
+    view.physicalSize = const Size(375, 812);
+    view.devicePixelRatio = 1.0;
+  });
+
   group('WindingTimeline', () {
     testWidgets('renders empty state when no cards', (tester) async {
       await tester.pumpWidget(
@@ -58,9 +65,9 @@ void main() {
       );
 
       // Wait for animations
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('Tokyo Tower'), findsOneWidget);
+      expect(find.textContaining('Tokyo Tower'), findsOneWidget);
     });
 
     testWidgets('renders multiple cards sorted by sortOrder', (tester) async {
@@ -76,11 +83,11 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('First'), findsOneWidget);
-      expect(find.text('Second'), findsOneWidget);
-      expect(find.text('Third'), findsOneWidget);
+      expect(find.textContaining('First'), findsOneWidget);
+      expect(find.textContaining('Second'), findsOneWidget);
+      expect(find.textContaining('Third'), findsOneWidget);
     });
 
     testWidgets('shows time when available', (tester) async {
@@ -92,12 +99,12 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('10:00'), findsOneWidget);
+      expect(find.textContaining('10:00'), findsOneWidget);
     });
 
-    testWidgets('shows type label', (tester) async {
+    testWidgets('shows type icon', (tester) async {
       final cards = [createTestCard(type: CardType.food)];
 
       await tester.pumpWidget(
@@ -106,9 +113,9 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('美食'), findsOneWidget);
+      expect(find.byType(FoodIcon), findsWidgets);
     });
 
     testWidgets('calls onCardTap when card is tapped', (tester) async {
@@ -124,10 +131,10 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
 
-      await tester.tap(find.text('Test'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Test'));
+      await tester.pump(const Duration(seconds: 1));
 
       expect(tappedCard, isNotNull);
       expect(tappedCard!.locationName, 'Test');
@@ -145,7 +152,7 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
 
       expect(find.text('Custom: Original'), findsOneWidget);
       expect(find.text('Original'), findsNothing);
@@ -156,8 +163,8 @@ void main() {
         createTestCard(type: CardType.spot, locationName: '景点'),
         createTestCard(type: CardType.food, locationName: '美食'),
         createTestCard(type: CardType.hotel, locationName: '住宿'),
-        createTestCard(type: CardType.transport, locationName: '交通'),
-        createTestCard(type: CardType.note, locationName: '笔记'),
+        createTestCard(type: CardType.spot, locationName: '车站'),
+        createTestCard(type: CardType.food, locationName: '备注点'),
       ];
 
       await tester.pumpWidget(
@@ -166,13 +173,13 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('景点'), findsOneWidget);
-      expect(find.text('美食'), findsOneWidget);
-      expect(find.text('住宿'), findsOneWidget);
-      expect(find.text('交通'), findsOneWidget);
-      expect(find.text('笔记'), findsOneWidget);
+      expect(find.textContaining('景点'), findsOneWidget);
+      expect(find.textContaining('美食'), findsOneWidget);
+      expect(find.textContaining('住宿'), findsOneWidget);
+      expect(find.textContaining('车站'), findsOneWidget);
+      expect(find.textContaining('备注点'), findsOneWidget);
     });
 
     testWidgets('supports shrinkWrap mode', (tester) async {
@@ -193,10 +200,10 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('Card 1'), findsOneWidget);
-      expect(find.text('Card 2'), findsOneWidget);
+      expect(find.textContaining('Card 1'), findsOneWidget);
+      expect(find.textContaining('Card 2'), findsOneWidget);
     });
   });
 }

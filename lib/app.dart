@@ -8,6 +8,8 @@ import 'providers/guide_provider.dart';
 import 'providers/theme_provider.dart';
 import 'router.dart';
 import 'theme/app_themes.dart';
+import 'theme/app_tokens.dart';
+import 'widgets/ui/map_ambience_background.dart';
 
 /// Web端最大宽度限制
 const double kMaxWebWidth = 450.0;
@@ -54,6 +56,8 @@ class _MobileApp extends StatelessWidget {
           theme: AppThemes.lightTheme,
           darkTheme: AppThemes.darkTheme,
           themeMode: themeMode,
+          builder: (context, child) =>
+              MapAmbienceBackground(child: child ?? const SizedBox()),
           routerConfig: _router,
         );
       },
@@ -69,7 +73,7 @@ class _WebApp extends StatelessWidget {
   Widget build(BuildContext context) {
     // 使用WidgetsApp提供基础的MediaQuery，然后覆盖尺寸
     return WidgetsApp(
-      color: Colors.white,
+      color: context.tokens.backgroundAlt,
       builder: (context, child) {
         return _WebConstrainedContainer(
           child: ScreenUtilInit(
@@ -87,6 +91,8 @@ class _WebApp extends StatelessWidget {
                 theme: AppThemes.lightTheme,
                 darkTheme: AppThemes.darkTheme,
                 themeMode: themeMode,
+                builder: (context, child) =>
+                    MapAmbienceBackground(child: child ?? const SizedBox()),
                 routerConfig: _router,
               );
             },
@@ -111,14 +117,15 @@ class _WebConstrainedContainer extends StatelessWidget {
     final screenHeight = mediaQuery.size.height;
 
     // 计算约束后的宽度
-    final constrainedWidth = screenWidth > kMaxWebWidth ? kMaxWebWidth : screenWidth;
+    final constrainedWidth =
+        screenWidth > kMaxWebWidth ? kMaxWebWidth : screenWidth;
 
     // 创建新的MediaQueryData，使用约束后的尺寸
     // 这样ScreenUtilInit会使用约束后的尺寸计算缩放
     final newMediaQueryData = MediaQueryData(
       size: Size(constrainedWidth, screenHeight),
       devicePixelRatio: mediaQuery.devicePixelRatio,
-      textScaleFactor: mediaQuery.textScaleFactor,
+      textScaler: mediaQuery.textScaler,
       platformBrightness: mediaQuery.platformBrightness,
       padding: mediaQuery.padding,
       viewPadding: mediaQuery.viewPadding,
@@ -137,16 +144,15 @@ class _WebConstrainedContainer extends StatelessWidget {
     return MediaQuery(
       data: newMediaQueryData,
       child: ColoredBox(
-        color: const Color(0xFFE8E8E8),
+        color: context.tokens.outlineSoft,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: kMaxWebWidth),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.15),
+                    color: context.tokens.shadow.withValues(alpha: 0.15),
                     blurRadius: 25,
                   ),
                 ],

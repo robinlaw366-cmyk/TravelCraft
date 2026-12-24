@@ -19,18 +19,15 @@ class UserProfile {
   });
 
   factory UserProfile.fromMap(Map<String, dynamic> map) {
+    String? asString(dynamic v) => v?.toString();
     return UserProfile(
-      objectId: map['_id'] as String?,
-      userId: map['userId'] as String? ?? '',
-      nickname: map['nickname'] as String?,
-      avatarUrl: map['avatarUrl'] as String?,
-      avatarPresetId: map['avatarPresetId'] as String?,
-      createdAt: map['createdAt'] != null
-          ? _parseDate(map['createdAt'])
-          : null,
-      updatedAt: map['updatedAt'] != null
-          ? _parseDate(map['updatedAt'])
-          : null,
+      objectId: asString(map['_id'] ?? map['objectId']),
+      userId: asString(map['userId']) ?? '',
+      nickname: asString(map['nickname']),
+      avatarUrl: asString(map['avatarUrl']),
+      avatarPresetId: asString(map['avatarPresetId']),
+      createdAt: map['createdAt'] != null ? _parseDate(map['createdAt']) : null,
+      updatedAt: map['updatedAt'] != null ? _parseDate(map['updatedAt']) : null,
     );
   }
 

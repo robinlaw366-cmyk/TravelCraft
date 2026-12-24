@@ -1,8 +1,8 @@
 // lib/widgets/ui_v2/base/base_card.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../theme/design_tokens.dart';
+import '../../../theme/app_tokens.dart';
 
 /// Base card with cream white background and soft shadow
 ///
@@ -95,13 +95,13 @@ class _BaseCardState extends State<BaseCard>
     if (_isLongPress) {
       return [
         BoxShadow(
-          color: DesignTokens.deepBrown.withOpacity(0.15),
+          color: context.tokens.ink.withValues(alpha: 0.15),
           blurRadius: 20,
           offset: const Offset(0, 8),
         ),
       ];
     }
-    return DesignTokens.shadowSm;
+    return context.tokens.cardShadow;
   }
 
   @override
@@ -114,13 +114,15 @@ class _BaseCardState extends State<BaseCard>
       onTapCancel: widget.onTap != null ? _handleTapCancel : null,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
-      onLongPressStart: widget.onLongPress != null ? _handleLongPressStart : null,
+      onLongPressStart:
+          widget.onLongPress != null ? _handleLongPressStart : null,
       onLongPressEnd: widget.onLongPress != null ? _handleLongPressEnd : null,
       child: AnimatedContainer(
         duration: DesignTokens.animationFast,
         decoration: BoxDecoration(
-          color: widget.backgroundColor ?? DesignTokens.creamWhite,
+          color: widget.backgroundColor ?? context.tokens.card,
           borderRadius: BorderRadius.circular(effectiveBorderRadius),
+          border: Border.all(color: context.tokens.outlineSoft),
           boxShadow: _boxShadow,
         ),
         child: ScaleTransition(

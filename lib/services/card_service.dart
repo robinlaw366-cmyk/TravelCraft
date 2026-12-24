@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:cloudbase_flutter/cloudbase_flutter.dart';
 import '../models/card_item.dart';
 import '../utils/cloudbase_client.dart';
-import 'tcb_config.dart';
+import 'service_exception.dart';
 
 /// 卡片服务
 ///
@@ -32,7 +31,7 @@ class CardService {
   /// 获取指定攻略的所有卡片
   Future<List<CardItem>> getCardsByGuideId(String guideId) async {
     try {
-      final result = await cloudbase.request(
+      final result = await cloudbase.requestStrict(
         'POST',
         '/v1/model/$_envType/$_modelName/list',
         body: {
@@ -42,7 +41,9 @@ class CardService {
             },
           },
           'select': {'\$master': true},
-          'orderBy': [{'sortOrder': 'asc'}],
+          'orderBy': [
+            {'sortOrder': 'asc'}
+          ],
           'pageSize': 100,
           'getCount': true,
         },
@@ -64,7 +65,7 @@ class CardService {
       return [];
     } catch (e) {
       if (kDebugMode) debugPrint('获取卡片列表失败: $e');
-      return [];
+      rethrow;
     }
   }
 
@@ -73,7 +74,8 @@ class CardService {
     try {
       final now = DateTime.now();
       // 中国时区午夜时间戳
-      final chinaMidnight = DateTime.utc(card.travelDate.year, card.travelDate.month, card.travelDate.day)
+      final chinaMidnight = DateTime.utc(
+              card.travelDate.year, card.travelDate.month, card.travelDate.day)
           .subtract(const Duration(hours: 8));
 
       final data = {
@@ -85,20 +87,28 @@ class CardService {
         'longitude': card.longitude,
         'sortOrder': card.sortOrder,
         'guideId': card.guideId,
-        if (card.nextTransport != null) 'nextTransport': card.nextTransport!.name,
-        if (card.nextTransport != null) 'nextTransportNotes': card.nextTransportNotes ?? '',
+        if (card.nextTransport != null)
+          'nextTransport': card.nextTransport!.name,
+        if (card.nextTransport != null)
+          'nextTransportNotes': card.nextTransportNotes ?? '',
+        if (card.transportDistance != null)
+          'transportDistance': card.transportDistance,
+        if (card.transportDuration != null)
+          'transportDuration': card.transportDuration,
+        if (card.estimatedCost != null) 'estimatedCost': card.estimatedCost,
       };
 
       if (kDebugMode) {
         debugPrint('========== 创建卡片请求 ==========');
         debugPrint('URL: /v1/model/$_envType/$_modelName/create');
         debugPrint('请求数据: $data');
-        debugPrint('travelDate: ${card.travelDate.year}-${card.travelDate.month}-${card.travelDate.day}');
+        debugPrint(
+            'travelDate: ${card.travelDate.year}-${card.travelDate.month}-${card.travelDate.day}');
         debugPrint('中国时区午夜UTC: $chinaMidnight');
         debugPrint('时间戳: ${chinaMidnight.millisecondsSinceEpoch}');
       }
 
-      final result = await cloudbase.request(
+      final result = await cloudbase.requestStrict(
         'POST',
         '/v1/model/$_envType/$_modelName/create',
         body: {'data': data},
@@ -109,14 +119,16 @@ class CardService {
         debugPrint('=================================');
       }
 
-      if (result != null && result['data'] != null && result['data']['id'] != null) {
+      if (result != null &&
+          result['data'] != null &&
+          result['data']['id'] != null) {
         return card.copyWith(
           objectId: result['data']['id'],
           createdAt: now,
         );
       }
 
-      return null;
+      throw ServiceException.server('创建卡片无响应');
     } catch (e, stackTrace) {
       if (kDebugMode) {
         debugPrint('========== 创建卡片失败 ==========');
@@ -124,12 +136,9 @@ class CardService {
         debugPrint('堆栈: $stackTrace');
         debugPrint('=================================');
       }
-      // 如果是超时异常，假设创建成功
-      if (e.toString().contains('TimeoutException') ||
-          e.toString().contains('SocketTimeoutException')) {
-        return card.copyWith(createdAt: DateTime.now());
-      }
-      return null;
+      // 以前超时会假设创建成功并返回无 objectId 的卡片，后续更新/删除
+      // 都会静默失败；现在如实抛错，让 UI 提示用户重试。
+      rethrow;
     }
   }
 
@@ -140,7 +149,8 @@ class CardService {
     try {
       final now = DateTime.now();
       final dataList = cards.map((card) {
-        final chinaMidnight = DateTime.utc(card.travelDate.year, card.travelDate.month, card.travelDate.day)
+        final chinaMidnight = DateTime.utc(card.travelDate.year,
+                card.travelDate.month, card.travelDate.day)
             .subtract(const Duration(hours: 8));
         return {
           'type': card.type.name,
@@ -151,18 +161,27 @@ class CardService {
           'longitude': card.longitude,
           'sortOrder': card.sortOrder,
           'guideId': card.guideId,
-          if (card.nextTransport != null) 'nextTransport': card.nextTransport!.name,
-          if (card.nextTransport != null) 'nextTransportNotes': card.nextTransportNotes ?? '',
+          if (card.nextTransport != null)
+            'nextTransport': card.nextTransport!.name,
+          if (card.nextTransport != null)
+            'nextTransportNotes': card.nextTransportNotes ?? '',
+          if (card.transportDistance != null)
+            'transportDistance': card.transportDistance,
+          if (card.transportDuration != null)
+            'transportDuration': card.transportDuration,
+          if (card.estimatedCost != null) 'estimatedCost': card.estimatedCost,
         };
       }).toList();
 
-      final result = await cloudbase.request(
+      final result = await cloudbase.requestStrict(
         'POST',
         '/v1/model/$_envType/$_modelName/createMany',
         body: {'data': dataList},
       );
 
-      if (result != null && result['data'] != null && result['data']['idList'] != null) {
+      if (result != null &&
+          result['data'] != null &&
+          result['data']['idList'] != null) {
         final idList = List<String>.from(result['data']['idList']);
         final createdCards = <CardItem>[];
         for (int i = 0; i < cards.length && i < idList.length; i++) {
@@ -174,10 +193,10 @@ class CardService {
         return createdCards;
       }
 
-      return [];
+      throw ServiceException.server('批量创建卡片无响应');
     } catch (e) {
       if (kDebugMode) debugPrint('批量创建卡片失败: $e');
-      return [];
+      rethrow;
     }
   }
 
@@ -186,10 +205,11 @@ class CardService {
     if (card.objectId == null) return null;
 
     try {
-      final chinaMidnight = DateTime.utc(card.travelDate.year, card.travelDate.month, card.travelDate.day)
+      final chinaMidnight = DateTime.utc(
+              card.travelDate.year, card.travelDate.month, card.travelDate.day)
           .subtract(const Duration(hours: 8));
 
-      final result = await cloudbase.request(
+      final result = await cloudbase.requestStrict(
         'PUT',
         '/v1/model/$_envType/$_modelName/update',
         body: {
@@ -201,10 +221,13 @@ class CardService {
             'latitude': card.latitude,
             'longitude': card.longitude,
             'sortOrder': card.sortOrder,
-            if (card.nextTransport != null) 'nextTransport': card.nextTransport!.name,
-            if (card.nextTransport != null) 'nextTransportNotes': card.nextTransportNotes ?? '',
-            if (card.transportDistance != null) 'transportDistance': card.transportDistance,
-            if (card.transportDuration != null) 'transportDuration': card.transportDuration,
+            // 显式写 null 才能清除（删交通、优化后清旧指标、清空花费）；
+            // 省略字段在云端等于不修改，旧值会一直留着。
+            'nextTransport': card.nextTransport?.name,
+            'nextTransportNotes': card.nextTransportNotes ?? '',
+            'transportDistance': card.transportDistance,
+            'transportDuration': card.transportDuration,
+            'estimatedCost': card.estimatedCost,
           },
           'filter': {
             'where': {
@@ -218,17 +241,17 @@ class CardService {
         return card;
       }
 
-      return null;
+      throw ServiceException.server('更新卡片无响应');
     } catch (e) {
       if (kDebugMode) debugPrint('更新卡片失败: $e');
-      return null;
+      rethrow;
     }
   }
 
   /// 删除卡片
   Future<bool> deleteCard(String id) async {
     try {
-      final result = await cloudbase.request(
+      final result = await cloudbase.requestStrict(
         'POST',
         '/v1/model/$_envType/$_modelName/delete',
         body: {
@@ -243,14 +266,14 @@ class CardService {
       return result != null;
     } catch (e) {
       if (kDebugMode) debugPrint('删除卡片失败: $e');
-      return false;
+      rethrow;
     }
   }
 
   /// 删除指定攻略的所有卡片
   Future<bool> deleteCardsByGuideId(String guideId) async {
     try {
-      final result = await cloudbase.request(
+      final result = await cloudbase.requestStrict(
         'POST',
         '/v1/model/$_envType/$_modelName/delete',
         body: {
@@ -265,7 +288,7 @@ class CardService {
       return result != null;
     } catch (e) {
       if (kDebugMode) debugPrint('删除攻略卡片失败: $e');
-      return false;
+      rethrow;
     }
   }
 
@@ -274,7 +297,7 @@ class CardService {
     if (cardIds.isEmpty) return true;
 
     try {
-      final result = await cloudbase.request(
+      final result = await cloudbase.requestStrict(
         'POST',
         '/v1/model/$_envType/$_modelName/deleteMany',
         body: {
@@ -289,7 +312,7 @@ class CardService {
       return result != null;
     } catch (e) {
       if (kDebugMode) debugPrint('批量删除卡片失败: $e');
-      return false;
+      rethrow;
     }
   }
 
@@ -301,9 +324,10 @@ class CardService {
       for (final card in cards) {
         if (card.objectId == null) continue;
 
-        final chinaMidnight = DateTime.utc(card.travelDate.year, card.travelDate.month, card.travelDate.day)
+        final chinaMidnight = DateTime.utc(card.travelDate.year,
+                card.travelDate.month, card.travelDate.day)
             .subtract(const Duration(hours: 8));
-        await cloudbase.request(
+        await cloudbase.requestStrict(
           'PUT',
           '/v1/model/$_envType/$_modelName/update',
           body: {
@@ -315,8 +339,11 @@ class CardService {
               'latitude': card.latitude,
               'longitude': card.longitude,
               'sortOrder': card.sortOrder,
-              if (card.nextTransport != null) 'nextTransport': card.nextTransport!.name,
-              if (card.nextTransport != null) 'nextTransportNotes': card.nextTransportNotes ?? '',
+              'nextTransport': card.nextTransport?.name,
+              'nextTransportNotes': card.nextTransportNotes ?? '',
+              'transportDistance': card.transportDistance,
+              'transportDuration': card.transportDuration,
+              'estimatedCost': card.estimatedCost,
             },
             'filter': {
               'where': {
@@ -330,7 +357,7 @@ class CardService {
       return true;
     } catch (e) {
       if (kDebugMode) debugPrint('批量更新卡片失败: $e');
-      return false;
+      rethrow;
     }
   }
 
@@ -431,7 +458,8 @@ class CardService {
       sortOrder: parseInt(data['sortOrder']) ?? 0,
       guideId: data['guideId'] as String? ?? '',
       // 从系统字段读取创建时间
-      createdAt: data['createdAt'] != null ? parseDate(data['createdAt']) : null,
+      createdAt:
+          data['createdAt'] != null ? parseDate(data['createdAt']) : null,
       // 解析交通字段
       nextTransport: data['nextTransport'] != null
           ? TransportType.fromString(data['nextTransport'] as String)
@@ -439,6 +467,7 @@ class CardService {
       nextTransportNotes: parseNullableString(data['nextTransportNotes']),
       transportDistance: parseInt(data['transportDistance']),
       transportDuration: parseInt(data['transportDuration']),
+      estimatedCost: parseDouble(data['estimatedCost']),
     );
   }
 }

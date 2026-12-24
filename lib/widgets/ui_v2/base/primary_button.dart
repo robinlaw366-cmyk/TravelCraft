@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../theme/design_tokens.dart';
+import '../../../theme/app_tokens.dart';
 
 /// Button size enum for type safety
 enum ButtonSize { small, medium, large }
@@ -139,9 +140,9 @@ class _PrimaryButtonState extends State<PrimaryButton>
               height: _height,
               width: widget.width,
               decoration: BoxDecoration(
-                gradient: DesignTokens.warmGradient,
-                borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-                boxShadow: DesignTokens.shadowSm,
+                gradient: context.tokens.primaryGradient,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: context.tokens.cardShadow,
               ),
               child: Material(
                 color: Colors.transparent,
@@ -152,7 +153,8 @@ class _PrimaryButtonState extends State<PrimaryButton>
                           height: _loadingIndicatorSize,
                           child: const CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
                       : Row(

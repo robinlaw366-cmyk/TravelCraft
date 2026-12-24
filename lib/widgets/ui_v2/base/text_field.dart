@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../theme/design_tokens.dart';
+import '../../../theme/app_tokens.dart';
 
 /// Standard text field with hand-drawn focus border
 ///
@@ -92,28 +93,30 @@ class _TravelTextFieldState extends State<TravelTextField> {
   }
 
   Color get _borderColor {
-    if (!widget.enabled) return DesignTokens.warmGray;
-    if (_hasError || widget.errorText != null) return DesignTokens.coralPink;
-    if (_hasFocus) return DesignTokens.coralPink;
-    return DesignTokens.warmGray;
+    if (!widget.enabled) return context.tokens.background;
+    if (_hasError || widget.errorText != null) return context.tokens.error;
+    if (_hasFocus) return context.tokens.primary;
+    return context.tokens.background;
   }
 
   Color get _backgroundColor {
-    if (!widget.enabled) return DesignTokens.warmGray.withOpacity(0.5);
-    return DesignTokens.creamWhite;
+    if (!widget.enabled) {
+      return context.tokens.background.withValues(alpha: 0.5);
+    }
+    return context.tokens.card;
   }
 
   List<BoxShadow> get _boxShadow {
     if (_hasFocus) {
       return [
         BoxShadow(
-          color: DesignTokens.coralPink.withOpacity(0.2),
+          color: context.tokens.primary.withValues(alpha: 0.2),
           blurRadius: 12,
           offset: const Offset(0, 4),
         ),
       ];
     }
-    return DesignTokens.shadowSm;
+    return context.tokens.cardShadow;
   }
 
   @override
@@ -128,8 +131,8 @@ class _TravelTextFieldState extends State<TravelTextField> {
               fontSize: 14.sp,
               fontWeight: FontWeight.w500,
               color: widget.enabled
-                  ? DesignTokens.deepBrown
-                  : DesignTokens.lightBrown,
+                  ? context.tokens.ink
+                  : context.tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 8.h),
@@ -181,8 +184,8 @@ class _TravelTextFieldState extends State<TravelTextField> {
               style: TextStyle(
                 fontSize: 16.sp,
                 color: widget.enabled
-                    ? DesignTokens.deepBrown
-                    : DesignTokens.lightBrown,
+                    ? context.tokens.ink
+                    : context.tokens.inkSecondary,
               ),
               decoration: InputDecoration(
                 hintText: widget.hint,
@@ -191,8 +194,8 @@ class _TravelTextFieldState extends State<TravelTextField> {
                     ? Icon(
                         widget.prefixIcon,
                         color: _hasFocus
-                            ? DesignTokens.coralPink
-                            : DesignTokens.lightBrown,
+                            ? context.tokens.primary
+                            : context.tokens.inkSecondary,
                         size: 20.sp,
                       )
                     : null,
@@ -202,11 +205,11 @@ class _TravelTextFieldState extends State<TravelTextField> {
                   vertical: 12.h,
                 ),
                 hintStyle: TextStyle(
-                  color: DesignTokens.lightBrown,
+                  color: context.tokens.inkSecondary,
                   fontSize: 16.sp,
                 ),
                 errorStyle: TextStyle(
-                  color: DesignTokens.coralPink,
+                  color: context.tokens.primary,
                   fontSize: 12.sp,
                 ),
               ),
@@ -238,12 +241,12 @@ class HandDrawnBorderPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     const double cornerRadius = 12.0;
-    const double amplitude = 1.5;
 
     // Simple wavy rounded rectangle
     final path = Path();
     final rect = Rect.fromLTWH(0, 0, size.width, size.height);
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(cornerRadius));
+    final rrect =
+        RRect.fromRectAndRadius(rect, const Radius.circular(cornerRadius));
 
     // Add slightly wavy effect by drawing the rounded rectangle
     path.addRRect(rrect);

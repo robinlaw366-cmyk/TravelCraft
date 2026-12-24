@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../theme/app_tokens.dart';
 
 /// 像素头像生成器
 ///
@@ -40,7 +41,7 @@ class PixelAvatarPainter extends CustomPainter {
     }
 
     // 绘制背景
-    final bgPaint = Paint()..color = colors[0].withOpacity(0.15);
+    final bgPaint = Paint()..color = colors[0].withValues(alpha: 0.15);
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
 
     // 绘制像素
@@ -182,7 +183,7 @@ class PixelAvatar extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.grey.shade100,
+          color: context.tokens.cardAlt,
         ),
         child: ClipOval(
           child: CustomPaint(

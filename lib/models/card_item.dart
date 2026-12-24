@@ -34,10 +34,10 @@ enum CardType {
 
 /// 交通类型（节点间的移动方式）
 enum TransportType {
-  walk,   // 步行
-  car,    // 自驾
-  bus,    // 公交
-  metro;  // 地铁
+  walk, // 步行
+  car, // 自驾
+  bus, // 公交
+  metro; // 地铁
 
   String get displayName {
     switch (this) {
@@ -108,6 +108,9 @@ class CardItem {
   /// 交通时长（秒）
   final int? transportDuration;
 
+  /// 可选预计花费（元）。null 表示没填。
+  final double? estimatedCost;
+
   CardItem({
     this.objectId,
     required this.type,
@@ -123,6 +126,7 @@ class CardItem {
     this.nextTransportNotes,
     this.transportDistance,
     this.transportDuration,
+    this.estimatedCost,
   });
 
   factory CardItem.fromMap(Map<String, dynamic> map) {
@@ -140,25 +144,33 @@ class CardItem {
       return DateTime.now();
     }
 
+    // 后端 JSON 里数字可能是 int/double/字符串，强转 as double?/as int?
+    // 会在类型不符时直接抛错，这里统一做容错转换。
+    double? asDouble(dynamic v) =>
+        v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
+    int? asInt(dynamic v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}');
+    String? asString(dynamic v) => v?.toString();
+    final notes = asString(map['nextTransportNotes']);
+
     return CardItem(
-      objectId: map['objectId'] as String?,
-      type: CardType.fromString(map['type'] as String? ?? 'spot'),
-      locationName: map['locationName'] as String? ?? '',
+      objectId: asString(map['objectId'] ?? map['_id']),
+      type: CardType.fromString(asString(map['type']) ?? 'spot'),
+      locationName: asString(map['locationName']) ?? '',
       travelDate: parseDateField(map['travelDate'] ?? map['date']),
-      time: map['time'] as String?,
-      latitude: map['latitude'] as double?,
-      longitude: map['longitude'] as double?,
-      sortOrder: map['sortOrder'] as int? ?? 0,
-      guideId: map['guideId'] as String? ?? '',
-      createdAt: map['createdAt'] != null ? parseDateField(map['createdAt']) : null,
+      time: asString(map['time']),
+      latitude: asDouble(map['latitude']),
+      longitude: asDouble(map['longitude']),
+      sortOrder: asInt(map['sortOrder']) ?? 0,
+      guideId: asString(map['guideId']) ?? '',
+      createdAt:
+          map['createdAt'] != null ? parseDateField(map['createdAt']) : null,
       nextTransport: map['nextTransport'] != null
-          ? TransportType.fromString(map['nextTransport'] as String)
+          ? TransportType.fromString(asString(map['nextTransport']) ?? '')
           : null,
-      nextTransportNotes: (map['nextTransportNotes'] as String?)?.isEmpty == true
-          ? null
-          : map['nextTransportNotes'] as String?,
-      transportDistance: map['transportDistance'] as int?,
-      transportDuration: map['transportDuration'] as int?,
+      nextTransportNotes: (notes == null || notes.isEmpty) ? null : notes,
+      transportDistance: asInt(map['transportDistance']),
+      transportDuration: asInt(map['transportDuration']),
+      estimatedCost: asDouble(map['estimatedCost']),
     );
   }
 
@@ -167,7 +179,8 @@ class CardItem {
       if (objectId != null) 'objectId': objectId,
       'type': type.name,
       'locationName': locationName,
-      'travelDate': '${travelDate.year}-${travelDate.month.toString().padLeft(2, '0')}-${travelDate.day.toString().padLeft(2, '0')}',
+      'travelDate':
+          '${travelDate.year}-${travelDate.month.toString().padLeft(2, '0')}-${travelDate.day.toString().padLeft(2, '0')}',
       if (time != null) 'time': time,
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
@@ -177,6 +190,7 @@ class CardItem {
       if (nextTransport != null) 'nextTransportNotes': nextTransportNotes ?? '',
       if (transportDistance != null) 'transportDistance': transportDistance,
       if (transportDuration != null) 'transportDuration': transportDuration,
+      if (estimatedCost != null) 'estimatedCost': estimatedCost,
     };
   }
 
@@ -195,8 +209,13 @@ class CardItem {
     String? nextTransportNotes,
     int? transportDistance,
     int? transportDuration,
+    double? estimatedCost,
+    bool clearEstimatedCost = false,
     bool clearNextTransport = false,
     bool clearNextTransportNotes = false,
+
+    /// 只清交通距离/时长（顺序优化后旧路段指标失效），方式与备注保留。
+    bool clearTransportMetrics = false,
   }) {
     return CardItem(
       objectId: objectId ?? this.objectId,
@@ -209,10 +228,19 @@ class CardItem {
       sortOrder: sortOrder ?? this.sortOrder,
       guideId: guideId ?? this.guideId,
       createdAt: createdAt ?? this.createdAt,
-      nextTransport: clearNextTransport ? null : (nextTransport ?? this.nextTransport),
-      nextTransportNotes: clearNextTransportNotes ? null : (nextTransportNotes ?? this.nextTransportNotes),
-      transportDistance: clearNextTransport ? null : (transportDistance ?? this.transportDistance),
-      transportDuration: clearNextTransport ? null : (transportDuration ?? this.transportDuration),
+      nextTransport:
+          clearNextTransport ? null : (nextTransport ?? this.nextTransport),
+      nextTransportNotes: clearNextTransportNotes
+          ? null
+          : (nextTransportNotes ?? this.nextTransportNotes),
+      transportDistance: (clearNextTransport || clearTransportMetrics)
+          ? null
+          : (transportDistance ?? this.transportDistance),
+      transportDuration: (clearNextTransport || clearTransportMetrics)
+          ? null
+          : (transportDuration ?? this.transportDuration),
+      estimatedCost:
+          clearEstimatedCost ? null : (estimatedCost ?? this.estimatedCost),
     );
   }
 

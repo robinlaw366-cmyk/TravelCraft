@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 /// 预设资源配置
 ///
-/// 包含默认头像、攻略封面等预设资源
+/// 包含默认头像、攻略封面等预设资源。
+/// 封面渐变已调向地图层色板（青绿/水蓝/公园绿/沙黄/珊瑚）；
+/// 头像像素配色是角色艺术色，保留原样不入主题令牌。
 class PresetAssets {
   PresetAssets._();
 
@@ -91,56 +93,56 @@ class PresetAssets {
     PresetCover(
       id: 'mountain',
       name: '山川',
-      gradientColors: [Color(0xFF1E3A5F), Color(0xFF3B82F6), Color(0xFF93C5FD)],
+      gradientColors: [Color(0xFF08594B), Color(0xFF0C7563), Color(0xFFB5DCB8)],
       icon: Icons.terrain,
     ),
     // 海洋
     PresetCover(
       id: 'ocean',
       name: '海洋',
-      gradientColors: [Color(0xFF0C4A6E), Color(0xFF0EA5E9), Color(0xFF7DD3FC)],
+      gradientColors: [Color(0xFF0C5A6E), Color(0xFF2E7FA3), Color(0xFFA8D8EA)],
       icon: Icons.waves,
     ),
     // 森林
     PresetCover(
       id: 'forest',
       name: '森林',
-      gradientColors: [Color(0xFF14532D), Color(0xFF22C55E), Color(0xFF86EFAC)],
+      gradientColors: [Color(0xFF08594B), Color(0xFF2E7D5B), Color(0xFFB5DCB8)],
       icon: Icons.forest,
     ),
     // 沙漠
     PresetCover(
       id: 'desert',
       name: '沙漠',
-      gradientColors: [Color(0xFF92400E), Color(0xFFF59E0B), Color(0xFFFDE68A)],
+      gradientColors: [Color(0xFF8A5C14), Color(0xFFD9A441), Color(0xFFF2D492)],
       icon: Icons.landscape,
     ),
     // 城市
     PresetCover(
       id: 'city',
       name: '城市',
-      gradientColors: [Color(0xFF312E81), Color(0xFF6366F1), Color(0xFFC7D2FE)],
+      gradientColors: [Color(0xFF12211D), Color(0xFF2C4A42), Color(0xFF7FA89B)],
       icon: Icons.location_city,
     ),
     // 日落
     PresetCover(
       id: 'sunset',
       name: '日落',
-      gradientColors: [Color(0xFF7C2D12), Color(0xFFEA580C), Color(0xFFFED7AA)],
+      gradientColors: [Color(0xFF8F3418), Color(0xFFD94F26), Color(0xFFF2D492)],
       icon: Icons.wb_twilight,
     ),
     // 星空
     PresetCover(
       id: 'starry',
       name: '星空',
-      gradientColors: [Color(0xFF0F172A), Color(0xFF1E1B4B), Color(0xFF312E81)],
+      gradientColors: [Color(0xFF0B1412), Color(0xFF17302A), Color(0xFF2C4A42)],
       icon: Icons.nights_stay,
     ),
     // 花海
     PresetCover(
       id: 'flowers',
       name: '花海',
-      gradientColors: [Color(0xFFBE185D), Color(0xFFEC4899), Color(0xFFFBCFE8)],
+      gradientColors: [Color(0xFF9C3A54), Color(0xFFD96A7E), Color(0xFFF2D492)],
       icon: Icons.local_florist,
     ),
   ];

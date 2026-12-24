@@ -1,14 +1,14 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:amap_flutter_map_plus_x/amap_flutter_map.dart';
-import 'package:amap_flutter_base_plus/amap_flutter_base_plus.dart';
+import 'package:latlong2/latlong.dart';
 
-import '../../services/amap_config.dart';
-import '../../theme/app_colors.dart';
+import '../../services/map_service.dart';
 import '../../widgets/common/app_toast.dart';
+import '../../widgets/ui/glass_surface.dart';
+import '../../theme/app_tokens.dart';
 
-/// 位置选择结果
+/// 位置选择结果（坐标为存储格式 GCJ-02，与历史数据一致）
 class LocationResult {
   final String name;
   final String address;
@@ -24,7 +24,7 @@ class LocationResult {
 }
 
 /// 位置选择页面
-/// 使用高德地图选择位置
+/// 使用 OpenStreetMap（flutter_map）选点，Nominatim 搜索，无需 key。
 class LocationPickerPage extends StatefulWidget {
   final double? initialLatitude;
   final double? initialLongitude;
@@ -42,35 +42,35 @@ class LocationPickerPage extends StatefulWidget {
 }
 
 class _LocationPickerPageState extends State<LocationPickerPage> {
-  AMapController? _mapController;
-  LatLng? _selectedPosition;
+  final MapController _mapController = MapController();
+  LatLng? _selectedPosition; // WGS-84（地图坐标）
   String _selectedName = '';
-  String _selectedAddress = '';
   final TextEditingController _searchController = TextEditingController();
 
-  // POI搜索相关
-  List<PoiItem> _searchResults = [];
+  List<PlaceResult> _searchResults = [];
   bool _isSearching = false;
   bool _showSearchResults = false;
-  Timer? _searchDebounceTimer;
 
   @override
   void initState() {
     super.initState();
     _selectedName = widget.initialName ?? '';
     if (widget.initialLatitude != null && widget.initialLongitude != null) {
-      _selectedPosition = LatLng(widget.initialLatitude!, widget.initialLongitude!);
+      final (lat, lng) = CoordinateConverter.gcj02ToWgs84(
+          widget.initialLatitude!, widget.initialLongitude!);
+      _selectedPosition = LatLng(lat, lng);
     }
   }
 
   @override
   void dispose() {
     _searchController.dispose();
-    _searchDebounceTimer?.cancel();
     super.dispose();
   }
 
-  /// 执行POI搜索
+  /// 执行地点搜索。
+  ///
+  /// Nominatim 政策禁止自动补全式请求，只在用户提交搜索时调用。
   Future<void> _performSearch(String keywords) async {
     if (keywords.trim().isEmpty) {
       setState(() {
@@ -85,62 +85,46 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
       _showSearchResults = true;
     });
 
-    try {
-      // 如果有当前位置，使用周边搜索；否则使用关键字搜索
-      String? location;
-      if (_selectedPosition != null) {
-        location = '${_selectedPosition!.longitude},${_selectedPosition!.latitude}';
-      }
-
-      final results = await PoiService.search(
-        keywords: keywords,
-        location: location,
-      );
-
-      setState(() {
-        _searchResults = results;
-        _isSearching = false;
-      });
-    } catch (e) {
-      setState(() {
-        _searchResults = [];
-        _isSearching = false;
-      });
-    }
-  }
-
-  /// 选择POI搜索结果
-  void _selectPoiItem(PoiItem item) {
-    if (!mounted) return;
-
-    final result = LocationResult(
-      name: item.name,
-      address: item.fullAddress,
-      latitude: item.latitude,
-      longitude: item.longitude,
+    final results = await PlaceSearchService.search(
+      keywords: keywords,
+      nearLatitude: _selectedPosition?.latitude,
+      nearLongitude: _selectedPosition?.longitude,
     );
 
-    // 直接返回选择结果
-    Navigator.of(context).pop(result);
+    if (!mounted) return;
+    setState(() {
+      _searchResults = results;
+      _isSearching = false;
+    });
   }
 
-  /// 确认选择
+  void _selectPlace(PlaceResult item) {
+    if (!mounted) return;
+    // Nominatim 返回 WGS-84，转存储格式 GCJ-02
+    final (lat, lng) =
+        CoordinateConverter.wgs84ToGcj02(item.latitude, item.longitude);
+    Navigator.of(context).pop(LocationResult(
+      name: item.name,
+      address: item.fullAddress,
+      latitude: lat,
+      longitude: lng,
+    ));
+  }
+
   void _confirmSelection() {
     if (!mounted) return;
-
     if (_selectedPosition == null) {
       AppToast.error(context, message: '请在地图上选择位置');
       return;
     }
-
-    final result = LocationResult(
+    final (lat, lng) = CoordinateConverter.wgs84ToGcj02(
+        _selectedPosition!.latitude, _selectedPosition!.longitude);
+    Navigator.of(context).pop(LocationResult(
       name: _selectedName.isNotEmpty ? _selectedName : '选中位置',
-      address: _selectedAddress,
-      latitude: _selectedPosition!.latitude,
-      longitude: _selectedPosition!.longitude,
-    );
-
-    Navigator.of(context).pop(result);
+      address: '',
+      latitude: lat,
+      longitude: lng,
+    ));
   }
 
   @override
@@ -148,12 +132,11 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('选择位置'),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFF667eea), Color(0xFF764ba2)],
-            ),
-          ),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: const GlassSurface(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+          child: SizedBox.expand(),
         ),
         actions: [
           TextButton(
@@ -162,74 +145,71 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
               '确定',
               style: TextStyle(
                 fontSize: 16.sp,
-                color: _selectedPosition != null ? Colors.white : Colors.white54,
+                color: _selectedPosition != null
+                    ? context.tokens.primary
+                    : context.tokens.inkHint,
               ),
             ),
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          // 搜索框
-          _buildSearchBar(),
-
-          // 地图
-          Expanded(
-            child: Stack(
+          Positioned.fill(child: _buildMap()),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                _buildMap(),
-                // 中心标记
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.location_on,
-                        size: 40.sp,
-                        color: AppColors.primary,
-                      ),
-                      Container(
-                        width: 10.w,
-                        height: 10.w,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.3),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ],
+                Icon(Icons.location_on,
+                    size: 40.sp, color: context.tokens.accent),
+                Container(
+                  width: 10.w,
+                  height: 10.w,
+                  decoration: BoxDecoration(
+                    color: context.tokens.accent.withValues(alpha: 0.3),
+                    shape: BoxShape.circle,
                   ),
-                ),
-                // 底部信息卡
-                Positioned(
-                  left: 16.w,
-                  right: 16.w,
-                  bottom: 16.h,
-                  child: _buildInfoCard(),
                 ),
               ],
             ),
+          ),
+          // 悬浮玻璃搜索框（导航层）
+          Positioned(
+            left: 16.w,
+            right: 16.w,
+            top: 12.h,
+            child: _buildSearchBar(),
+          ),
+          Positioned(
+            left: 16.w,
+            right: 16.w,
+            bottom: 16.h,
+            child: _buildInfoCard(),
           ),
         ],
       ),
     );
   }
 
-  /// 构建搜索框
   Widget _buildSearchBar() {
-    return Container(
-      padding: EdgeInsets.all(12.r),
-      color: Colors.white,
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(20.r),
+      padding: EdgeInsets.all(8.r),
       child: Column(
         children: [
           TextField(
             controller: _searchController,
+            textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: '搜索地点',
-              hintStyle: TextStyle(fontSize: 14.sp, color: AppColors.textHint),
-              prefixIcon: Icon(Icons.search, color: AppColors.textSecondary, size: 20.sp),
+              hintText: '搜索地点（输入后点搜索）',
+              hintStyle:
+                  TextStyle(fontSize: 14.sp, color: context.tokens.inkHint),
+              prefixIcon: Icon(Icons.search,
+                  color: context.tokens.inkSecondary, size: 20.sp),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: Icon(Icons.clear, color: AppColors.textSecondary, size: 20.sp),
+                      icon: Icon(Icons.clear,
+                          color: context.tokens.inkSecondary, size: 20.sp),
                       onPressed: () {
                         _searchController.clear();
                         setState(() {
@@ -240,44 +220,25 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                     )
                   : null,
               filled: true,
-              fillColor: Colors.grey[100],
+              fillColor: context.tokens.card.withValues(alpha: 0.55),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12.r),
                 borderSide: BorderSide.none,
               ),
-              contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
             ),
             onSubmitted: _performSearch,
-            onChanged: (value) {
-              setState(() {});
-              // 输入时防抖搜索（500ms延迟）
-              _searchDebounceTimer?.cancel();
-              if (value.length >= 2) {
-                _searchDebounceTimer = Timer(const Duration(milliseconds: 500), () {
-                  _performSearch(value);
-                });
-              } else {
-                setState(() {
-                  _searchResults = [];
-                  _showSearchResults = false;
-                });
-              }
-            },
+            onChanged: (_) => setState(() {}),
           ),
-          // 搜索结果列表
           if (_showSearchResults && _searchResults.isNotEmpty)
             Container(
               constraints: BoxConstraints(maxHeight: 200.h),
               margin: EdgeInsets.only(top: 8.h),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 10,
-                  ),
-                ],
+                color: context.tokens.card,
+                borderRadius: BorderRadius.circular(14.r),
+                boxShadow: context.tokens.raisedShadow,
               ),
               child: ListView.builder(
                 shrinkWrap: true,
@@ -286,20 +247,23 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                 itemBuilder: (context, index) {
                   final item = _searchResults[index];
                   return ListTile(
-                    leading: Icon(Icons.place, color: const Color(0xFF667eea), size: 24.sp),
+                    leading: Icon(Icons.place,
+                        color: context.tokens.primary, size: 24.sp),
                     title: Text(
                       item.name,
-                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+                      style: TextStyle(
+                          fontSize: 14.sp, fontWeight: FontWeight.w500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
                       item.fullAddress,
-                      style: TextStyle(fontSize: 12.sp, color: AppColors.textSecondary),
+                      style: TextStyle(
+                          fontSize: 12.sp, color: context.tokens.inkSecondary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    onTap: () => _selectPoiItem(item),
+                    onTap: () => _selectPlace(item),
                   );
                 },
               ),
@@ -311,19 +275,24 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                 child: SizedBox(
                   width: 20.sp,
                   height: 20.sp,
-                  child: const CircularProgressIndicator(
+                  child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF667eea)),
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(context.tokens.primary),
                   ),
                 ),
               ),
             ),
-          if (_showSearchResults && !_isSearching && _searchResults.isEmpty && _searchController.text.isNotEmpty)
+          if (_showSearchResults &&
+              !_isSearching &&
+              _searchResults.isEmpty &&
+              _searchController.text.isNotEmpty)
             Padding(
               padding: EdgeInsets.all(16.r),
               child: Text(
                 '未找到相关地点',
-                style: TextStyle(fontSize: 14.sp, color: AppColors.textSecondary),
+                style: TextStyle(
+                    fontSize: 14.sp, color: context.tokens.inkSecondary),
               ),
             ),
         ],
@@ -331,71 +300,39 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     );
   }
 
-  /// 构建地图
   Widget _buildMap() {
-    if (!AMapConfig.isConfigured) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.map_outlined, size: 48.sp, color: AppColors.textSecondary),
-            SizedBox(height: 8.h),
-            Text(
-              '请配置高德地图Key',
-              style: TextStyle(fontSize: 14.sp, color: AppColors.textSecondary),
-            ),
-            Text(
-              '申请地址: console.amap.com',
-              style: TextStyle(fontSize: 12.sp, color: AppColors.textHint),
-            ),
+    return FlutterMap(
+      mapController: _mapController,
+      options: MapOptions(
+        initialCenter: _selectedPosition ??
+            const LatLng(MapConfig.defaultLatitude, MapConfig.defaultLongitude),
+        initialZoom: 15,
+        onPositionChanged: (camera, hasGesture) {
+          _selectedPosition = camera.center;
+        },
+      ),
+      children: [
+        TileLayer(
+          urlTemplate: MapConfig.tileUrlTemplate,
+          userAgentPackageName: 'com.travelcraft.app',
+        ),
+        const RichAttributionWidget(
+          attributions: [
+            TextSourceAttribution('© OpenStreetMap contributors'),
           ],
         ),
-      );
-    }
-
-    return AMapWidget(
-      privacyStatement: AMapConfig.privacyStatement,
-      initialCameraPosition: CameraPosition(
-        target: _selectedPosition ?? const LatLng(AMapConfig.defaultLatitude, AMapConfig.defaultLongitude),
-        zoom: 15,
-      ),
-      onMapCreated: (controller) {
-        _mapController = controller;
-      },
-      onCameraMove: (position) {
-        _selectedPosition = position.target;
-      },
-      onCameraMoveEnd: (position) {
-        // 地图停止移动时，更新选中位置
-        setState(() {
-          // 可以在这里进行逆地理编码获取地址
-        });
-      },
-      myLocationStyleOptions: MyLocationStyleOptions(true),
-      markers: _selectedPosition != null
-          ? {
-              Marker(
-                position: _selectedPosition!,
-              ),
-            }
-          : {},
+      ],
     );
   }
 
-  /// 构建底部信息卡
   Widget _buildInfoCard() {
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        color: context.tokens.card,
+        borderRadius: BorderRadius.circular(19.r),
+        border: Border.all(color: context.tokens.outlineSoft),
+        boxShadow: context.tokens.raisedShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,7 +340,8 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
         children: [
           Row(
             children: [
-              Icon(Icons.location_on, color: const Color(0xFF667eea), size: 20.sp),
+              Icon(Icons.location_on,
+                  color: context.tokens.primary, size: 20.sp),
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
@@ -411,30 +349,17 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    color: context.tokens.ink,
                   ),
                 ),
               ),
             ],
           ),
-          if (_selectedAddress.isNotEmpty) ...[
-            SizedBox(height: 8.h),
-            Text(
-              _selectedAddress,
-              style: TextStyle(
-                fontSize: 12.sp,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
           if (_selectedPosition != null) ...[
             SizedBox(height: 8.h),
             Text(
               '经度: ${_selectedPosition!.longitude.toStringAsFixed(6)}, 纬度: ${_selectedPosition!.latitude.toStringAsFixed(6)}',
-              style: TextStyle(
-                fontSize: 10.sp,
-                color: AppColors.textHint,
-              ),
+              style: TextStyle(fontSize: 10.sp, color: context.tokens.inkHint),
             ),
           ],
         ],

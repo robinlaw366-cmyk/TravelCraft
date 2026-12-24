@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../theme/design_tokens.dart';
+import '../../theme/app_tokens.dart';
 
 /// 现代 Shimmer 加载效果
 ///
@@ -52,7 +53,7 @@ class _ModernShimmerState extends State<ModernShimmer>
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = widget.baseColor ?? const Color(0xFFE8ECE8);
+    final baseColor = widget.baseColor ?? context.tokens.cardAlt;
     final highlightColor = widget.highlightColor ?? Colors.white;
 
     return AnimatedBuilder(
@@ -101,7 +102,7 @@ class ModernGuideCardSkeleton extends StatelessWidget {
       margin: EdgeInsets.symmetric(vertical: 8.h),
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
-        color: DesignTokens.neuBackground,
+        color: context.tokens.background,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
         boxShadow: DesignTokens.neuRaised,
       ),
@@ -112,7 +113,7 @@ class ModernGuideCardSkeleton extends StatelessWidget {
             width: 72.w,
             height: 72.w,
             decoration: BoxDecoration(
-              color: DesignTokens.neuBackground,
+              color: context.tokens.background,
               borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
             ),
           ),
@@ -127,7 +128,7 @@ class ModernGuideCardSkeleton extends StatelessWidget {
                   height: 18.h,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: DesignTokens.neuBackground,
+                    color: context.tokens.background,
                     borderRadius: BorderRadius.circular(4.r),
                   ),
                 ),
@@ -137,7 +138,7 @@ class ModernGuideCardSkeleton extends StatelessWidget {
                   height: 14.h,
                   width: 0.6.sw,
                   decoration: BoxDecoration(
-                    color: DesignTokens.neuBackground,
+                    color: context.tokens.background,
                     borderRadius: BorderRadius.circular(4.r),
                   ),
                 ),
@@ -147,7 +148,7 @@ class ModernGuideCardSkeleton extends StatelessWidget {
                   height: 12.h,
                   width: 0.4.sw,
                   decoration: BoxDecoration(
-                    color: DesignTokens.neuBackground,
+                    color: context.tokens.background,
                     borderRadius: BorderRadius.circular(4.r),
                   ),
                 ),
@@ -224,7 +225,7 @@ class _PulsingLogoLoaderState extends State<PulsingLogoLoader>
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.color ?? DesignTokens.forestGreen;
+    final color = widget.color ?? context.tokens.primary;
 
     return AnimatedBuilder(
       animation: _controller,
@@ -237,11 +238,11 @@ class _PulsingLogoLoaderState extends State<PulsingLogoLoader>
               width: widget.size,
               height: widget.size,
               decoration: BoxDecoration(
-                gradient: DesignTokens.primaryGradient,
+                gradient: context.tokens.primaryGradient,
                 borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
                 boxShadow: [
                   BoxShadow(
-                    color: color.withOpacity(0.3),
+                    color: color.withValues(alpha: 0.3),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
@@ -266,8 +267,7 @@ class ModernLoadingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor = isDark ? const Color(0xFF0F172A) : DesignTokens.neuBackground;
+    final backgroundColor = context.tokens.background;
 
     return Container(
       width: double.infinity,
@@ -276,7 +276,7 @@ class ModernLoadingPage extends StatelessWidget {
       child: Center(
         child: PulsingLogoLoader(
           size: 80,
-          color: isDark ? DesignTokens.mintGreen : null,
+          color: context.tokens.primary,
         ),
       ),
     );
@@ -292,14 +292,14 @@ class GuideDetailSkeleton extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : null,
+      backgroundColor: Colors.transparent,
       body: CustomScrollView(
         slivers: [
           // 封面区域骨架
           SliverAppBar(
             expandedHeight: 200.h,
             pinned: true,
-            backgroundColor: isDark ? const Color(0xFF1E293B) : DesignTokens.oceanBlue,
+            backgroundColor: context.tokens.primary,
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
                 decoration: BoxDecoration(
@@ -307,8 +307,8 @@ class GuideDetailSkeleton extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: isDark
-                        ? [const Color(0xFF1E293B), const Color(0xFF334155)]
-                        : [DesignTokens.oceanBlue, DesignTokens.leafGreen],
+                        ? [context.tokens.card, context.tokens.cardAlt]
+                        : [context.tokens.primary, context.tokens.primaryDeep],
                   ),
                 ),
                 child: Container(
@@ -366,8 +366,9 @@ class GuideDetailSkeleton extends StatelessWidget {
                       height: 150.h,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: DesignTokens.neuBackground,
-                        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                        color: context.tokens.background,
+                        borderRadius:
+                            BorderRadius.circular(DesignTokens.radiusMd),
                       ),
                     ),
                     SizedBox(height: 24.h),
@@ -376,13 +377,14 @@ class GuideDetailSkeleton extends StatelessWidget {
                       height: 20.h,
                       width: 100.w,
                       decoration: BoxDecoration(
-                        color: DesignTokens.neuBackground,
+                        color: context.tokens.background,
                         borderRadius: BorderRadius.circular(4.r),
                       ),
                     ),
                     SizedBox(height: 16.h),
                     // 卡片骨架列表
-                    ...List.generate(3, (index) => _buildCardSkeleton(isDark)),
+                    ...List.generate(
+                        3, (index) => _buildCardSkeleton(context, isDark)),
                   ],
                 ),
               ),
@@ -393,18 +395,18 @@ class GuideDetailSkeleton extends StatelessWidget {
     );
   }
 
-  Widget _buildCardSkeleton(bool isDark) {
+  Widget _buildCardSkeleton(BuildContext context, bool isDark) {
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: context.tokens.card,
         borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
         boxShadow: isDark
             ? null
             : [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: context.tokens.shadow.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -417,7 +419,7 @@ class GuideDetailSkeleton extends StatelessWidget {
             width: 50.w,
             height: 14.h,
             decoration: BoxDecoration(
-              color: DesignTokens.neuBackground,
+              color: context.tokens.background,
               borderRadius: BorderRadius.circular(4.r),
             ),
           ),
@@ -427,7 +429,7 @@ class GuideDetailSkeleton extends StatelessWidget {
             width: 28.w,
             height: 28.w,
             decoration: BoxDecoration(
-              color: DesignTokens.neuBackground,
+              color: context.tokens.background,
               shape: BoxShape.circle,
             ),
           ),
@@ -437,7 +439,7 @@ class GuideDetailSkeleton extends StatelessWidget {
             child: Container(
               height: 60.h,
               decoration: BoxDecoration(
-                color: DesignTokens.neuBackground,
+                color: context.tokens.background,
                 borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
               ),
             ),
@@ -463,9 +465,9 @@ class ProfileSkeleton extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: isDark
-              ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
+              ? [context.tokens.background, context.tokens.card]
               : [
-                  DesignTokens.oceanBlue.withValues(alpha: 0.08),
+                  context.tokens.primary.withValues(alpha: 0.08),
                   Colors.white,
                 ],
           stops: const [0.0, 0.3],
@@ -487,7 +489,7 @@ class ProfileSkeleton extends StatelessWidget {
                       height: 22.h,
                       width: 80.w,
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.white10 : Colors.grey[200],
+                        color: context.tokens.backgroundAlt,
                         borderRadius: BorderRadius.circular(4.r),
                       ),
                     ),
@@ -499,10 +501,11 @@ class ProfileSkeleton extends StatelessWidget {
               // 用户卡片骨架
               ModernShimmer(
                 child: Container(
-                  margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
+                  margin:
+                      EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
                   padding: EdgeInsets.all(20.r),
                   decoration: BoxDecoration(
-                    gradient: DesignTokens.primaryGradient,
+                    gradient: context.tokens.primaryGradient,
                     borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
                   ),
                   child: Row(
@@ -551,16 +554,18 @@ class ProfileSkeleton extends StatelessWidget {
               // 统计卡片骨架
               ModernShimmer(
                 child: Container(
-                  margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
+                  margin:
+                      EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
                   padding: EdgeInsets.all(20.r),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    color: context.tokens.card,
                     borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
                     boxShadow: isDark
                         ? null
                         : [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
+                              color:
+                                  context.tokens.shadow.withValues(alpha: 0.05),
                               blurRadius: 10,
                               offset: const Offset(0, 2),
                             ),
@@ -568,7 +573,8 @@ class ProfileSkeleton extends StatelessWidget {
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: List.generate(3, (index) => _buildStatSkeleton(isDark)),
+                    children: List.generate(
+                        3, (index) => _buildStatSkeleton(context)),
                   ),
                 ),
               ),
@@ -577,23 +583,26 @@ class ProfileSkeleton extends StatelessWidget {
               // 菜单卡片骨架
               ModernShimmer(
                 child: Container(
-                  margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
+                  margin:
+                      EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
                   padding: EdgeInsets.all(16.r),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    color: context.tokens.card,
                     borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
                     boxShadow: isDark
                         ? null
                         : [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
+                              color:
+                                  context.tokens.shadow.withValues(alpha: 0.05),
                               blurRadius: 10,
                               offset: const Offset(0, 2),
                             ),
                           ],
                   ),
                   child: Column(
-                    children: List.generate(4, (index) => _buildMenuItemSkeleton(isDark)),
+                    children: List.generate(
+                        4, (index) => _buildMenuItemSkeleton(context)),
                   ),
                 ),
               ),
@@ -605,14 +614,14 @@ class ProfileSkeleton extends StatelessWidget {
     );
   }
 
-  Widget _buildStatSkeleton(bool isDark) {
+  Widget _buildStatSkeleton(BuildContext context) {
     return Column(
       children: [
         Container(
           width: 40.w,
           height: 28.h,
           decoration: BoxDecoration(
-            color: DesignTokens.neuBackground,
+            color: context.tokens.background,
             borderRadius: BorderRadius.circular(4.r),
           ),
         ),
@@ -621,7 +630,7 @@ class ProfileSkeleton extends StatelessWidget {
           width: 50.w,
           height: 12.h,
           decoration: BoxDecoration(
-            color: DesignTokens.neuBackground,
+            color: context.tokens.background,
             borderRadius: BorderRadius.circular(4.r),
           ),
         ),
@@ -629,7 +638,7 @@ class ProfileSkeleton extends StatelessWidget {
     );
   }
 
-  Widget _buildMenuItemSkeleton(bool isDark) {
+  Widget _buildMenuItemSkeleton(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 12.h),
       child: Row(
@@ -638,7 +647,7 @@ class ProfileSkeleton extends StatelessWidget {
             width: 40.w,
             height: 40.w,
             decoration: BoxDecoration(
-              color: DesignTokens.neuBackground,
+              color: context.tokens.background,
               borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
             ),
           ),
@@ -647,7 +656,7 @@ class ProfileSkeleton extends StatelessWidget {
             child: Container(
               height: 16.h,
               decoration: BoxDecoration(
-                color: DesignTokens.neuBackground,
+                color: context.tokens.background,
                 borderRadius: BorderRadius.circular(4.r),
               ),
             ),
@@ -656,7 +665,7 @@ class ProfileSkeleton extends StatelessWidget {
             width: 20.w,
             height: 16.h,
             decoration: BoxDecoration(
-              color: DesignTokens.neuBackground,
+              color: context.tokens.background,
               borderRadius: BorderRadius.circular(4.r),
             ),
           ),

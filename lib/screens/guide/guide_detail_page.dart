@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -6,9 +5,9 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/card_item.dart';
+import '../../models/guide.dart';
 import '../../providers/guide_provider.dart';
 import '../../theme/design_tokens.dart';
-import '../../utils/app_date_utils.dart';
 import '../../widgets/ui_v2/feature/winding_timeline/winding_timeline.dart';
 import '../../widgets/map_widget.dart';
 import '../../widgets/common/modern_loading.dart';
@@ -17,11 +16,29 @@ import '../../widgets/common/app_toast.dart';
 import '../../widgets/common/add_card_dialog.dart';
 import '../../widgets/common/edit_guide_dialog.dart';
 import '../../widgets/common/transport_dialog.dart';
+import '../../widgets/guide/trip_health_panel.dart';
+import '../../widgets/ui/glass_surface.dart';
+import '../../utils/card_order.dart';
+import '../../utils/memory_stats.dart';
+import '../../utils/route_optimizer.dart';
+import '../../services/weather_service.dart';
+import '../../widgets/guide/route_optimize_dialog.dart';
+import '../../widgets/guide/weather_strip.dart';
+import '../../widgets/ui/map_ambience_background.dart';
+import '../../utils/budget.dart';
+import '../../utils/offline_pack.dart';
+import '../../services/offline_pack_store.dart';
+import 'today_copilot_page.dart';
+import '../../theme/app_tokens.dart';
 
 class GuideDetailPage extends StatefulWidget {
   final String guideId;
 
-  const GuideDetailPage({super.key, required this.guideId});
+  /// 测试/截图注入假天气服务；null 走真实 Open-Meteo。
+  final WeatherService? weatherService;
+
+  const GuideDetailPage(
+      {super.key, required this.guideId, this.weatherService});
 
   @override
   State<GuideDetailPage> createState() => _GuideDetailPageState();
@@ -29,6 +46,81 @@ class GuideDetailPage extends StatefulWidget {
 
 class _GuideDetailPageState extends State<GuideDetailPage> {
   CardItem? _selectedCard;
+  final ScrollController _scrollController = ScrollController();
+
+  /// 每张卡片的定位 key，点地图标记时滚动到对应卡片。
+  final Map<String, GlobalKey> _cardKeys = {};
+
+  GlobalKey _keyForCard(CardItem card) {
+    final id = card.objectId ??
+        '${card.locationName}|${card.travelDate.toIso8601String()}|${card.sortOrder}';
+    return _cardKeys.putIfAbsent(id, () => GlobalKey());
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 点地图标记：选中并滚动列表到对应卡片（高亮由 selectedCard 驱动）。
+  void _onMarkerTap(CardItem card) {
+    setState(() => _selectedCard = card);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _keyForCard(card).currentContext;
+      if (ctx == null || !_scrollController.hasClients) return;
+      final box = ctx.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) return;
+      // 不能用 Scrollable.ensureVisible：卡片在 shrinkWrap 的内层
+      // ListView 里，它会以为已经可见。按外层滚动位置算目标偏移，
+      // 让卡片停在视口约 45% 处，地图尽量还露着。
+      final cardTopInViewport = box.localToGlobal(Offset.zero).dy;
+      final viewportHeight = MediaQuery.of(context).size.height;
+      final target = _scrollController.offset +
+          cardTopInViewport -
+          viewportHeight * 0.45;
+      _scrollController.animateTo(
+        target.clamp(0.0, _scrollController.position.maxScrollExtent),
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  /// 点卡片：选中并让地图聚焦；无坐标时明确提示而不是无反应。
+  void _onCardTap(CardItem card) {
+    setState(() => _selectedCard = card);
+    if (!card.hasLocation) {
+      AppToast.show(context, message: '「${card.locationName}」还没有坐标，地图无法定位');
+    }
+  }
+
+  /// 一键优化顺序：先算后弹确认，确认才应用。
+  Future<void> _optimizeOrder() async {
+    final provider = context.read<GuideProvider>();
+    final cards = provider.currentCards;
+    if (cards.length < 3) {
+      AppToast.show(context, message: '站点太少，还不用优化顺序');
+      return;
+    }
+    final result = optimizeGuide(cards);
+    if (!result.anyChanged) {
+      AppToast.success(context, message: '当前顺序已经很顺了，没有更短的排法');
+      return;
+    }
+    final confirmed = await RouteOptimizeDialog.show(context, result);
+    if (!confirmed || !mounted) return;
+    final success = await provider.updateCards(result.cardsToPersist());
+    if (!mounted) return;
+    if (success) {
+      AppToast.success(
+        context,
+        message: '顺序已优化，预计少走约 ${result.savedKm.toStringAsFixed(1)} 公里',
+      );
+    } else {
+      AppToast.error(context, message: '应用新顺序失败，请重试');
+    }
+  }
 
   @override
   void initState() {
@@ -64,7 +156,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     }
   }
 
-  Future<void> _editCard(CardItem card, int index) async {
+  Future<void> _editCard(CardItem card) async {
     final provider = context.read<GuideProvider>();
     final guide = provider.currentGuide;
     if (guide == null) return;
@@ -75,7 +167,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
       startDate: guide.startDate,
       endDate: guide.endDate,
       existingCard: card,
-      existingIndex: index,
     );
 
     if (updatedCard != null && mounted) {
@@ -96,7 +187,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
       title: '删除行程',
       content: '确定要删除这个行程吗？',
       confirmText: '删除',
-      confirmColor: Colors.red,
+      confirmColor: context.tokens.error,
     );
 
     if (confirmed == true && mounted) {
@@ -139,7 +230,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
       title: '删除攻略',
       content: '确定要删除这个攻略吗？关联的行程安排也会一并删除，此操作不可恢复。',
       confirmText: '删除',
-      confirmColor: Colors.red,
+      confirmColor: context.tokens.error,
     );
 
     if (confirmed == true && mounted) {
@@ -160,16 +251,14 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     final provider = context.read<GuideProvider>();
     final cards = provider.currentCards;
 
-    // 找到下一个卡片
-    final sortedCards = List<CardItem>.from(cards)
-      ..sort((a, b) {
-        final dateCompare = a.travelDate.compareTo(b.travelDate);
-        if (dateCompare != 0) return dateCompare;
-        return (a.time ?? '').compareTo(b.time ?? '');
-      });
+    // 找到下一个卡片（与列表展示顺序一致）
+    final sortedCards = sortedForDisplay(cards);
 
-    final currentIndex = sortedCards.indexWhere((c) => c.objectId == card.objectId);
-    final nextCard = currentIndex < sortedCards.length - 1 ? sortedCards[currentIndex + 1] : null;
+    final currentIndex =
+        sortedCards.indexWhere((c) => c.objectId == card.objectId);
+    final nextCard = currentIndex < sortedCards.length - 1
+        ? sortedCards[currentIndex + 1]
+        : null;
 
     if (nextCard == null) {
       AppToast.error(context, message: '无法编辑：这是最后一个行程');
@@ -224,70 +313,44 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     final provider = context.read<GuideProvider>();
     final guide = provider.currentGuide;
     if (guide == null) return;
-
-    // 构建分享内容
-    final buffer = StringBuffer();
-    buffer.writeln('【${guide.title}】');
-    buffer.writeln('');
-    buffer.writeln('📍 目的地：${guide.destination}');
-    buffer.writeln('📅 日期：${AppDateUtils.formatDateRange(guide.startDate, guide.endDate)}');
-    buffer.writeln('⏱ 天数：${guide.days}天');
-    buffer.writeln('');
-
-    // 按日期+时间分组卡片
-    final sortedCards = List<CardItem>.from(provider.currentCards)
-      ..sort((a, b) {
-        final dateCompare = a.travelDate.compareTo(b.travelDate);
-        if (dateCompare != 0) return dateCompare;
-        return (a.time ?? '').compareTo(b.time ?? '');
-      });
-
-    if (sortedCards.isNotEmpty) {
-      buffer.writeln('━━ 行程安排 ━━');
-      buffer.writeln('');
-
-      // 按日期分组
-      final Map<DateTime, List<CardItem>> groupedCards = {};
-      for (final card in sortedCards) {
-        final dateKey = DateTime(card.travelDate.year, card.travelDate.month, card.travelDate.day);
-        groupedCards.putIfAbsent(dateKey, () => []).add(card);
-      }
-
-      final sortedDates = groupedCards.keys.toList()..sort();
-
-      for (int i = 0; i < sortedDates.length; i++) {
-        final date = sortedDates[i];
-        final cards = groupedCards[date]!;
-        final dayNum = i + 1;
-
-        buffer.writeln('【第$dayNum天】${AppDateUtils.formatDateCN(date)}');
-
-        for (final card in cards) {
-          final typeEmoji = _getTypeEmoji(card.type);
-          buffer.writeln('  $typeEmoji ${card.locationName}');
-          if (card.time != null) {
-            buffer.writeln('      ⏰ ${card.time}');
-          }
-        }
-        buffer.writeln('');
-      }
-    }
-
-    buffer.writeln('━━');
-    buffer.writeln('来自 TravelCraft - 让每一次旅行都成为创作');
-
-    Share.share(buffer.toString(), subject: guide.title);
+    Share.share(
+      buildGuideShareText(guide, provider.currentCards),
+      subject: guide.title,
+    );
   }
 
-  String _getTypeEmoji(CardType type) {
-    switch (type) {
-      case CardType.spot:
-        return '🏛';
-      case CardType.food:
-        return '🍽';
-      case CardType.hotel:
-        return '🏨';
+  void _openTodayCopilot() {
+    final provider = context.read<GuideProvider>();
+    final guide = provider.currentGuide;
+    if (guide == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TodayCopilotPage(
+          guide: guide,
+          cards: provider.currentCards,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveOfflinePack() async {
+    final provider = context.read<GuideProvider>();
+    final guide = provider.currentGuide;
+    if (guide == null) return;
+    final pack = OfflinePack.build(guide, provider.currentCards);
+    await OfflinePackStore().savePack(pack);
+    if (mounted) {
+      AppToast.success(context, message: '离线包已保存，断网也能在个人中心打开');
     }
+  }
+
+  void _exportOfflineJson() {
+    final provider = context.read<GuideProvider>();
+    final guide = provider.currentGuide;
+    if (guide == null) return;
+    final pack = OfflinePack.build(guide, provider.currentCards);
+    Share.share(pack.encode(), subject: '${guide.title} 离线包');
   }
 
   @override
@@ -303,58 +366,127 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
         final guide = provider.currentGuide;
         if (guide == null) {
           return Scaffold(
-            backgroundColor: isDark ? const Color(0xFF0F172A) : null,
+            backgroundColor: Colors.transparent,
             appBar: AppBar(
-              backgroundColor: isDark ? const Color(0xFF0F172A) : null,
+              backgroundColor: Colors.transparent,
             ),
             body: Center(
-              child: Text(
-                '攻略不存在',
-                style: TextStyle(
-                  color: isDark ? Colors.white : null,
+              child: Padding(
+                padding: EdgeInsets.all(32.r),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const RouteMotif(),
+                    SizedBox(height: 12.h),
+                    Text(
+                      provider.errorMessage ?? '攻略不存在或已被删除',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: context.tokens.ink),
+                    ),
+                    SizedBox(height: 16.h),
+                    OutlinedButton(
+                      onPressed: () => context.pop(),
+                      child: const Text('返回'),
+                    ),
+                  ],
                 ),
               ),
             ),
           );
         }
 
-        // 按日期+时间排序
-        final sortedCards = List<CardItem>.from(provider.currentCards)
-          ..sort((a, b) {
-            final dateCompare = a.travelDate.compareTo(b.travelDate);
-            if (dateCompare != 0) return dateCompare;
-            return (a.time ?? '').compareTo(b.time ?? '');
-          });
+        // 展示顺序：日期 → sortOrder（用户/优化后的顺序）→ 时间
+        final sortedCards = sortedForDisplay(provider.currentCards);
 
         return Scaffold(
-          backgroundColor: isDark ? const Color(0xFF0F172A) : null,
+          backgroundColor: Colors.transparent,
           body: RefreshIndicator(
             onRefresh: _loadData,
-            color: DesignTokens.forestGreen,
+            color: context.tokens.primary,
             child: CustomScrollView(
+              controller: _scrollController,
               slivers: [
                 // Simple app bar with title only
                 SliverAppBar(
                   pinned: true,
                   floating: true,
-                  backgroundColor: isDark ? const Color(0xFF1E293B) : DesignTokens.oceanBlue,
+                  elevation: 0,
+                  backgroundColor: Colors.transparent,
+                  // 液态玻璃顶栏（导航层），内容从其下滚过。
+                  flexibleSpace: const GlassSurface(
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(20),
+                    ),
+                    child: SizedBox.expand(),
+                  ),
                   leading: IconButton(
-                    icon: Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20.sp),
+                    icon: Icon(Icons.arrow_back_ios_new,
+                        color: context.tokens.ink, size: 20.sp),
                     onPressed: () => context.pop(),
                   ),
                   actions: [
                     PopupMenuButton<String>(
-                      color: isDark ? const Color(0xFF1E293B) : null,
+                      icon: Icon(Icons.more_horiz_rounded,
+                          color: context.tokens.ink),
+                      color: context.tokens.card,
                       onSelected: (value) {
                         if (value == 'edit') {
                           _editGuide();
                         } else if (value == 'share') {
                           _shareGuide();
+                        } else if (value == 'optimize') {
+                          _optimizeOrder();
+                        } else if (value == 'today') {
+                          _openTodayCopilot();
+                        } else if (value == 'offline') {
+                          _saveOfflinePack();
+                        } else if (value == 'export') {
+                          _exportOfflineJson();
                         } else if (value == 'delete') {
                           _deleteGuide();
                         }
                       },
                       itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 'optimize',
+                          child: Row(
+                            children: [
+                              Icon(Icons.route_outlined),
+                              SizedBox(width: 8),
+                              Text('优化行程顺序'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'today',
+                          child: Row(
+                            children: [
+                              Icon(Icons.explore_outlined),
+                              SizedBox(width: 8),
+                              Text('今日副驾'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'offline',
+                          child: Row(
+                            children: [
+                              Icon(Icons.offline_pin_outlined),
+                              SizedBox(width: 8),
+                              Text('保存离线包'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'export',
+                          child: Row(
+                            children: [
+                              Icon(Icons.ios_share_outlined),
+                              SizedBox(width: 8),
+                              Text('导出离线包 JSON'),
+                            ],
+                          ),
+                        ),
                         const PopupMenuItem(
                           value: 'share',
                           child: Row(
@@ -375,13 +507,16 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
                           child: Row(
                             children: [
-                              Icon(Icons.delete_outline, color: Colors.red),
+                              Icon(Icons.delete_outline,
+                                  color: context.tokens.error),
                               SizedBox(width: 8),
-                              Text('删除', style: TextStyle(color: Colors.red)),
+                              Text('删除',
+                                  style:
+                                      TextStyle(color: context.tokens.error)),
                             ],
                           ),
                         ),
@@ -393,30 +528,77 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                     style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: context.tokens.ink,
                     ),
                   ),
                 ),
-                // Map section
+                // Map section：标记序号与列表顺序一致，点标记滚动到卡片
                 SliverToBoxAdapter(
                   child: SizedBox(
                     height: 180.h,
                     child: MapWidget(
-                      cards: provider.currentCards,
+                      cards: sortedCards,
                       selectedCard: _selectedCard,
-                      onCardSelected: (card) {
-                        setState(() {
-                          _selectedCard = card;
-                        });
-                      },
+                      onCardSelected: _onMarkerTap,
                     ),
+                  ),
+                ),
+                // 目的地天气（失败静默隐藏）
+                SliverToBoxAdapter(
+                  child: WeatherStrip(
+                    cards: sortedCards,
+                    startDate: guide.startDate,
+                    endDate: guide.endDate,
+                    service: widget.weatherService,
+                  ),
+                ),
+                // 快捷动作：优化顺序 / 今日副驾
+                if (sortedCards.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _optimizeOrder,
+                              icon: const Icon(Icons.route_outlined, size: 18),
+                              label: const Text('优化顺序'),
+                            ),
+                          ),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _openTodayCopilot,
+                              icon:
+                                  const Icon(Icons.explore_outlined, size: 18),
+                              label: const Text('今日副驾'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                // 预算进度（填了总预算或预计花费才显示）
+                if (guide.totalBudget != null ||
+                    costedCardCount(provider.currentCards) > 0)
+                  SliverToBoxAdapter(
+                    child:
+                        _buildBudgetBar(guide, provider.currentCards, isDark),
+                  ),
+                // 行程体检（出发前体检）
+                SliverToBoxAdapter(
+                  child: TripHealthPanel(
+                    guide: guide,
+                    cards: provider.currentCards,
                   ),
                 ),
                 // Cards list - WindingTimeline
                 if (sortedCards.isNotEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 100.h), // 底部预留 FAB 空间
+                      padding: EdgeInsets.fromLTRB(
+                          16.w, 4.h, 16.w, 100.h), // 底部预留 FAB 空间
                       child: WindingTimeline(
                         cards: sortedCards,
                         selectedCard: _selectedCard,
@@ -424,14 +606,11 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                         physics: const NeverScrollableScrollPhysics(),
                         tripStartDate: guide.startDate,
                         tripEndDate: guide.endDate,
-                        onCardTap: (card) {
-                          setState(() {
-                            _selectedCard = card;
-                          });
-                        },
+                        onCardTap: _onCardTap,
                         onEditTransport: _editTransport,
                         cardBuilder: (card, index) {
-                          return _buildCardWithActions(card, index, isDark);
+                          return _buildCardWithActions(
+                              card, index, isDark, sortedCards);
                         },
                       ),
                     ),
@@ -440,43 +619,69 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.all(32.r),
-                      child: Center(
-                        child: Text(
-                          '暂无行程安排，点击右下角按钮添加',
-                          style: TextStyle(
-                            color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                      child: Column(
+                        children: [
+                          const RouteMotif(),
+                          SizedBox(height: 12.h),
+                          Text(
+                            '还没有行程安排',
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w600,
+                              color: context.tokens.ink,
+                            ),
                           ),
-                        ),
+                          SizedBox(height: 6.h),
+                          Text(
+                            '添加第一个想去的地方，地图和路线会自动连起来',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: context.tokens.inkSecondary,
+                            ),
+                          ),
+                          SizedBox(height: 16.h),
+                          FilledButton.icon(
+                            onPressed: _addCard,
+                            icon: const Icon(Icons.add),
+                            label: const Text('添加第一站'),
+                          ),
+                        ],
                       ),
                     ),
                   ),
               ],
             ),
           ),
-          floatingActionButton: Container(
-            width: 56.w,
-            height: 56.w,
-            decoration: BoxDecoration(
-              gradient: DesignTokens.primaryGradient,
-              borderRadius: BorderRadius.circular(16.r),
-              boxShadow: [
-                BoxShadow(
-                  color: DesignTokens.forestGreen.withValues(alpha: 0.4),
-                  blurRadius: 12,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: _addCard,
+          floatingActionButton: Semantics(
+            button: true,
+            label: '添加行程站点',
+            child: Container(
+              width: 56.w,
+              height: 56.w,
+              decoration: BoxDecoration(
+                gradient: context.tokens.primaryGradient,
                 borderRadius: BorderRadius.circular(16.r),
-                child: Center(
-                  child: Icon(
-                    Icons.add,
-                    color: Colors.white,
-                    size: 28.sp,
+                boxShadow: [
+                  BoxShadow(
+                    color: context.tokens.primary.withValues(alpha: 0.4),
+                    blurRadius: 12,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: _addCard,
+                  customBorder: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16.r),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.add,
+                      color: Colors.white,
+                      size: 28.sp,
+                    ),
                   ),
                 ),
               ),
@@ -487,31 +692,101 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     );
   }
 
-  Widget _buildCardWithActions(CardItem card, int index, bool isDark) {
-    final typeColor = _getTypeColor(card.type);
-    final isSelected = _selectedCard?.objectId == card.objectId;
-
-    return GestureDetector(
-      onTap: () => setState(() => _selectedCard = card),
-      child: ClipRRect(
+  Widget _buildBudgetBar(Guide guide, List<CardItem> cards, bool isDark) {
+    final total = estimatedCostTotal(cards);
+    final ratio = budgetRatio(guide, cards);
+    final over = ratio != null && ratio > 1;
+    return Container(
+      margin: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+      padding: EdgeInsets.all(14.r),
+      decoration: BoxDecoration(
+        color: context.tokens.card,
         borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '预算',
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.bold,
+                  color: context.tokens.ink,
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Flexible(
+                child: Text(
+                  guide.totalBudget != null
+                      ? '预计 ${formatMoney(total)} / ${formatMoney(guide.totalBudget!)}'
+                      : '预计花费合计 ${formatMoney(total)}（未设总预算）',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color: over
+                        ? context.tokens.error
+                        : context.tokens.inkSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (ratio != null) ...[
+            SizedBox(height: 8.h),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4.r),
+              child: LinearProgressIndicator(
+                value: ratio.clamp(0.0, 1.0),
+                minHeight: 8.h,
+                backgroundColor: context.tokens.backgroundAlt,
+                color: over ? context.tokens.error : context.tokens.primary,
+              ),
+            ),
+            if (over)
+              Padding(
+                padding: EdgeInsets.only(top: 6.h),
+                child: Text(
+                  '已超预算 ${formatMoney(total - guide.totalBudget!)}',
+                  style:
+                      TextStyle(fontSize: 12.sp, color: context.tokens.error),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCardWithActions(
+      CardItem card, int index, bool isDark, List<CardItem> allCards) {
+    final tokens = context.tokens;
+    final typeColor = _getTypeColor(card.type);
+    final isSelected = isSameCard(_selectedCard, card);
+    // 与地图标记一致的序号；无坐标为 null。
+    final sequence = markerSequenceOf(allCards, card);
+
+    return KeyedSubtree(
+      key: _keyForCard(card),
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: '${sequence != null ? '第$sequence站 ' : ''}${card.locationName}'
+            '${card.time != null ? ' ${card.time}' : ''}'
+            '${card.hasLocation ? '' : '，无坐标'}',
+        child: GestureDetector(
+          onTap: () => _onCardTap(card),
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
             decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.white.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+              color: isSelected ? tokens.primaryContainer : tokens.card,
+              borderRadius: BorderRadius.circular(18),
               border: isSelected
-                  ? Border.all(color: typeColor, width: 2)
-                  : Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.12)
-                          : Colors.white.withValues(alpha: 0.5),
-                      width: 1,
-                    ),
+                  ? Border.all(color: tokens.primary, width: 2)
+                  : Border.all(color: tokens.outlineSoft),
+              boxShadow: tokens.cardShadow,
             ),
             child: IntrinsicHeight(
               child: Row(
@@ -525,55 +800,98 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                     ),
                   ),
                   SizedBox(width: 10.w),
+                  // 序号徽标：与地图标记数字对应
+                  Container(
+                    width: 24.w,
+                    height: 24.w,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: sequence != null
+                          ? (isSelected ? tokens.primary : tokens.accent)
+                          : tokens.backgroundAlt,
+                      shape: BoxShape.circle,
+                    ),
+                    child: sequence != null
+                        ? Text(
+                            '$sequence',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Icon(Icons.location_off_outlined,
+                            size: 14.sp, color: tokens.inkHint),
+                  ),
+                  SizedBox(width: 10.w),
                   // 内容
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // 地点名称
                         Text(
-                          '📍 ${card.locationName}',
+                          card.locationName,
                           style: TextStyle(
                             fontSize: 13.sp,
-                            color: isDark ? Colors.white : DesignTokens.textPrimary,
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: tokens.ink,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        // 时间
+                        if (card.estimatedCost != null) ...[
+                          SizedBox(height: 4.h),
+                          Text(
+                            '预计花费 ${formatMoney(card.estimatedCost!)}',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: tokens.inkSecondary,
+                            ),
+                          ),
+                        ],
                         if (card.time != null) ...[
                           SizedBox(height: 4.h),
                           Text(
                             '⏰ ${card.time}',
                             style: TextStyle(
                               fontSize: 12.sp,
-                              color: DesignTokens.forestGreen,
+                              color: tokens.primary,
+                            ),
+                          ),
+                        ],
+                        if (!card.hasLocation) ...[
+                          SizedBox(height: 4.h),
+                          Text(
+                            '无坐标，地图上不显示',
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: tokens.inkHint,
                             ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  // 操作按钮
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      GestureDetector(
-                        onTap: () => _editCard(card, index),
-                        child: Container(
-                          padding: EdgeInsets.all(6.r),
-                          child: Icon(Icons.edit_outlined, size: 18.sp, color: DesignTokens.forestGreen),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => _deleteCard(card),
-                        child: Container(
-                          padding: EdgeInsets.all(6.r),
-                          child: Icon(Icons.delete_outline, size: 18.sp, color: Colors.red.withValues(alpha: 0.7)),
-                        ),
-                      ),
-                    ],
+                  // 操作按钮：44 触控区 + tooltip/语义
+                  IconButton(
+                    onPressed: () => _editCard(card),
+                    tooltip: '编辑 ${card.locationName}',
+                    constraints:
+                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                    icon: Icon(Icons.edit_outlined,
+                        size: 18.sp, color: tokens.primary),
+                  ),
+                  IconButton(
+                    onPressed: () => _deleteCard(card),
+                    tooltip: '删除 ${card.locationName}',
+                    constraints:
+                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                    icon: Icon(Icons.delete_outline,
+                        size: 18.sp,
+                        color: tokens.error.withValues(alpha: 0.7)),
                   ),
                 ],
               ),
@@ -587,11 +905,11 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
   Color _getTypeColor(CardType type) {
     switch (type) {
       case CardType.spot:
-        return DesignTokens.spotCard;
+        return context.tokens.spot;
       case CardType.food:
-        return DesignTokens.foodCard;
+        return context.tokens.food;
       case CardType.hotel:
-        return DesignTokens.hotelCard;
+        return context.tokens.hotel;
     }
   }
 }

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
@@ -6,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../config/preset_assets.dart';
 import '../../theme/design_tokens.dart';
 import '../common/pixel_avatar.dart';
+import '../../theme/app_tokens.dart';
 
 /// 头像选择器组件
 ///
@@ -45,7 +45,7 @@ class AvatarPicker extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
-                  color: DesignTokens.textPrimary,
+                  color: context.tokens.ink,
                 ),
               ),
               IconButton(
@@ -62,7 +62,7 @@ class AvatarPicker extends StatelessWidget {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w500,
-              color: DesignTokens.textSecondary,
+              color: context.tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 12.h),
@@ -93,11 +93,14 @@ class AvatarPicker extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: isSelected
-                            ? Border.all(color: DesignTokens.oceanBlue, width: 3)
-                            : Border.all(color: Colors.grey.shade200, width: 1),
+                            ? Border.all(
+                                color: context.tokens.primary, width: 3)
+                            : Border.all(
+                                color: context.tokens.backgroundAlt, width: 1),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
+                            color:
+                                context.tokens.shadow.withValues(alpha: 0.05),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -114,9 +117,10 @@ class AvatarPicker extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10.sp,
                         color: isSelected
-                            ? DesignTokens.oceanBlue
-                            : DesignTokens.textSecondary,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                            ? context.tokens.primary
+                            : context.tokens.inkSecondary,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.normal,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -134,19 +138,21 @@ class AvatarPicker extends StatelessWidget {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w500,
-              color: DesignTokens.textSecondary,
+              color: context.tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 12.h),
           Row(
             children: [
               _buildUploadButton(
+                context,
                 icon: Icons.photo_library_outlined,
                 label: '从相册选择',
                 onTap: () => _pickFromGallery(context),
               ),
               SizedBox(width: 16.w),
               _buildUploadButton(
+                context,
                 icon: Icons.camera_alt_outlined,
                 label: '拍照',
                 onTap: () => _pickFromCamera(context),
@@ -159,7 +165,8 @@ class AvatarPicker extends StatelessWidget {
     );
   }
 
-  Widget _buildUploadButton({
+  Widget _buildUploadButton(
+    BuildContext context, {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
@@ -170,22 +177,22 @@ class AvatarPicker extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 16.h),
           decoration: BoxDecoration(
-            color: DesignTokens.oceanBlue.withOpacity(0.1),
+            color: context.tokens.primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
             border: Border.all(
-              color: DesignTokens.oceanBlue.withOpacity(0.3),
+              color: context.tokens.primary.withValues(alpha: 0.3),
               width: 1,
             ),
           ),
           child: Column(
             children: [
-              Icon(icon, color: DesignTokens.oceanBlue, size: 28.sp),
+              Icon(icon, color: context.tokens.primary, size: 28.sp),
               SizedBox(height: 8.h),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 12.sp,
-                  color: DesignTokens.oceanBlue,
+                  color: context.tokens.primary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -205,7 +212,7 @@ class AvatarPicker extends StatelessWidget {
       imageQuality: 85,
     );
 
-    if (image != null) {
+    if (image != null && context.mounted) {
       onAvatarSelected(image.path, null);
       Navigator.pop(context);
     }
@@ -220,7 +227,7 @@ class AvatarPicker extends StatelessWidget {
       imageQuality: 85,
     );
 
-    if (image != null) {
+    if (image != null && context.mounted) {
       onAvatarSelected(image.path, null);
       Navigator.pop(context);
     }

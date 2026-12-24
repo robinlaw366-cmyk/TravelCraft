@@ -5,6 +5,7 @@ import 'screens/splash/splash_page.dart';
 import 'screens/auth/login_page_v2.dart';
 import 'screens/main/main_page.dart';
 import 'screens/guide/guide_detail_page.dart';
+import 'theme/app_tokens.dart';
 
 class AppRouter {
   static GoRouter createRouter() {
@@ -40,7 +41,8 @@ class AppRouter {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.error_outline, size: 64, color: Colors.grey),
+              Icon(Icons.error_outline,
+                  size: 64, color: context.tokens.inkHint),
               SizedBox(height: 16),
               Text(
                 '页面未找到',
@@ -49,7 +51,7 @@ class AppRouter {
               SizedBox(height: 8),
               Text(
                 '${state.error}',
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: context.tokens.inkHint),
               ),
               SizedBox(height: 24),
               ElevatedButton(

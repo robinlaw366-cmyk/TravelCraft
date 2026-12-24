@@ -21,7 +21,7 @@
 /// **Usage**:
 /// ```dart
 /// // 手绘图标
-/// SpotIcon(color: DesignTokens.forestGreen, size: 24)
+/// SpotIcon(color: context.tokens.primary, size: 24)
 ///
 /// // 手绘边框
 /// DoodleBorder(
@@ -40,6 +40,7 @@
 ///   child: Card(...),
 /// )
 /// ```
+library;
 
 export 'hand_drawn_icon.dart';
 export 'doodle_border.dart';

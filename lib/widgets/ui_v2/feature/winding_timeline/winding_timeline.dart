@@ -1,11 +1,12 @@
 // lib/widgets/ui_v2/feature/winding_timeline/winding_timeline.dart
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../theme/design_tokens.dart';
 import '../../../../models/card_item.dart';
 import '../../../../utils/app_date_utils.dart';
+import '../../../../utils/card_order.dart';
 import '../hand_drawn/hand_drawn_icon.dart';
+import '../../../../theme/app_tokens.dart';
 
 /// A timeline widget with winding path and alternating left/right cards
 ///
@@ -25,10 +26,13 @@ class WindingTimeline extends StatefulWidget {
   final ScrollController? scrollController;
   final bool shrinkWrap;
   final ScrollPhysics? physics;
+
   /// 攻略开始日期，用于计算正确的 D1, D2 标签
   final DateTime? tripStartDate;
+
   /// 攻略结束日期，用于验证日期范围
   final DateTime? tripEndDate;
+
   /// 编辑交通回调
   final void Function(CardItem card)? onEditTransport;
 
@@ -84,22 +88,14 @@ class _WindingTimelineState extends State<WindingTimeline>
   }
 
   void _updateSortedCards() {
-    _sortedCards = List<CardItem>.from(widget.cards)
-      ..sort((a, b) {
-        // 先按日期排序
-        final dateCompare = a.travelDate.compareTo(b.travelDate);
-        if (dateCompare != 0) return dateCompare;
-
-        // 同一日期按时间排序
-        final timeA = a.time ?? '';
-        final timeB = b.time ?? '';
-        return timeA.compareTo(timeB);
-      });
+    // 与详情页/地图一致：日期 → sortOrder → 时间
+    _sortedCards = sortedForDisplay(widget.cards);
 
     // Group by travel date
     final Map<DateTime, List<CardItem>> groups = {};
     for (final card in _sortedCards) {
-      final dateKey = DateTime(card.travelDate.year, card.travelDate.month, card.travelDate.day);
+      final dateKey = DateTime(
+          card.travelDate.year, card.travelDate.month, card.travelDate.day);
       groups.putIfAbsent(dateKey, () => []).add(card);
     }
 
@@ -110,11 +106,11 @@ class _WindingTimelineState extends State<WindingTimeline>
   Color _getTypeColor(CardType type) {
     switch (type) {
       case CardType.spot:
-        return DesignTokens.spotCard;
+        return context.tokens.spot;
       case CardType.food:
-        return DesignTokens.foodCard;
+        return context.tokens.food;
       case CardType.hotel:
-        return DesignTokens.hotelCard;
+        return context.tokens.hotel;
     }
   }
 
@@ -134,9 +130,7 @@ class _WindingTimelineState extends State<WindingTimeline>
   }
 
   /// Check if card is selected
-  bool _isSelected(CardItem card) {
-    return widget.selectedCard?.objectId == card.objectId;
-  }
+  bool _isSelected(CardItem card) => isSameCard(widget.selectedCard, card);
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +171,8 @@ class _WindingTimelineState extends State<WindingTimeline>
     int dayNumber;
     if (widget.tripStartDate != null) {
       // 使用攻略开始日期计算天数
-      final tripStart = DateTime(widget.tripStartDate!.year, widget.tripStartDate!.month, widget.tripStartDate!.day);
+      final tripStart = DateTime(widget.tripStartDate!.year,
+          widget.tripStartDate!.month, widget.tripStartDate!.day);
       final cardDate = DateTime(date.year, date.month, date.day);
       dayNumber = cardDate.difference(tripStart).inDays + 1;
     } else {
@@ -198,14 +193,14 @@ class _WindingTimelineState extends State<WindingTimeline>
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  DesignTokens.forestGreen,
-                  DesignTokens.leafGreen,
+                  context.tokens.primary,
+                  context.tokens.primaryDeep,
                 ],
               ),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: DesignTokens.forestGreen.withValues(alpha: 0.3),
+                  color: context.tokens.primary.withValues(alpha: 0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
@@ -215,7 +210,7 @@ class _WindingTimelineState extends State<WindingTimeline>
               child: Text(
                 'D$dayNumber',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: context.tokens.onPrimary,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.bold,
                 ),
@@ -233,14 +228,14 @@ class _WindingTimelineState extends State<WindingTimeline>
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white : DesignTokens.textPrimary,
+                    color: context.tokens.ink,
                   ),
                 ),
                 Text(
                   AppDateUtils.formatWeekday(date),
                   style: TextStyle(
                     fontSize: 12.sp,
-                    color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                    color: context.tokens.inkSecondary,
                   ),
                 ),
               ],
@@ -252,7 +247,8 @@ class _WindingTimelineState extends State<WindingTimeline>
   }
 
   /// Build winding timeline group with cards on the same side
-  Widget _buildWindingTimelineGroup(List<CardItem> cards, bool isDark, int groupIndex) {
+  Widget _buildWindingTimelineGroup(
+      List<CardItem> cards, bool isDark, int groupIndex) {
     // 每行高度（卡片）+ 交通区域高度（增加以展示动画）
     const rowHeight = 90.0;
     const transportHeight = 48.0;
@@ -273,7 +269,7 @@ class _WindingTimelineState extends State<WindingTimeline>
               child: CustomPaint(
                 painter: _VerticalPathPainter(
                   cardsCount: cards.length,
-                  color: DesignTokens.forestGreen.withValues(alpha: 0.5),
+                  color: context.tokens.route.withValues(alpha: 0.75),
                   strokeWidth: 2.5,
                   rowHeight: rowHeight,
                   transportHeight: transportHeight,
@@ -307,7 +303,8 @@ class _WindingTimelineState extends State<WindingTimeline>
                       _buildTimelineRow(card, cardIndex, isDark, rowHeight),
                       // 交通区域（最后一个卡片不显示）
                       if (!isLastCard)
-                        _buildTransportConnector(card, cards[cardIndex + 1], isDark, transportHeight),
+                        _buildTransportConnector(card, cards[cardIndex + 1],
+                            isDark, transportHeight),
                     ],
                   ),
                 );
@@ -320,7 +317,8 @@ class _WindingTimelineState extends State<WindingTimeline>
   }
 
   /// 构建单行时间线项（节点 + 卡片）
-  Widget _buildTimelineRow(CardItem card, int index, bool isDark, double rowHeight) {
+  Widget _buildTimelineRow(
+      CardItem card, int index, bool isDark, double rowHeight) {
     final typeColor = _getTypeColor(card.type);
     final isSelected = _isSelected(card);
 
@@ -354,7 +352,7 @@ class _WindingTimelineState extends State<WindingTimeline>
   String _formatDistance(int? meters) {
     if (meters == null) return '';
     if (meters < 1000) {
-      return '${meters}米';
+      return '$meters米';
     } else {
       return '${(meters / 1000).toStringAsFixed(1)}公里';
     }
@@ -371,12 +369,13 @@ class _WindingTimelineState extends State<WindingTimeline>
     } else if (minutes > 0) {
       return '$minutes分钟';
     } else {
-      return '${seconds}秒';
+      return '$seconds秒';
     }
   }
 
   /// 构建交通连接区域
-  Widget _buildTransportConnector(CardItem fromCard, CardItem toCard, bool isDark, double height) {
+  Widget _buildTransportConnector(
+      CardItem fromCard, CardItem toCard, bool isDark, double height) {
     final hasTransport = fromCard.nextTransport != null;
 
     // 构建交通信息文本
@@ -395,7 +394,8 @@ class _WindingTimelineState extends State<WindingTimeline>
       }
 
       // 添加备注（如果有）
-      if (fromCard.nextTransportNotes != null && fromCard.nextTransportNotes!.isNotEmpty) {
+      if (fromCard.nextTransportNotes != null &&
+          fromCard.nextTransportNotes!.isNotEmpty) {
         parts.add(fromCard.nextTransportNotes!);
       }
 
@@ -426,7 +426,7 @@ class _WindingTimelineState extends State<WindingTimeline>
                         : Icon(
                             Icons.add_circle_outline,
                             size: 16.sp,
-                            color: isDark ? Colors.white38 : DesignTokens.textSecondary,
+                            color: context.tokens.inkSecondary,
                           ),
                   ),
                 ),
@@ -441,7 +441,7 @@ class _WindingTimelineState extends State<WindingTimeline>
                           transportText,
                           style: TextStyle(
                             fontSize: 12.sp,
-                            color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                            color: context.tokens.inkSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -450,7 +450,7 @@ class _WindingTimelineState extends State<WindingTimeline>
                           '添加交通',
                           style: TextStyle(
                             fontSize: 12.sp,
-                            color: isDark ? Colors.white38 : DesignTokens.textSecondary,
+                            color: context.tokens.inkSecondary,
                           ),
                         ),
                 ),
@@ -501,7 +501,9 @@ class _WindingTimelineState extends State<WindingTimeline>
                 shape: BoxShape.circle,
                 color: typeColor,
                 border: Border.all(
-                  color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.8),
+                  color: isSelected
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.8),
                   width: isSelected ? 3 : 2,
                 ),
                 boxShadow: [
@@ -536,7 +538,8 @@ class _WindingTimelineState extends State<WindingTimeline>
         shape: BoxShape.circle,
         color: typeColor,
         border: Border.all(
-          color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.8),
+          color:
+              isSelected ? Colors.white : Colors.white.withValues(alpha: 0.8),
           width: isSelected ? 3 : 2,
         ),
         boxShadow: [
@@ -553,79 +556,68 @@ class _WindingTimelineState extends State<WindingTimeline>
     );
   }
 
-  /// Build card with glass effect
-  Widget _buildCard(CardItem card, Color typeColor, bool isSelected, bool isDark) {
+  /// 时间线卡片：不透明卡面（玻璃只用于导航层）
+  Widget _buildCard(
+      CardItem card, Color typeColor, bool isSelected, bool isDark) {
     if (widget.cardBuilder != null) {
       return widget.cardBuilder!(card, _sortedCards.indexOf(card));
     }
 
     return GestureDetector(
       onTap: widget.onCardTap != null ? () => widget.onCardTap!(card) : null,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : Colors.white.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-              border: isSelected
-                  ? Border.all(color: typeColor, width: 2)
-                  : Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.12)
-                          : Colors.white.withValues(alpha: 0.5),
-                      width: 1,
-                    ),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                children: [
-                  // 类型边框标记
-                  Container(
-                    width: 3.w,
-                    decoration: BoxDecoration(
-                      color: typeColor,
-                      borderRadius: BorderRadius.circular(2.r),
-                    ),
-                  ),
-                  SizedBox(width: 10.w),
-                  // 内容
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // 地点名称
-                        Text(
-                          '📍 ${card.locationName}',
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: isDark ? Colors.white : DesignTokens.textPrimary,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        // 时间
-                        if (card.time != null) ...[
-                          SizedBox(height: 4.h),
-                          Text(
-                            '⏰ ${card.time}',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: DesignTokens.forestGreen,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: context.tokens.card,
+          borderRadius: BorderRadius.circular(18),
+          border: isSelected
+              ? Border.all(color: typeColor, width: 2)
+              : Border.all(color: context.tokens.outlineSoft),
+          boxShadow: context.tokens.cardShadow,
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            children: [
+              // 类型边框标记
+              Container(
+                width: 3.w,
+                decoration: BoxDecoration(
+                  color: typeColor,
+                  borderRadius: BorderRadius.circular(2.r),
+                ),
               ),
-            ),
+              SizedBox(width: 10.w),
+              // 内容
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 地点名称
+                    Text(
+                      '📍 ${card.locationName}',
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        color: context.tokens.ink,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    // 时间
+                    if (card.time != null) ...[
+                      SizedBox(height: 4.h),
+                      Text(
+                        '⏰ ${card.time}',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color: context.tokens.primary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -644,8 +636,8 @@ class _WindingTimelineState extends State<WindingTimeline>
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    DesignTokens.forestGreen.withValues(alpha: 0.2),
-                    DesignTokens.leafGreen.withValues(alpha: 0.2),
+                    context.tokens.primary.withValues(alpha: 0.2),
+                    context.tokens.primaryDeep.withValues(alpha: 0.2),
                   ],
                 ),
                 shape: BoxShape.circle,
@@ -653,7 +645,7 @@ class _WindingTimelineState extends State<WindingTimeline>
               child: Icon(
                 Icons.event_note_outlined,
                 size: 40.sp,
-                color: DesignTokens.forestGreen,
+                color: context.tokens.primary,
               ),
             ),
             SizedBox(height: 16.h),
@@ -662,7 +654,7 @@ class _WindingTimelineState extends State<WindingTimeline>
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w500,
-                color: isDark ? Colors.white : DesignTokens.textPrimary,
+                color: context.tokens.ink,
               ),
             ),
             SizedBox(height: 8.h),
@@ -670,7 +662,7 @@ class _WindingTimelineState extends State<WindingTimeline>
               '点击编辑按钮添加行程',
               style: TextStyle(
                 fontSize: 14.sp,
-                color: isDark ? Colors.white54 : DesignTokens.textSecondary,
+                color: context.tokens.inkSecondary,
               ),
             ),
           ],
@@ -724,14 +716,25 @@ class _VerticalPathPainter extends CustomPainter {
 
         // 波浪曲线
         path.cubicTo(
-          x + 6, midY - 12,
-          x - 6, midY + 12,
-          x, y,
+          x + 6,
+          midY - 12,
+          x - 6,
+          midY + 12,
+          x,
+          y,
         );
       }
     }
 
-    canvas.drawPath(path, paint);
+    // 路线母题：珊瑚虚线。
+    for (final metric in path.computeMetrics()) {
+      var dist = 0.0;
+      while (dist < metric.length) {
+        final end = (dist + 6).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(dist, end), paint);
+        dist += 11;
+      }
+    }
   }
 
   @override
@@ -759,7 +762,8 @@ class _TransportPathAnimation extends StatefulWidget {
   });
 
   @override
-  State<_TransportPathAnimation> createState() => _TransportPathAnimationState();
+  State<_TransportPathAnimation> createState() =>
+      _TransportPathAnimationState();
 }
 
 class _TransportPathAnimationState extends State<_TransportPathAnimation>
@@ -963,7 +967,10 @@ class _TransportAnimationPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     for (int i = 0; i < 3; i++) {
       canvas.drawRect(
-        Rect.fromCenter(center: Offset(x - 3.w + i * 3.w, y - 1.h), width: 2.w, height: 2.h),
+        Rect.fromCenter(
+            center: Offset(x - 3.w + i * 3.w, y - 1.h),
+            width: 2.w,
+            height: 2.h),
         windowPaint,
       );
     }
@@ -976,8 +983,10 @@ class _TransportAnimationPainter extends CustomPainter {
       ..color = color.withValues(alpha: 0.2)
       ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke;
-    canvas.drawLine(Offset(x - 4.w, 0), Offset(x - 4.w, size.height), trackPaint);
-    canvas.drawLine(Offset(x + 4.w, 0), Offset(x + 4.w, size.height), trackPaint);
+    canvas.drawLine(
+        Offset(x - 4.w, 0), Offset(x - 4.w, size.height), trackPaint);
+    canvas.drawLine(
+        Offset(x + 4.w, 0), Offset(x + 4.w, size.height), trackPaint);
 
     // 地铁图标（圆头方尾）
     final metroPaint = Paint()

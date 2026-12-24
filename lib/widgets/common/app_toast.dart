@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../theme/design_tokens.dart';
+import '../../theme/app_tokens.dart';
 
 /// 轻量级 Toast 提示
 ///
@@ -16,7 +16,8 @@ class AppToast {
     required String message,
     Duration duration = const Duration(seconds: 2),
   }) {
-    _showToast(context, message: message, duration: duration, type: _ToastType.info);
+    _showToast(context,
+        message: message, duration: duration, type: _ToastType.info);
   }
 
   /// 显示成功提示
@@ -25,7 +26,8 @@ class AppToast {
     required String message,
     Duration duration = const Duration(seconds: 2),
   }) {
-    _showToast(context, message: message, duration: duration, type: _ToastType.success);
+    _showToast(context,
+        message: message, duration: duration, type: _ToastType.success);
   }
 
   /// 显示错误提示
@@ -34,7 +36,8 @@ class AppToast {
     required String message,
     Duration duration = const Duration(seconds: 2),
   }) {
-    _showToast(context, message: message, duration: duration, type: _ToastType.error);
+    _showToast(context,
+        message: message, duration: duration, type: _ToastType.error);
   }
 
   static void _showToast(
@@ -127,11 +130,11 @@ class _ToastWidgetState extends State<_ToastWidget>
   Color get _backgroundColor {
     switch (widget.type) {
       case _ToastType.success:
-        return DesignTokens.forestGreen;
+        return context.tokens.primary;
       case _ToastType.error:
-        return DesignTokens.coralPink;
+        return context.tokens.primary;
       case _ToastType.info:
-        return DesignTokens.oceanBlue;
+        return context.tokens.primary;
     }
   }
 
@@ -167,7 +170,7 @@ class _ToastWidgetState extends State<_ToastWidget>
                   borderRadius: BorderRadius.circular(24.r),
                   boxShadow: [
                     BoxShadow(
-                      color: _backgroundColor.withOpacity(0.3),
+                      color: _backgroundColor.withValues(alpha: 0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
