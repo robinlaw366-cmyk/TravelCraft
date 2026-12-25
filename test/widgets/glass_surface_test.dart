@@ -88,7 +88,7 @@ void main() {
       await g2.up();
     });
 
-    testWidgets('GlassNavBar 胶囊弹性滑动到选中项，禁用动画时长为 0', (tester) async {
+    testWidgets('GlassNavBar 胶囊 spring 滑动到选中项，减少动态更温和不全关', (tester) async {
       Widget bar(int index, {bool disable = false}) => wrap(
             SizedBox(
               width: 360,
@@ -115,7 +115,7 @@ void main() {
       final left0 = tester.getTopLeft(capsule).dx;
       final animated =
           tester.widget<AnimatedPositioned>(find.byType(AnimatedPositioned));
-      expect(animated.curve, Curves.elasticOut);
+      expect(animated.duration.inMilliseconds, lessThan(300));
       expect(animated.duration, greaterThan(Duration.zero));
 
       await tester.pumpWidget(bar(1));
@@ -125,7 +125,8 @@ void main() {
       await tester.pumpWidget(bar(0, disable: true));
       final animatedOff =
           tester.widget<AnimatedPositioned>(find.byType(AnimatedPositioned));
-      expect(animatedOff.duration, Duration.zero);
+      expect(animatedOff.duration, greaterThan(Duration.zero));
+      expect(animatedOff.duration, lessThan(animated.duration));
     });
   });
 }

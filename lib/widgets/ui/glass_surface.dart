@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/theme_provider.dart';
 import '../../theme/app_tokens.dart';
+import '../../theme/motion_tokens.dart';
 
 /// 导航/浮层玻璃组件：材质全部委托 adaptive_liquid_glass（用户
 /// 2026-12-25 要求「只保留原生的」，自研玻璃已删除）。本文件只保留
@@ -250,7 +251,6 @@ class GlassNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     return GlassSurface(
       borderRadius: BorderRadius.circular(999),
       child: SizedBox(
@@ -267,10 +267,9 @@ class GlassNavBar extends StatelessWidget {
               children: [
                 AnimatedPositioned(
                   key: const ValueKey('glass-nav-capsule'),
-                  duration: disableAnimations
-                      ? Duration.zero
-                      : const Duration(milliseconds: 560),
-                  curve: Curves.elasticOut,
+                  // spring <300ms 校准；减少动态更温和不全关。
+                  duration: MotionTokens.duration(context, MotionTokens.spring),
+                  curve: MotionTokens.curveSpring,
                   left: slotLeft(currentIndex) + (slotWidth - capsuleWidth) / 2,
                   top: (height - capsuleHeight) / 2,
                   width: capsuleWidth,
