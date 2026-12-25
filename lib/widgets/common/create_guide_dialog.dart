@@ -7,6 +7,7 @@ import '../../utils/budget.dart';
 import 'cover_picker.dart';
 import 'app_toast.dart';
 import '../../theme/app_tokens.dart';
+import '../ui/glass_surface.dart';
 
 /// 创建攻略弹窗
 class CreateGuideDialog extends StatefulWidget {
@@ -128,198 +129,202 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Padding(
       padding: EdgeInsets.fromLTRB(
-          20.w, 16.h, 20.w, MediaQuery.of(context).viewInsets.bottom + 16.h),
-      decoration: BoxDecoration(
-        color: context.tokens.card,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '创建攻略',
-                  style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
-                    color: context.tokens.ink,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close,
-                      size: 24.sp, color: context.tokens.inkSecondary),
-                ),
-              ],
-            ),
-            SizedBox(height: 20.h),
-
-            // 封面选择
-            GestureDetector(
-              onTap: _selectCover,
-              child: Container(
-                height: 100.h,
-                decoration: BoxDecoration(
-                  color: context.tokens.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-                  border: Border.all(
-                    color: context.tokens.primary.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: _presetId != null || _coverUrl != null
-                    ? ClipRRect(
-                        borderRadius:
-                            BorderRadius.circular(DesignTokens.radiusMd),
-                        child: CoverPreview(
-                          coverUrl: _coverUrl,
-                          presetId: _presetId,
-                          height: 100.h,
-                        ),
-                      )
-                    : Center(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.add_photo_alternate_outlined,
-                                color: context.tokens.primary, size: 24.sp),
-                            SizedBox(width: 8.w),
-                            Text(
-                              '选择封面（可选）',
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                color: context.tokens.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-              ),
-            ),
-            SizedBox(height: 16.h),
-
-            // 标题输入
-            TextField(
-              controller: _titleController,
-              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
-              decoration: InputDecoration(
-                labelText: '攻略标题',
-                hintText: '例如：东京五日游',
-                labelStyle: TextStyle(color: context.tokens.inkSecondary),
-                hintStyle: TextStyle(color: context.tokens.inkHint),
-                filled: true,
-                fillColor: context.tokens.cardAlt,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-            SizedBox(height: 12.h),
-
-            // 目的地输入
-            TextField(
-              controller: _destinationController,
-              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
-              decoration: InputDecoration(
-                labelText: '目的地',
-                hintText: '例如：日本·东京',
-                labelStyle: TextStyle(color: context.tokens.inkSecondary),
-                hintStyle: TextStyle(color: context.tokens.inkHint),
-                filled: true,
-                fillColor: context.tokens.cardAlt,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-            SizedBox(height: 12.h),
-
-            SizedBox(height: 12.h),
-            // 总预算（可选）
-            TextField(
-              controller: _budgetController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
-              decoration: InputDecoration(
-                labelText: '总预算（可选，元）',
-                hintText: '例如：5000，不填也可以',
-                labelStyle: TextStyle(color: context.tokens.inkSecondary),
-                hintStyle: TextStyle(color: context.tokens.inkHint),
-                filled: true,
-                fillColor: context.tokens.cardAlt,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-
-            // 日期选择
-            GestureDetector(
-              onTap: _selectDateRange,
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-                decoration: BoxDecoration(
-                  color: context.tokens.cardAlt,
-                  borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.calendar_today_outlined,
-                        size: 20.sp, color: context.tokens.inkSecondary),
-                    SizedBox(width: 12.w),
-                    Text(
-                      _startDate != null && _endDate != null
-                          ? AppDateUtils.formatDateRange(_startDate!, _endDate!)
-                          : '选择行程日期',
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        color: _startDate != null
-                            ? context.tokens.ink
-                            : context.tokens.inkSecondary,
-                      ),
+          12.w, 0, 12.w, MediaQuery.of(context).viewInsets.bottom + 12.h),
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(28.r),
+        density: 0.55,
+        padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 16.h),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '创建攻略',
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: context.tokens.ink,
                     ),
-                  ],
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: Icon(Icons.close,
+                        size: 24.sp, color: context.tokens.inkSecondary),
+                  ),
+                ],
+              ),
+              SizedBox(height: 20.h),
+
+              // 封面选择
+              GestureDetector(
+                onTap: _selectCover,
+                child: Container(
+                  height: 100.h,
+                  decoration: BoxDecoration(
+                    color: context.tokens.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                    border: Border.all(
+                      color: context.tokens.primary.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: _presetId != null || _coverUrl != null
+                      ? ClipRRect(
+                          borderRadius:
+                              BorderRadius.circular(DesignTokens.radiusMd),
+                          child: CoverPreview(
+                            coverUrl: _coverUrl,
+                            presetId: _presetId,
+                            height: 100.h,
+                          ),
+                        )
+                      : Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add_photo_alternate_outlined,
+                                  color: context.tokens.primary, size: 24.sp),
+                              SizedBox(width: 8.w),
+                              Text(
+                                '选择封面（可选）',
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  color: context.tokens.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                 ),
               ),
-            ),
-            SizedBox(height: 24.h),
+              SizedBox(height: 16.h),
 
-            // 创建按钮
-            SizedBox(
-              width: double.infinity,
-              height: 48.h,
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: context.tokens.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+              // 标题输入
+              TextField(
+                controller: _titleController,
+                style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
+                decoration: InputDecoration(
+                  labelText: '攻略标题',
+                  hintText: '例如：东京五日游',
+                  labelStyle: TextStyle(color: context.tokens.inkSecondary),
+                  hintStyle: TextStyle(color: context.tokens.inkHint),
+                  filled: true,
+                  fillColor: context.tokens.cardAlt,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                    borderSide: BorderSide.none,
                   ),
                 ),
-                child: _isLoading
-                    ? SizedBox(
-                        width: 20.w,
-                        height: 20.w,
-                        child: const CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : Text('创建攻略',
-                        style: TextStyle(
-                            fontSize: 16.sp, fontWeight: FontWeight.w600)),
               ),
-            ),
-          ],
+              SizedBox(height: 12.h),
+
+              // 目的地输入
+              TextField(
+                controller: _destinationController,
+                style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
+                decoration: InputDecoration(
+                  labelText: '目的地',
+                  hintText: '例如：日本·东京',
+                  labelStyle: TextStyle(color: context.tokens.inkSecondary),
+                  hintStyle: TextStyle(color: context.tokens.inkHint),
+                  filled: true,
+                  fillColor: context.tokens.cardAlt,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              SizedBox(height: 12.h),
+
+              SizedBox(height: 12.h),
+              // 总预算（可选）
+              TextField(
+                controller: _budgetController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
+                decoration: InputDecoration(
+                  labelText: '总预算（可选，元）',
+                  hintText: '例如：5000，不填也可以',
+                  labelStyle: TextStyle(color: context.tokens.inkSecondary),
+                  hintStyle: TextStyle(color: context.tokens.inkHint),
+                  filled: true,
+                  fillColor: context.tokens.cardAlt,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+
+              // 日期选择
+              GestureDetector(
+                onTap: _selectDateRange,
+                child: Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+                  decoration: BoxDecoration(
+                    color: context.tokens.cardAlt,
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.calendar_today_outlined,
+                          size: 20.sp, color: context.tokens.inkSecondary),
+                      SizedBox(width: 12.w),
+                      Text(
+                        _startDate != null && _endDate != null
+                            ? AppDateUtils.formatDateRange(
+                                _startDate!, _endDate!)
+                            : '选择行程日期',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          color: _startDate != null
+                              ? context.tokens.ink
+                              : context.tokens.inkSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(height: 24.h),
+
+              // 创建按钮
+              SizedBox(
+                width: double.infinity,
+                height: 48.h,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: context.tokens.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(DesignTokens.radiusMd),
+                    ),
+                  ),
+                  child: _isLoading
+                      ? SizedBox(
+                          width: 20.w,
+                          height: 20.w,
+                          child: const CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : Text('创建攻略',
+                          style: TextStyle(
+                              fontSize: 16.sp, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
