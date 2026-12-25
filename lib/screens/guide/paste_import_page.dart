@@ -31,7 +31,7 @@ class _PasteImportPageState extends State<PasteImportPage> {
   final _titleController = TextEditingController(text: '粘贴导入的行程');
   final _destinationController = TextEditingController();
 
-  List<String> _candidates = [];
+  List<ParsedPlace> _candidates = [];
   final Set<String> _selected = {};
   bool _extracted = false;
   bool _geocode = false;
@@ -47,8 +47,8 @@ class _PasteImportPageState extends State<PasteImportPage> {
         DateTime(now.year, now.month, now.day).add(const Duration(days: 7));
     if (widget.initialText != null && widget.initialText!.isNotEmpty) {
       _textController.text = widget.initialText!;
-      _candidates = extractPlaceCandidates(widget.initialText!);
-      _selected.addAll(_candidates);
+      _candidates = extractPlaceDetails(widget.initialText!);
+      _selected.addAll(_candidates.map((c) => c.name));
       _extracted = true;
     }
   }
@@ -62,12 +62,12 @@ class _PasteImportPageState extends State<PasteImportPage> {
   }
 
   void _extract() {
-    final found = extractPlaceCandidates(_textController.text);
+    final found = extractPlaceDetails(_textController.text);
     setState(() {
       _candidates = found;
       _selected
         ..clear()
-        ..addAll(found);
+        ..addAll(found.map((c) => c.name));
       _extracted = true;
     });
     if (found.isEmpty) {
@@ -86,7 +86,9 @@ class _PasteImportPageState extends State<PasteImportPage> {
   }
 
   Future<void> _create() async {
-    final names = _candidates.where(_selected.contains).toList();
+    final places =
+        _candidates.where((c) => _selected.contains(c.name)).toList();
+    final names = places.map((c) => c.name).toList();
     if (names.isEmpty) {
       AppToast.show(context, message: '至少勾选一个地点');
       return;
@@ -147,13 +149,15 @@ class _PasteImportPageState extends State<PasteImportPage> {
         }
       }
       cards.add(CardItem(
-        type: CardType.spot,
+        type: places[i].type,
         locationName: names[i],
         travelDate: _startDate,
+        time: places[i].time,
         latitude: lat,
         longitude: lng,
         sortOrder: i,
         guideId: created.objectId!,
+        estimatedCost: places[i].cost,
       ));
     }
 
@@ -167,6 +171,17 @@ class _PasteImportPageState extends State<PasteImportPage> {
     context.pushReplacement('/guide/${created.objectId}');
   }
 
+  String _chipLabel(ParsedPlace place) {
+    final parts = <String>[place.name];
+    if (place.time != null) parts.add(place.time!);
+    if (place.type != CardType.spot) parts.add(place.type.displayName);
+    if (place.cost != null) {
+      parts
+          .add('¥${place.cost!.toStringAsFixed(place.cost! % 1 == 0 ? 0 : 2)}');
+    }
+    return parts.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -175,7 +190,7 @@ class _PasteImportPageState extends State<PasteImportPage> {
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 32.h),
         children: [
           Text(
-            '把攻略笔记或聊天记录粘贴进来，自动抽出地点，勾选后生成行程。',
+            '把攻略笔记或聊天记录粘贴进来，自动抽出地点，并识别时间、金额与吃/住类型，勾选后生成行程。',
             style: TextStyle(
               fontSize: 14.sp,
               color: context.tokens.inkSecondary,
@@ -224,7 +239,7 @@ class _PasteImportPageState extends State<PasteImportPage> {
                     } else {
                       _selected
                         ..clear()
-                        ..addAll(_candidates);
+                        ..addAll(_candidates.map((c) => c.name));
                     }
                   }),
                   child: Text(
@@ -247,15 +262,15 @@ class _PasteImportPageState extends State<PasteImportPage> {
                 spacing: 8.w,
                 runSpacing: 8.h,
                 children: [
-                  for (final name in _candidates)
+                  for (final place in _candidates)
                     FilterChip(
-                      label: Text(name),
-                      selected: _selected.contains(name),
+                      label: Text(_chipLabel(place)),
+                      selected: _selected.contains(place.name),
                       onSelected: (value) => setState(() {
                         if (value) {
-                          _selected.add(name);
+                          _selected.add(place.name);
                         } else {
-                          _selected.remove(name);
+                          _selected.remove(place.name);
                         }
                       }),
                       selectedColor:

@@ -9,6 +9,7 @@ import '../../providers/guide_provider.dart';
 import '../../services/card_service.dart';
 import '../../services/service_exception.dart';
 import '../../theme/design_tokens.dart';
+import 'inbox_page.dart';
 import '../../utils/app_date_utils.dart';
 import '../../widgets/common/modern_loading.dart';
 import '../../widgets/common/modern_card.dart';
@@ -198,6 +199,17 @@ class _HomePageContentState extends State<HomePageContent>
               ],
             ),
           ),
+          // 碎片收件箱
+          _buildIconButton(
+            icon: Icons.inbox_outlined,
+            isDark: isDark,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const InboxPage()),
+              );
+            },
+          ),
+          SizedBox(width: 8.w),
           // 粘贴导入
           _buildIconButton(
             icon: Icons.content_paste_rounded,

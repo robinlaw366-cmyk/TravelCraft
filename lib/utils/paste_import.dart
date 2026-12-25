@@ -5,6 +5,8 @@
 /// 必须经用户勾选确认后才生成卡片，所以宁可多给几个也不要漏太多。
 library;
 
+import '../models/card_item.dart';
+
 const _stopWords = <String>{
   '推荐',
   '必去',
@@ -148,6 +150,135 @@ List<String> extractPlaceCandidates(String text, {int limit = 50}) {
     final cleaned = _clean(raw);
     if (!_isCandidate(cleaned)) return;
     if (seen.add(cleaned)) result.add(cleaned);
+  }
+
+  for (final line in text.split(RegExp(r'\r?\n'))) {
+    for (final sentence in line.split(_sentenceEnd)) {
+      for (final part in sentence.split(_separator)) {
+        final cleaned = _clean(part);
+        final andParts = cleaned.split(RegExp(r'[和与]'));
+        if (andParts.length == 2 &&
+            andParts.every((e) => e.trim().length >= 3)) {
+          consider(andParts[0]);
+          consider(andParts[1]);
+        } else {
+          consider(part);
+        }
+      }
+    }
+  }
+  return result;
+}
+
+/// 粘贴导入增强：候选地点 + 识别出的时间/金额/类型。
+class ParsedPlace {
+  final String name;
+  final String? time; // HH:mm
+  final double? cost;
+  final CardType type;
+  const ParsedPlace({
+    required this.name,
+    this.time,
+    this.cost,
+    this.type = CardType.spot,
+  });
+}
+
+final _clockTime = RegExp(r'(\d{1,2})[:：](\d{2})');
+final _chineseTime = RegExp(
+  r'(凌晨|清晨|早上|上午|中午|下午|傍晚|晚上|夜里)?\s*(\d{1,2})\s*点\s*(半|(\d{1,2})\s*分?)?',
+);
+
+/// 从文本里识别时间，返回 HH:mm；识别不到或非法返回 null。
+String? parseChineseTime(String text) {
+  final clock = _clockTime.firstMatch(text);
+  if (clock != null) {
+    final h = int.parse(clock.group(1)!);
+    final m = int.parse(clock.group(2)!);
+    if (h > 23 || m > 59) return null;
+    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  }
+  final match = _chineseTime.firstMatch(text);
+  if (match == null) return null;
+  final period = match.group(1);
+  var hour = int.parse(match.group(2)!);
+  if (hour > 24) return null;
+  final minute =
+      match.group(3) == '半' ? 30 : (int.tryParse(match.group(4) ?? '') ?? 0);
+  if (minute > 59) return null;
+  switch (period) {
+    case '下午':
+    case '傍晚':
+    case '晚上':
+    case '夜里':
+      if (hour < 12) hour += 12;
+    case '中午':
+      if (hour < 11) hour += 12;
+    case '凌晨':
+      if (hour == 12) hour = 0;
+    default:
+      break;
+  }
+  if (hour > 23) return null;
+  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+}
+
+final _costPatterns = [
+  RegExp(r'[¥￥]\s*(\d+(?:\.\d+)?)'),
+  RegExp(r'人均\s*[¥￥]?\s*(\d+(?:\.\d+)?)'),
+  RegExp(r'(\d+(?:\.\d+)?)\s*(?:元|块钱|块)'),
+];
+
+double? _parseCost(String text) {
+  for (final pattern in _costPatterns) {
+    final m = pattern.firstMatch(text);
+    if (m != null) {
+      final value = double.tryParse(m.group(1)!);
+      if (value != null && value > 0 && value < 100000) return value;
+    }
+  }
+  return null;
+}
+
+CardType _parseType(String text) {
+  final lower = text.toLowerCase();
+  if (RegExp(r'酒店|民宿|宾馆|客栈|青旅|旅馆|入住|住宿|hotel|hostel').hasMatch(lower) ||
+      RegExp(r'^住').hasMatch(text.trim())) {
+    return CardType.hotel;
+  }
+  if (RegExp(r'餐厅|饭店|面馆|烤鸭|火锅|咖啡|奶茶|小吃|美食|菜馆|食堂|酒吧|烧烤|早餐|午餐|晚餐|brunch|cafe|restaurant')
+          .hasMatch(lower) ||
+      RegExp(r'吃').hasMatch(text)) {
+    return CardType.food;
+  }
+  return CardType.spot;
+}
+
+/// 抽取候选地点并识别时间/金额/类型（与 [extractPlaceCandidates] 同序同名）。
+List<ParsedPlace> extractPlaceDetails(String text, {int limit = 50}) {
+  if (text.trim().isEmpty) return const [];
+  final seen = <String>{};
+  final result = <ParsedPlace>[];
+
+  void consider(String raw) {
+    if (result.length >= limit) return;
+    // 先剥掉时间/金额 token 再判候选，否则「故宫 门票60元」会被价格过滤误杀。
+    var stripped = raw
+        .replaceAll(_clockTime, ' ')
+        .replaceAll(_chineseTime, ' ')
+        .replaceAll(RegExp(r'人均\s*[¥￥]?\s*\d+(?:\.\d+)?\s*(?:元|块)?'), ' ')
+        .replaceAll(RegExp(r'[¥￥]\s*\d+(?:\.\d+)?'), ' ')
+        .replaceAll(RegExp(r'\d+(?:\.\d+)?\s*(?:元|块钱|块)'), ' ')
+        .replaceAll(RegExp(r'门票|人均'), ' ');
+    final cleaned = _clean(stripped);
+    if (!_isCandidate(cleaned)) return;
+    if (!seen.add(cleaned)) return;
+    result.add(ParsedPlace(
+      name: cleaned,
+      time: parseChineseTime(raw),
+      cost: _parseCost(raw),
+      type: _parseType(raw),
+    ));
   }
 
   for (final line in text.split(RegExp(r'\r?\n'))) {

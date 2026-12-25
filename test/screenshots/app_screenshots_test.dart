@@ -41,6 +41,12 @@ import 'package:travelcraft/services/weather_service.dart';
 import 'package:travelcraft/utils/route_optimizer.dart';
 import 'package:travelcraft/widgets/guide/route_optimize_dialog.dart';
 import 'package:travelcraft/widgets/ui/map_ambience_background.dart';
+import 'package:travelcraft/screens/home/inbox_page.dart';
+import 'package:travelcraft/screens/guide/aa_page.dart';
+import 'package:travelcraft/services/fragment_store.dart';
+import 'package:travelcraft/utils/aa_split.dart';
+import 'package:travelcraft/utils/memory_stats.dart';
+import 'package:travelcraft/widgets/guide/share_image_card.dart';
 
 const _outDir = '../goals/travelcraft/files';
 const _phoneSize = Size(390, 844);
@@ -281,6 +287,12 @@ ThemeData _screenshotTheme({bool dark = false}) {
           TextStyle(fontFamily: 'NotoSansCJK', fontWeight: FontWeight.w600),
         ),
       ),
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      labelStyle:
+          base.chipTheme.labelStyle?.copyWith(fontFamily: 'NotoSansCJK'),
+      secondaryLabelStyle: base.chipTheme.secondaryLabelStyle
+          ?.copyWith(fontFamily: 'NotoSansCJK'),
     ),
     bottomNavigationBarTheme: base.bottomNavigationBarTheme.copyWith(
       selectedLabelStyle: base.bottomNavigationBarTheme.selectedLabelStyle
@@ -719,5 +731,127 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     while (tester.takeException() != null) {}
     await _capture(tester, key, '23-weather-copilot.png');
+  });
+
+  testWidgets('24 碎片收件箱', (tester) async {
+    final now = DateTime.now();
+    final key = await _pumpPage(
+      tester,
+      InboxPage(initialFragments: [
+        Fragment(id: 'f1', text: '洱海边那家咖啡馆，下午去坐坐', createdAt: now),
+        Fragment(id: 'f2', text: '双廊日落观景台', createdAt: now),
+        Fragment(id: 'f3', text: '喜洲粑粑老店 人均15元', createdAt: now),
+      ]),
+    );
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '24-inbox.png');
+  });
+
+  testWidgets('25 粘贴导入识别时间金额类型', (tester) async {
+    final key = await _pumpPage(
+      tester,
+      const PasteImportPage(
+        initialText: '9:30 故宫博物院 门票60元\n'
+            '12:30 去吃老字号烤鸭店 人均¥180\n'
+            '下午3点半 入住王府井酒店 680元\n'
+            '晚上8点 夜游什刹海',
+      ),
+    );
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '25-paste-details.png');
+  });
+
+  testWidgets('26 副驾延误顺延预览', (tester) async {
+    final guides = _fakeGuides();
+    final cards = _fakeCards().where((c) => c.guideId == 'fake-1').toList();
+    final now = DateTime.now();
+    final key = await _pumpPage(
+      tester,
+      TodayCopilotPage(
+        guide: guides.first,
+        cards: cards,
+        nowOverride: DateTime(now.year, now.month, now.day, 11, 30),
+        weatherService: _fakeWeather(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('延误顺延'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('确认顺延'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '26-copilot-delay.png');
+  });
+
+  testWidgets('27 AA 记账分摊', (tester) async {
+    final guides = _fakeGuides();
+    final key = await _pumpPage(
+      tester,
+      AaPage(
+        guide: guides.first,
+        initialMembers: const ['小明', '小红', '阿哲'],
+        initialExpenses: [
+          AaExpense(
+              id: 'e1',
+              payer: '小明',
+              amount: 360,
+              participants: const ['小明', '小红', '阿哲'],
+              note: '洱海包车'),
+          AaExpense(
+              id: 'e2',
+              payer: '小红',
+              amount: 180,
+              participants: const ['小明', '小红'],
+              note: '烤鸭晚餐'),
+          AaExpense(
+              id: 'e3',
+              payer: '阿哲',
+              amount: 90,
+              participants: const ['小明', '小红', '阿哲'],
+              note: '门票'),
+        ],
+      ),
+    );
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '27-aa-split.png');
+  });
+
+  testWidgets('28 足迹城市墙与成就', (tester) async {
+    final key = await _pumpPage(
+      tester,
+      const MemoryPage(),
+      guideProvider: _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '28-footprint-achievements.png');
+  });
+
+  testWidgets('29 手账分享图', (tester) async {
+    final guides = _fakeGuides();
+    final cards = _fakeCards().where((c) => c.guideId == 'fake-1').toList();
+    final key = await _pumpPage(
+      tester,
+      Scaffold(
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Center(
+            child: ShareImageCard(
+              guide: guides.first,
+              cards: cards,
+              nightlyNote: const ['洱海的风很舒服', '喜洲粑粑绝了', '还想再来一次'],
+              stats: const FootprintStats(
+                  completedGuides: 2,
+                  totalGuides: 5,
+                  cities: 2,
+                  places: 3,
+                  travelDays: 12),
+            ),
+          ),
+        ),
+      ),
+    );
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '29-share-image.png');
   });
 }

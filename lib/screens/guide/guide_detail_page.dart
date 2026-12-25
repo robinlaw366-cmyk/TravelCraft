@@ -29,6 +29,8 @@ import '../../utils/budget.dart';
 import '../../utils/offline_pack.dart';
 import '../../services/offline_pack_store.dart';
 import 'today_copilot_page.dart';
+import 'aa_page.dart';
+import '../../widgets/guide/share_image_card.dart';
 import '../../theme/app_tokens.dart';
 
 class GuideDetailPage extends StatefulWidget {
@@ -76,9 +78,8 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
       // 让卡片停在视口约 45% 处，地图尽量还露着。
       final cardTopInViewport = box.localToGlobal(Offset.zero).dy;
       final viewportHeight = MediaQuery.of(context).size.height;
-      final target = _scrollController.offset +
-          cardTopInViewport -
-          viewportHeight * 0.45;
+      final target =
+          _scrollController.offset + cardTopInViewport - viewportHeight * 0.45;
       _scrollController.animateTo(
         target.clamp(0.0, _scrollController.position.maxScrollExtent),
         duration: const Duration(milliseconds: 450),
@@ -432,6 +433,15 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                       onSelected: (value) {
                         if (value == 'edit') {
                           _editGuide();
+                        } else if (value == 'aa') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => AaPage(guide: guide)),
+                          );
+                        } else if (value == 'share_image') {
+                          shareGuideImage(context,
+                              guide: guide, cards: provider.currentCards);
                         } else if (value == 'share') {
                           _shareGuide();
                         } else if (value == 'optimize') {
@@ -484,6 +494,26 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                               Icon(Icons.ios_share_outlined),
                               SizedBox(width: 8),
                               Text('导出离线包 JSON'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'aa',
+                          child: Row(
+                            children: [
+                              Icon(Icons.receipt_long_outlined),
+                              SizedBox(width: 8),
+                              Text('AA 记账'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'share_image',
+                          child: Row(
+                            children: [
+                              Icon(Icons.image_outlined),
+                              SizedBox(width: 8),
+                              Text('手账分享图'),
                             ],
                           ),
                         ),

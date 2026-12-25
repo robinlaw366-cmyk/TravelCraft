@@ -15,6 +15,7 @@ class LocalGuideStore {
   static const _cardsKey = 'local_cards_v1';
   static const _notesKey = 'nightly_notes_v1';
   static const _checkedKey = 'checked_stops_v1';
+  static const _skippedKey = 'skipped_stops_v1';
   static const _syncedKey = 'synced_local_guides_v1';
   static const guestModeKey = 'guest_mode';
 
@@ -259,6 +260,42 @@ class LocalGuideStore {
     all[guideId] = cardIds.toList();
     final prefs = await _prefs;
     await prefs.setString(_checkedKey, jsonEncode(all));
+  }
+
+  // ---- 今日副驾跳过标记（不删数据，可恢复） ----
+
+  Future<Set<String>> loadSkippedStops(String guideId) async {
+    final prefs = await _prefs;
+    final raw = prefs.getString(_skippedKey);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final list = decoded[guideId];
+      return list is List ? list.map((e) => '$e').toSet() : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveSkippedStops(String guideId, Set<String> cardIds) async {
+    final prefs = await _prefs;
+    Map<String, dynamic> all = {};
+    final raw = prefs.getString(_skippedKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        all = jsonDecode(raw) as Map<String, dynamic>;
+      } catch (_) {}
+    }
+    all[guideId] = cardIds.toList();
+    await prefs.setString(_skippedKey, jsonEncode(all));
+  }
+
+  /// 已写过三句话的攻略数（成就用）。
+  Future<int> countNightlyNotesWritten() async {
+    final notes = await _loadNotes();
+    return notes.values
+        .where((lines) => lines.any((l) => l.trim().isNotEmpty))
+        .length;
   }
 
   // ---- 游客攻略上云合并标记 ----

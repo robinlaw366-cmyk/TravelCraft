@@ -10,6 +10,7 @@ import '../../services/local_guide_store.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/memory_stats.dart';
 import '../../widgets/common/app_toast.dart';
+import '../../widgets/guide/share_image_card.dart';
 import '../../theme/app_tokens.dart';
 
 /// 足迹与每晚三句话（记忆尾巴，克制版）：
@@ -25,6 +26,8 @@ class _MemoryPageState extends State<MemoryPage> {
   final _store = LocalGuideStore();
   final _lineControllers = List.generate(3, (_) => TextEditingController());
   FootprintStats? _stats;
+  List<String> _cities = [];
+  List<Achievement> _achievements = [];
   Guide? _selectedGuide;
   List<CardItem> _selectedCards = [];
 
@@ -50,6 +53,13 @@ class _MemoryPageState extends State<MemoryPage> {
     if (!mounted) return;
     final cards = await provider.cardsForFootprint();
     final stats = computeFootprint(provider.guides, cards);
+    final nightlyCount = await _store.countNightlyNotesWritten();
+    if (!mounted) return;
+    setState(() {
+      _cities = completedCities(provider.guides);
+      _achievements =
+          computeAchievements(stats, nightlyNotesWritten: nightlyCount);
+    });
     final preferred = provider.guides.where((g) => g.status == 'completed');
     final selected = preferred.isNotEmpty
         ? preferred.first
@@ -155,6 +165,107 @@ class _MemoryPageState extends State<MemoryPage> {
               ],
             ),
           ),
+          if (_cities.isNotEmpty) ...[
+            SizedBox(height: 24.h),
+            Text(
+              '城市点亮墙',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w600,
+                color: context.tokens.ink,
+              ),
+            ),
+            SizedBox(height: 12.h),
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 8.h,
+              children: [
+                for (final city in _cities)
+                  Chip(
+                    avatar: Icon(Icons.location_on_rounded,
+                        size: 16.sp, color: context.tokens.accentInk),
+                    label: Text(city),
+                    backgroundColor: context.tokens.accentContainer,
+                    side: BorderSide.none,
+                  ),
+              ],
+            ),
+          ],
+          if (_achievements.isNotEmpty) ...[
+            SizedBox(height: 24.h),
+            Text(
+              '成就徽章',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w600,
+                color: context.tokens.ink,
+              ),
+            ),
+            SizedBox(height: 12.h),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 10.h,
+                crossAxisSpacing: 10.w,
+                childAspectRatio: 0.92,
+              ),
+              itemCount: _achievements.length,
+              itemBuilder: (context, index) {
+                final a = _achievements[index];
+                return Container(
+                  padding: EdgeInsets.all(10.r),
+                  decoration: BoxDecoration(
+                    color: a.unlocked
+                        ? context.tokens.primaryContainer
+                        : context.tokens.cardAlt,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: context.tokens.outlineSoft),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        a.unlocked
+                            ? Icons.emoji_events_rounded
+                            : Icons.lock_outline_rounded,
+                        size: 26.sp,
+                        color: a.unlocked
+                            ? context.tokens.accentInk
+                            : context.tokens.inkHint,
+                      ),
+                      SizedBox(height: 6.h),
+                      Text(
+                        a.title,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          color: a.unlocked
+                              ? context.tokens.ink
+                              : context.tokens.inkHint,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        a.unlocked
+                            ? a.description
+                            : '${a.progress}/${a.target} · ${a.description}',
+                        style: TextStyle(
+                          fontSize: 10.sp,
+                          color: context.tokens.inkSecondary,
+                        ),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
           SizedBox(height: 24.h),
           Text(
             '每晚三句话',
@@ -231,6 +342,24 @@ class _MemoryPageState extends State<MemoryPage> {
                   ),
                 ),
               ],
+            ),
+            SizedBox(height: 12.h),
+            OutlinedButton.icon(
+              onPressed: _selectedGuide == null
+                  ? null
+                  : () => shareGuideImage(
+                        context,
+                        guide: _selectedGuide!,
+                        cards: _selectedCards,
+                        nightlyNote:
+                            _lineControllers.map((c) => c.text).toList(),
+                        stats: _stats,
+                      ),
+              icon: const Icon(Icons.image_outlined),
+              label: const Text('生成手账分享图'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: Size(double.infinity, 48.h),
+              ),
             ),
           ],
         ],

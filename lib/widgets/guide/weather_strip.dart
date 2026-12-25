@@ -140,6 +140,24 @@ class _WeatherStripState extends State<WeatherStrip> {
               ],
             ),
           ),
+          Padding(
+            padding: EdgeInsets.only(top: 8.h),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.checkroom_outlined,
+                    size: 15.sp, color: tokens.primary),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: Text(
+                    '穿衣建议：${clothingAdvice(data.first)}',
+                    style:
+                        TextStyle(fontSize: 12.sp, color: tokens.inkSecondary),
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (data.any((d) => isRainyCode(d.code)))
             Padding(
               padding: EdgeInsets.only(top: 8.h),
