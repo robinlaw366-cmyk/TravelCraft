@@ -198,7 +198,7 @@ class AppThemes {
       ),
       chipTheme: ChipThemeData(
         // 选中态玻璃观感：半透明主色容器 + 高光描边。不逐 chip 开
-        // BackdropFilter（一排 chip 逐个模糊违反单屏受控）；
+        // 玻璃模糊（一排 chip 逐个开玻璃违反单屏受控）；
         // chip 位于玻璃工具栏内时天然共享其 backdrop。
         backgroundColor: t.backgroundAlt,
         selectedColor: t.isDark ? t.cardAlt : t.card,
