@@ -8,8 +8,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/guide_provider.dart';
 import '../../widgets/ui/glass_surface.dart';
-import '../home/home_page_content.dart';
-import '../profile/memory_page.dart';
+import '../journal/journal_screens.dart';
 import '../profile/profile_page_content.dart';
 import '../../theme/app_tokens.dart';
 
@@ -30,9 +29,10 @@ class _MainPageState extends State<MainPage> {
   bool _tokenExpiredDialogShown = false;
 
   // 页面缓存，避免重复构建
+  // 手账本重做：手账本 / 素材 / 我的。工具功能退幕后，旧页面保留路由可达。
   final List<Widget> _pages = [
-    const HomePageContent(),
-    const MemoryPage(embedded: true),
+    const BookshelfPage(),
+    const MaterialsPage(),
     const ProfilePageContent(),
   ];
 
@@ -130,14 +130,14 @@ class _MainPageState extends State<MainPage> {
             onTap: _onTabChanged,
             tabs: const [
               GlassNavTab(
-                icon: CupertinoIcons.map,
-                activeIcon: CupertinoIcons.map_fill,
-                label: '攻略',
+                icon: CupertinoIcons.book,
+                activeIcon: CupertinoIcons.book_fill,
+                label: '手账本',
               ),
               GlassNavTab(
-                icon: CupertinoIcons.placemark,
-                activeIcon: CupertinoIcons.placemark_fill,
-                label: '足迹',
+                icon: CupertinoIcons.square_stack_3d_up,
+                activeIcon: CupertinoIcons.square_stack_3d_up_fill,
+                label: '素材',
               ),
               GlassNavTab(
                 icon: CupertinoIcons.person,
@@ -150,5 +150,4 @@ class _MainPageState extends State<MainPage> {
       ),
     );
   }
-
 }

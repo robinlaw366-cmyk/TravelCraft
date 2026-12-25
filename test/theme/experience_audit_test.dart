@@ -21,6 +21,7 @@ void main() {
       'lib/config/preset_assets.dart',
       'lib/screens/auth/login_page_v2.dart',
       'lib/widgets/common/pixel_avatar.dart',
+      'lib/screens/journal/journal_canvas.dart', // 手账纸面/拼贴艺术色
     };
     final offenders = <String>[];
     for (final file in dartFiles) {
@@ -50,6 +51,7 @@ void main() {
       'lib/widgets/ui_v2/feature/card_item_widget.dart', // 封面卡白字
       'lib/widgets/ui_v2/feature/guide_card.dart', // 封面卡白字/遮罩
       'lib/widgets/ui_v2/feature/winding_timeline/winding_timeline.dart',
+      'lib/screens/journal/journal_canvas.dart', // 照片白边（拼贴艺术面）
     };
     final offenders = <String>[];
     for (final file in dartFiles) {

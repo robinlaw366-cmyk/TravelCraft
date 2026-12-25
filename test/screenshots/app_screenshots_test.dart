@@ -55,6 +55,8 @@ import 'package:travelcraft/widgets/guide/share_image_card.dart';
 import 'package:travelcraft/screens/profile/profile_page_content.dart';
 import 'package:travelcraft/screens/home/home_page_content.dart';
 import 'package:travelcraft/widgets/common/create_guide_dialog.dart';
+import 'package:travelcraft/screens/journal/journal_screens.dart';
+import 'package:travelcraft/services/journal_book_store.dart';
 
 const _outDir = String.fromEnvironment('SCREENSHOT_DIR',
     defaultValue: '../goals/travelcraft/files');
@@ -977,7 +979,7 @@ void main() {
   });
 
   // ---- 体验共享原则（规格第八节）核心页 ----
-  testWidgets('40 首页三步引导卡与底栏', (tester) async {
+  testWidgets('40 手账本书架与底栏', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final key = await _pumpPage(
       tester,
@@ -985,7 +987,7 @@ void main() {
       guideProvider: _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
     );
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('三步开始'), findsOneWidget);
+    expect(find.text('手账本'), findsWidgets);
     while (tester.takeException() != null) {}
     await _capture(tester, key, '40-home-onboarding.png');
   });
@@ -1088,6 +1090,38 @@ void main() {
     expect(find.text('大理之旅'), findsOneWidget);
     while (tester.takeException() != null) {}
     await _capture(tester, key, '45-create-guide-prefill.png');
+  });
+
+  testWidgets('46 手账本书架首屏', (tester) async {
+    final books = [
+      for (final g in _fakeGuides().take(3))
+        JournalBookStore.bookFromGuide(g, g.objectId!),
+    ];
+    final key = await _pumpPage(tester, BookshelfPage(initialBooks: books));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('手账本'), findsWidgets);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '46-journal-bookshelf.png');
+  });
+
+  testWidgets('47 手账自由拼贴编辑', (tester) async {
+    final book = JournalBookStore.bookFromGuide(_fakeGuides().first, 'fake-1');
+    final key = await _pumpPage(tester, JournalBookPage(book: book));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('编排'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('照片'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '47-journal-editor.png');
+  });
+
+  testWidgets('48 手账长拼图分享', (tester) async {
+    final book = JournalBookStore.bookFromGuide(_fakeGuides().first, 'fake-1');
+    final key = await _pumpPage(tester, LongCollagePage(book: book));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('长拼图'), findsWidgets);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '48-journal-long-collage.png');
   });
 }
 
