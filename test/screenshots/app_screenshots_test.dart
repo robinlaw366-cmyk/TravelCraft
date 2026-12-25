@@ -12,6 +12,9 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart'
+    hide GlassSurface;
+import 'package:adaptive_liquid_glass/glass_testing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -333,8 +336,12 @@ Widget _wrap(Widget child, {GuideProvider? guideProvider, bool dark = false}) {
       builder: (context, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: _screenshotTheme(dark: dark),
-        builder: (context, child) =>
-            MapAmbienceBackground(child: child ?? const SizedBox()),
+        builder: (context, child) => LiquidGlassTheme(
+          data: const LiquidGlassThemeData(batchImplicitGroups: true),
+          child: GlassMaterialBridge(
+            child: MapAmbienceBackground(child: child ?? const SizedBox()),
+          ),
+        ),
         home: child,
       ),
     ),
@@ -400,6 +407,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    // 截图走 adaptive_liquid_glass 的 iOS 18 shader 路径（shader 在
+    // flutter test 不加载，实际为降级模糊；iOS 26 原生效果需真机）。
+    GlassSurface.debugForceAdaptiveGlass = true;
+    GlassTesting.setUp(platform: TargetPlatform.iOS, iosMajorVersion: 18);
     SharedPreferences.setMockInitialValues({});
     HttpOverrides.global = _RealHttpOverrides();
     await _loadFonts();
