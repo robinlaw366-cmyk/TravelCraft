@@ -392,11 +392,15 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                           color: Colors.white.withValues(alpha: 0.9),
                         ),
                         SizedBox(width: 4.w),
-                        Text(
-                          auth.isLoggedIn ? '已绑定' : '游客模式 · 只存在这台设备',
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: Colors.white.withValues(alpha: 0.9),
+                        Flexible(
+                          child: Text(
+                            auth.isLoggedIn ? '已绑定' : '游客模式 · 只存在这台设备',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: Colors.white.withValues(alpha: 0.9),
+                            ),
                           ),
                         ),
                       ],

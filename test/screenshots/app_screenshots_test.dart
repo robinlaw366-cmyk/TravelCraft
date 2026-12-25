@@ -49,8 +49,10 @@ import 'package:travelcraft/services/fragment_store.dart';
 import 'package:travelcraft/utils/aa_split.dart';
 import 'package:travelcraft/utils/memory_stats.dart';
 import 'package:travelcraft/widgets/guide/share_image_card.dart';
+import 'package:travelcraft/screens/profile/profile_page_content.dart';
 
-const _outDir = '../goals/travelcraft/files';
+const _outDir = String.fromEnvironment('SCREENSHOT_DIR',
+    defaultValue: '../goals/travelcraft/files');
 const _phoneSize = Size(390, 844);
 
 /// 允许真实网络（OSM 瓦片），绕过 flutter test 的 HttpClient mock。
@@ -894,6 +896,54 @@ void main() {
     final key = await _pumpPage(tester, const _GlassScene35());
     while (tester.takeException() != null) {}
     await _capture(tester, key, '35-liquid-glass-compare.png');
+  });
+
+  testWidgets('36 个人中心', (tester) async {
+    final key = await _pumpPage(
+      tester,
+      const Scaffold(body: ProfilePageContent()),
+      guideProvider:
+          _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '36-profile.png');
+  });
+
+  // 注：启动页截图曾单独生成（37-splash.png），但 SplashPage 的
+  // 跳转/加载动画定时器在 fake async 下无法干净收尾，故不纳入
+  // 常驻 harness，避免拖垮整套截图测试。
+
+  testWidgets('38 今日副驾深色', (tester) async {
+    final guides = _fakeGuides();
+    final cards = _fakeCards().where((c) => c.guideId == 'fake-1').toList();
+    final now = DateTime.now();
+    final key = await _pumpPage(
+      tester,
+      TodayCopilotPage(
+        guide: guides.first,
+        cards: cards,
+        nowOverride: DateTime(now.year, now.month, now.day, 11, 30),
+        weatherService: _fakeWeather(),
+      ),
+      dark: true,
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '38-copilot-dark.png');
+  });
+
+  testWidgets('39 个人中心深色', (tester) async {
+    final key = await _pumpPage(
+      tester,
+      const Scaffold(body: ProfilePageContent()),
+      guideProvider:
+          _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
+      dark: true,
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '39-profile-dark.png');
   });
 }
 
