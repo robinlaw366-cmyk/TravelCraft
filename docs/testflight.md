@@ -9,7 +9,7 @@
 用 openssl 生成（Windows/Linux 都行）。Codemagic 作为备选见文末。
 
 当前工程状态：Bundle ID `com.travelcraft.travelcraft`，版本 `1.0.0`，
-最低 iOS 13.0，显示名「旅记」，权限文案（定位/相册/相机）与
+最低 iOS 15.0（adaptive_liquid_glass 要求，iOS 26+ 原生玻璃、15–25 shader），显示名「旅记」，权限文案（定位/相册/相机）与
 出口合规声明已补齐，1024 图标无透明通道。
 
 ## 1. 开通 Apple Developer Program（必须，99 美元/年）

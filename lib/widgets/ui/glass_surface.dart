@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart' as alg;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -29,6 +31,15 @@ import '../../theme/app_tokens.dart';
 /// 重绘；统一用 BackdropFilter.grouped，祖先有 [BackdropGroup] 时
 /// 同组玻璃共享一次 backdrop 采样，无 group 时自动退化为普通
 /// backdrop（Flutter 3.50 已确认）。不要在滚动列表每一项里用它。
+///
+/// adaptive_liquid_glass 接入（2026-12-25，取舍见
+/// docs/design/liquid-glass-package.md）：iOS 上 liquid/frosted 档
+/// 委托包的 LiquidGlass——iOS 26+ 为 SwiftUI 原生 GlassEffect，
+/// iOS 15–25 为拟合 shader，得到真折射而非边缘亮线模拟。
+/// Android 保留自研渲染：包在 Android 默认降级 Material 3（观感
+/// 回退且带 elevation 投影），可选 shader 每层约 110–200MB GPU
+/// 内存，低端机风险高，故不开启 supportLiquidGlassOnAndroid。
+/// opaque 档两平台都走自研纯色（零外影，守 shadows.md）。
 
 /// 玻璃所压的底图类型：底图越繁忙，tint 越浓保对比度。
 enum GlassBackdrop {
@@ -310,6 +321,42 @@ class GlassSurface extends StatelessWidget {
     this.emphasis = 0,
   });
 
+  /// 测试/截图强制走 adaptive_liquid_glass 渲染（配合 GlassTesting
+  /// 固定 iOS 18 shader 路径）。生产代码不要设置。
+  @visibleForTesting
+  static bool debugForceAdaptiveGlass = false;
+
+  /// 当前平台是否委托 adaptive_liquid_glass（仅 iOS，见文件头说明）。
+  static bool get usesAdaptiveGlass =>
+      debugForceAdaptiveGlass ||
+      (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
+
+  /// 三档 → 包的材质/mode 映射（纯逻辑，可单测）：
+  /// liquid = Glass.regular + auto（iOS 26 原生 / 15–25 shader）；
+  /// frosted = Glass.regular + shader（强制 Flutter 绘制的磨砂，
+  /// 不用原生，保持与液态档可区分的低强度观感）；
+  /// opaque 不进包，返回 null 走自研纯色降级。
+  static ({alg.Glass glass, alg.GlassRenderMode mode})? adaptiveSpecFor(
+    GlassMode mode, {
+    Color? tint,
+  }) {
+    final base = tint == null
+        ? alg.Glass.regular
+        : alg.Glass.regular.tint(tint.withValues(alpha: 1));
+    return switch (mode) {
+      GlassMode.liquid => (glass: base, mode: alg.GlassRenderMode.auto),
+      GlassMode.frosted => (glass: base, mode: alg.GlassRenderMode.shader),
+      GlassMode.opaque => null,
+    };
+  }
+
+  /// BorderRadius → 包的 GlassShape（连续曲率由包负责）。
+  static alg.GlassShape adaptiveShapeFor(BorderRadius borderRadius) {
+    final r = borderRadius.topLeft.x;
+    // 胶囊（999 等哨兵半径）用 capsule；其余用 rect(r)。
+    return r >= 200 ? const alg.GlassShape.capsule() : alg.GlassShape.rect(r);
+  }
+
   GlassMode _resolveMode(BuildContext context) {
     if (mode != null) return mode!;
     try {
@@ -323,6 +370,26 @@ class GlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glassMode = _resolveMode(context);
+    // iOS：委托 adaptive_liquid_glass（原生/shader 真折射）。
+    // density/backdrop/emphasis 是自研渲染的浓度参数，原生玻璃由
+    // 系统按底图自适应，不再需要；boxShadow 恒忽略（零外影规范，
+    // 包的玻璃自带系统级边缘光，不叠加投影）。
+    final adaptive = usesAdaptiveGlass
+        ? adaptiveSpecFor(glassMode, tint: tint)
+        : null;
+    if (adaptive != null) {
+      return RepaintBoundary(
+        child: alg.LiquidGlass(
+          glass: adaptive.glass,
+          mode: adaptive.mode,
+          shape: adaptiveShapeFor(borderRadius),
+          padding: padding,
+          // 前景色由我们自己的令牌控制，不让包改标签色。
+          adaptiveForeground: false,
+          child: child,
+        ),
+      );
+    }
     final t = context.tokens;
     final spec = GlassSpec.resolve(
       mode: glassMode,

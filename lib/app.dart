@@ -1,3 +1,4 @@
+import 'package:adaptive_liquid_glass/adaptive_liquid_glass.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -56,8 +57,7 @@ class _MobileApp extends StatelessWidget {
           theme: AppThemes.lightTheme,
           darkTheme: AppThemes.darkTheme,
           themeMode: themeMode,
-          builder: (context, child) =>
-              MapAmbienceBackground(child: child ?? const SizedBox()),
+          builder: _glassBuilder,
           routerConfig: _router,
         );
       },
@@ -91,8 +91,7 @@ class _WebApp extends StatelessWidget {
                 theme: AppThemes.lightTheme,
                 darkTheme: AppThemes.darkTheme,
                 themeMode: themeMode,
-                builder: (context, child) =>
-                    MapAmbienceBackground(child: child ?? const SizedBox()),
+                builder: _glassBuilder,
                 routerConfig: _router,
               );
             },
@@ -157,4 +156,19 @@ class _WebConstrainedContainer extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 玻璃包桥接：app 仍在 flutter/material.dart 上，用
+/// GlassMaterialBridge 把主题/本地化桥给包的 Material 降级路径
+/// （小步接入，不做 material_ui 全量迁移）。Android 不开启
+/// shader 玻璃（supportLiquidGlassOnAndroid 保持 false，理由见
+/// docs/design/liquid-glass-package.md）；batchImplicitGroups 让
+/// iOS 26 原生玻璃共享 platform view，避免多组创建卡顿。
+Widget _glassBuilder(BuildContext context, Widget? child) {
+  return LiquidGlassTheme(
+    data: const LiquidGlassThemeData(batchImplicitGroups: true),
+    child: GlassMaterialBridge(
+      child: MapAmbienceBackground(child: child ?? const SizedBox()),
+    ),
+  );
 }
