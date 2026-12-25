@@ -164,9 +164,10 @@ class _HomePageContentState extends State<HomePageContent>
               borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
               boxShadow: [
                 BoxShadow(
-                  color: context.tokens.primary.withValues(alpha: 0.3),
-                  blurRadius: 10,
+                  color: context.tokens.primary.withValues(alpha: 0.13),
+                  blurRadius: 20,
                   offset: const Offset(0, 4),
+                  spreadRadius: -6,
                 ),
               ],
             ),
@@ -319,9 +320,10 @@ class _HomePageContentState extends State<HomePageContent>
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
-              color: context.tokens.primary.withValues(alpha: 0.3),
-              blurRadius: 8,
+              color: context.tokens.primary.withValues(alpha: 0.13),
+              blurRadius: 20,
               offset: const Offset(0, 2),
+              spreadRadius: -6,
             ),
           ],
         ),
@@ -513,9 +515,10 @@ class _HomePageContentState extends State<HomePageContent>
                 borderRadius: BorderRadius.circular(24.r),
                 boxShadow: [
                   BoxShadow(
-                    color: context.tokens.primary.withValues(alpha: 0.3),
-                    blurRadius: 10,
+                    color: context.tokens.primary.withValues(alpha: 0.13),
+                    blurRadius: 20,
                     offset: const Offset(0, 4),
+                    spreadRadius: -6,
                   ),
                 ],
               ),
@@ -749,9 +752,10 @@ class _GuideCardState extends State<_GuideCard> {
           borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
           boxShadow: [
             BoxShadow(
-              color: preset.gradientColors.first.withValues(alpha: 0.3),
-              blurRadius: 8,
+              color: preset.gradientColors.first.withValues(alpha: 0.13),
+              blurRadius: 20,
               offset: const Offset(0, 3),
+              spreadRadius: -6,
             ),
           ],
         ),
@@ -808,9 +812,10 @@ class _GuideCardState extends State<_GuideCard> {
         borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
         boxShadow: [
           BoxShadow(
-            color: context.tokens.primary.withValues(alpha: 0.3),
-            blurRadius: 8,
+            color: context.tokens.primary.withValues(alpha: 0.13),
+            blurRadius: 20,
             offset: const Offset(0, 3),
+            spreadRadius: -6,
           ),
         ],
       ),

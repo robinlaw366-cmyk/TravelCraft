@@ -152,8 +152,9 @@ class _WebConstrainedContainer extends StatelessWidget {
               decoration: BoxDecoration(
                 boxShadow: [
                   BoxShadow(
-                    color: context.tokens.shadow.withValues(alpha: 0.15),
-                    blurRadius: 25,
+                    color: context.tokens.shadow.withValues(alpha: 0.08),
+                    blurRadius: 40,
+                    spreadRadius: -12,
                   ),
                 ],
               ),

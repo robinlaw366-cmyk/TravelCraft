@@ -184,9 +184,10 @@ class _LoginPageV2State extends State<LoginPageV2>
             borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
             boxShadow: [
               BoxShadow(
-                color: context.tokens.shadow.withValues(alpha: 0.15),
-                blurRadius: 20,
+                color: context.tokens.shadow.withValues(alpha: 0.07),
+                blurRadius: 32,
                 offset: const Offset(0, 8),
+                spreadRadius: -6,
               ),
             ],
           ),
@@ -231,9 +232,10 @@ class _LoginPageV2State extends State<LoginPageV2>
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
         boxShadow: [
           BoxShadow(
-            color: context.tokens.shadow.withValues(alpha: 0.12),
-            blurRadius: 20,
+            color: context.tokens.shadow.withValues(alpha: 0.06),
+            blurRadius: 32,
             offset: const Offset(0, 10),
+            spreadRadius: -6,
           ),
         ],
       ),

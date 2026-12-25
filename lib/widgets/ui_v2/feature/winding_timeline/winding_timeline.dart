@@ -200,9 +200,10 @@ class _WindingTimelineState extends State<WindingTimeline>
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: context.tokens.primary.withValues(alpha: 0.3),
-                  blurRadius: 8,
+                  color: context.tokens.primary.withValues(alpha: 0.13),
+                  blurRadius: 20,
                   offset: const Offset(0, 3),
+                  spreadRadius: -6,
                 ),
               ],
             ),
@@ -508,7 +509,8 @@ class _WindingTimelineState extends State<WindingTimeline>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: typeColor.withValues(alpha: 0.3 + pulseValue * 0.2),
+                    color:
+                        typeColor.withValues(alpha: 0.16 + pulseValue * 0.10),
                     blurRadius: 8 + pulseValue * 6,
                     spreadRadius: 1 + pulseValue * 2,
                   ),
@@ -516,6 +518,7 @@ class _WindingTimelineState extends State<WindingTimeline>
                     color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
+                    spreadRadius: -6,
                   ),
                 ],
               ),
@@ -544,8 +547,8 @@ class _WindingTimelineState extends State<WindingTimeline>
         ),
         boxShadow: [
           BoxShadow(
-            color: typeColor.withValues(alpha: 0.3),
-            blurRadius: 8,
+            color: typeColor.withValues(alpha: 0.16),
+            blurRadius: 20,
             spreadRadius: 1,
           ),
         ],
@@ -936,7 +939,7 @@ class _TransportAnimationPainter extends CustomPainter {
 
     // 速度线效果
     final linePaint = Paint()
-      ..color = color.withValues(alpha: 0.3)
+      ..color = color.withValues(alpha: 0.14)
       ..strokeWidth = 1
       ..style = PaintingStyle.stroke;
     for (int i = 1; i <= 2; i++) {

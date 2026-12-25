@@ -170,9 +170,10 @@ class _ToastWidgetState extends State<_ToastWidget>
                   borderRadius: BorderRadius.circular(24.r),
                   boxShadow: [
                     BoxShadow(
-                      color: _backgroundColor.withValues(alpha: 0.3),
-                      blurRadius: 12,
+                      color: _backgroundColor.withValues(alpha: 0.14),
+                      blurRadius: 20,
                       offset: const Offset(0, 4),
+                      spreadRadius: -6,
                     ),
                   ],
                 ),

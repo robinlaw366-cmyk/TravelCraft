@@ -260,7 +260,7 @@ class AppThemes {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: t.primary,
         foregroundColor: t.onPrimary,
-        elevation: 2,
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
@@ -337,7 +337,8 @@ class AppThemes {
       popupMenuTheme: PopupMenuThemeData(
         color: t.card,
         surfaceTintColor: Colors.transparent,
-        elevation: 4,
+        elevation: 2,
+        shadowColor: t.shadow.withValues(alpha: t.isDark ? 0.4 : 0.12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),

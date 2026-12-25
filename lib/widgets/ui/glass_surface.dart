@@ -346,14 +346,7 @@ class GlassSurface extends StatelessWidget {
             colors: [spec.topColor, spec.bottomColor],
           ),
           shape: ContinuousRectangleBorder(borderRadius: borderRadius),
-          shadows: boxShadow ??
-              [
-                BoxShadow(
-                  color: t.shadow.withValues(alpha: t.isDark ? 0.35 : 0.10),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+          shadows: boxShadow ?? t.glassShadow,
         ),
         child: Stack(
           children: [

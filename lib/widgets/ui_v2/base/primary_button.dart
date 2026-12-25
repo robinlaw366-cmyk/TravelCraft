@@ -142,7 +142,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
               decoration: BoxDecoration(
                 gradient: context.tokens.primaryGradient,
                 borderRadius: BorderRadius.circular(999),
-                boxShadow: context.tokens.cardShadow,
+                boxShadow: context.tokens.buttonShadow,
               ),
               child: Material(
                 color: Colors.transparent,

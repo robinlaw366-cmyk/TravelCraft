@@ -60,11 +60,12 @@ void main() {
 
     test('shadows are defined with correct properties', () {
       expect(DesignTokens.shadowSm.length, 1);
-      expect(DesignTokens.shadowSm.first.blurRadius, 8);
-      expect(DesignTokens.shadowSm.first.offset, const Offset(0, 2));
-      expect(DesignTokens.shadowMd.first.blurRadius, 16);
-      expect(DesignTokens.shadowLg.first.blurRadius, 24);
-      expect(DesignTokens.shadowLg.first.color.a, closeTo(0.25, 0.01));
+      expect(DesignTokens.shadowSm.first.blurRadius, 16);
+      expect(DesignTokens.shadowSm.first.offset, const Offset(0, 4));
+      expect(DesignTokens.shadowSm.first.spreadRadius, lessThan(0));
+      expect(DesignTokens.shadowMd.first.blurRadius, 24);
+      expect(DesignTokens.shadowLg.first.blurRadius, 36);
+      expect(DesignTokens.shadowLg.first.color.a, closeTo(0.08, 0.01));
     });
   });
 }

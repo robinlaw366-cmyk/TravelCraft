@@ -311,9 +311,10 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
           ),
           boxShadow: [
             BoxShadow(
-              color: context.tokens.primary.withValues(alpha: 0.25),
+              color: context.tokens.primary.withValues(alpha: 0.13),
               blurRadius: 20,
               offset: const Offset(0, 10),
+              spreadRadius: -6,
             ),
           ],
         ),
@@ -344,8 +345,10 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: context.tokens.shadow.withValues(alpha: 0.2),
-                            blurRadius: 4,
+                            color:
+                                context.tokens.shadow.withValues(alpha: 0.10),
+                            blurRadius: 10,
+                            spreadRadius: -2,
                           ),
                         ],
                       ),

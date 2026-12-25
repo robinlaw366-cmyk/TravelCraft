@@ -95,9 +95,10 @@ class CoverPicker extends StatelessWidget {
                     boxShadow: [
                       BoxShadow(
                         color:
-                            cover.gradientColors.first.withValues(alpha: 0.3),
-                        blurRadius: 8,
+                            cover.gradientColors.first.withValues(alpha: 0.13),
+                        blurRadius: 20,
                         offset: const Offset(0, 4),
+                        spreadRadius: -6,
                       ),
                     ],
                   ),
@@ -175,7 +176,7 @@ class CoverPicker extends StatelessWidget {
                 color: context.tokens.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 border: Border.all(
-                  color: context.tokens.primary.withValues(alpha: 0.3),
+                  color: context.tokens.primary.withValues(alpha: 0.13),
                   width: 1,
                 ),
               ),

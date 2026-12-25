@@ -707,9 +707,10 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                 borderRadius: BorderRadius.circular(16.r),
                 boxShadow: [
                   BoxShadow(
-                    color: context.tokens.primary.withValues(alpha: 0.4),
-                    blurRadius: 12,
+                    color: context.tokens.primary.withValues(alpha: 0.13),
+                    blurRadius: 20,
                     offset: const Offset(0, 6),
+                    spreadRadius: -6,
                   ),
                 ],
               ),

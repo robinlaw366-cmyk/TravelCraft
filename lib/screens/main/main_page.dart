@@ -220,9 +220,10 @@ class _MainPageState extends State<MainPage> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: context.tokens.primary.withValues(alpha: 0.4),
-                  blurRadius: 12,
+                  color: context.tokens.primary.withValues(alpha: 0.13),
+                  blurRadius: 20,
                   offset: const Offset(0, 6),
+                  spreadRadius: -6,
                 ),
               ],
             ),

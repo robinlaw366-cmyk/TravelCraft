@@ -125,4 +125,27 @@ void main() {
       expect(restored.glassMode, GlassMode.opaque);
     });
   });
+
+  group('阴影令牌（iOS 式柔影）', () {
+    test('浅色阴影低透明大模糊负扩散，不垫硬色块', () {
+      for (final shadows in [
+        AppTokens.light.cardShadow,
+        AppTokens.light.buttonShadow,
+        AppTokens.light.glassShadow,
+        AppTokens.light.raisedShadow,
+      ]) {
+        for (final s in shadows) {
+          expect(s.color.a, lessThanOrEqualTo(0.14));
+          expect(s.blurRadius, greaterThanOrEqualTo(20));
+          expect(s.spreadRadius, lessThan(0));
+        }
+      }
+    });
+    test('深色阴影不发灰（纯黑低透明）', () {
+      for (final s in AppTokens.dark.glassShadow) {
+        expect(s.color.r, 0);
+        expect(s.color.a, lessThanOrEqualTo(0.4));
+      }
+    });
+  });
 }

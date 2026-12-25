@@ -129,9 +129,10 @@ class GuideCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12.r),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 8,
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 20,
                     offset: const Offset(0, 2),
+                    spreadRadius: -6,
                   ),
                 ],
               ),

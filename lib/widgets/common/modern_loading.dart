@@ -242,7 +242,7 @@ class _PulsingLogoLoaderState extends State<PulsingLogoLoader>
                 borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
                 boxShadow: [
                   BoxShadow(
-                    color: color.withValues(alpha: 0.3),
+                    color: color.withValues(alpha: 0.14),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),

@@ -112,33 +112,37 @@ class DesignTokens {
 
   static List<BoxShadow> get shadowSm => [
         BoxShadow(
-          color: textPrimary.withValues(alpha: 0.06),
-          blurRadius: 8,
-          offset: const Offset(0, 2),
+          color: textPrimary.withValues(alpha: 0.04),
+          blurRadius: 16,
+          offset: const Offset(0, 4),
+          spreadRadius: -6,
         ),
       ];
 
   static List<BoxShadow> get shadowMd => [
         BoxShadow(
-          color: textPrimary.withValues(alpha: 0.10),
-          blurRadius: 16,
-          offset: const Offset(0, 4),
+          color: textPrimary.withValues(alpha: 0.06),
+          blurRadius: 24,
+          offset: const Offset(0, 8),
+          spreadRadius: -8,
         ),
       ];
 
   static List<BoxShadow> get shadowLg => [
         BoxShadow(
-          color: oceanBlue.withValues(alpha: 0.25),
-          blurRadius: 24,
-          offset: const Offset(0, 8),
+          color: textPrimary.withValues(alpha: 0.08),
+          blurRadius: 36,
+          offset: const Offset(0, 14),
+          spreadRadius: -12,
         ),
       ];
 
   static List<BoxShadow> get shadowGlass => [
         BoxShadow(
-          color: textPrimary.withValues(alpha: 0.10),
-          blurRadius: 20,
-          offset: const Offset(0, 10),
+          color: textPrimary.withValues(alpha: 0.07),
+          blurRadius: 36,
+          offset: const Offset(0, 14),
+          spreadRadius: -12,
         ),
       ];
 
