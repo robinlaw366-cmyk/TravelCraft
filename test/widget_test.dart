@@ -3,6 +3,7 @@
 // (Previously this was the Flutter template counter test referencing a
 // non-existent MyApp, which broke `flutter test` compilation.)
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,6 @@ void main() {
     await tester.pump();
 
     expect(find.text('还没有攻略'), findsOneWidget);
-    expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
+    expect(find.byIcon(CupertinoIcons.tray), findsOneWidget);
   });
 }

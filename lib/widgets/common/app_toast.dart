@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../theme/app_tokens.dart';
@@ -141,11 +142,11 @@ class _ToastWidgetState extends State<_ToastWidget>
   IconData get _icon {
     switch (widget.type) {
       case _ToastType.success:
-        return Icons.check_circle_outline;
+        return CupertinoIcons.checkmark_circle;
       case _ToastType.error:
-        return Icons.error_outline;
+        return CupertinoIcons.exclamationmark_circle;
       case _ToastType.info:
-        return Icons.info_outline;
+        return CupertinoIcons.info_circle;
     }
   }
 

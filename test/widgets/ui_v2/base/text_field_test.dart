@@ -1,4 +1,5 @@
 // test/widgets/ui_v2/base/text_field_test.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,13 +52,13 @@ void main() {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           TravelTextField(
-            prefixIcon: Icons.email,
+            prefixIcon: CupertinoIcons.envelope,
             hint: 'Email',
           ),
         ),
       );
 
-      expect(find.byIcon(Icons.email), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.envelope), findsOneWidget);
     });
 
     testWidgets('accepts text input', (tester) async {
@@ -144,7 +145,8 @@ void main() {
         ),
       );
 
-      final textField = tester.widget<TextFormField>(find.byType(TextFormField));
+      final textField =
+          tester.widget<TextFormField>(find.byType(TextFormField));
       expect(textField.enabled, false);
     });
 
@@ -174,10 +176,12 @@ void main() {
       );
 
       final container = tester.widget<Container>(
-        find.descendant(
-          of: find.byType(TravelTextField),
-          matching: find.byType(Container),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(TravelTextField),
+              matching: find.byType(Container),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;

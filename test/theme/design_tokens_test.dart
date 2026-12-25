@@ -27,12 +27,11 @@ void main() {
       expect(DesignTokens.spacingXl, 32.0);
     });
 
-    test('radius：卡片 19、胶囊全圆', () {
+    test('radius：分组卡 16、字段 10–12、胶囊全圆', () {
       expect(DesignTokens.radiusSm, 10.0);
-      expect(DesignTokens.radiusMd, 14.0);
-      expect(DesignTokens.radiusLg, 19.0);
-      expect(DesignTokens.radiusLg, inInclusiveRange(18, 20));
-      expect(DesignTokens.radiusXl, 24.0);
+      expect(DesignTokens.radiusMd, 12.0);
+      expect(DesignTokens.radiusLg, 16.0);
+      expect(DesignTokens.radiusXl, 20.0);
       expect(DesignTokens.radiusFull, 999.0);
     });
 
@@ -49,7 +48,7 @@ void main() {
           [DesignTokens.oceanBlue, DesignTokens.cyanTeal]);
       expect(DesignTokens.warmGradient, DesignTokens.primaryGradient);
       expect(DesignTokens.freshGradient.colors.first, DesignTokens.skyBlue);
-      expect(DesignTokens.freshGradient.colors.last, const Color(0xFFB5DCB8));
+      expect(DesignTokens.freshGradient.colors.last, const Color(0xFFBEDCC4));
     });
 
     test('animation durations are defined', () {

@@ -174,6 +174,12 @@ Color glassCompositeOver(Color glass, Color backdrop) =>
 
 /// squircle（连续曲率）路径：iOS 式圆角，半径内部钳制不溢出。
 Path glassSquirclePath(Rect rect, BorderRadius borderRadius) {
+  // 全圆/胶囊（半径 ≥ 短边一半）用真圆角，避免 squircle 把圆形按钮
+  // 拉成方砖；其余圆角用连续曲率 squircle。
+  final r = borderRadius.topLeft.x;
+  if (r * 2 >= rect.shortestSide) {
+    return Path()..addRRect(borderRadius.toRRect(rect));
+  }
   return ContinuousRectangleBorder(borderRadius: borderRadius)
       .getOuterPath(rect);
 }
@@ -486,8 +492,10 @@ class GlassNavTab {
   final String label;
 }
 
-/// 液态玻璃悬浮底栏：选中胶囊弹性滑动（elasticOut 轻微过冲）。
-/// [centerGapWidth] 为中间凸起按钮预留的空位（在第 1、2 个 Tab 之间）。
+/// 液态玻璃悬浮底栏：全圆胶囊悬浮于内容之上，内容从其下滚动透出；
+/// 选中态只靠图标/文字着色 + 极淡滑动胶囊，不用大块色块。
+/// [centerGapWidth] 为中间创建钮预留的空位（在第 1、2 个 Tab 之间，
+/// 创建钮融入胶囊高度内，不再大凸起）。
 class GlassNavBar extends StatelessWidget {
   final List<GlassNavTab> tabs;
   final int currentIndex;
@@ -500,8 +508,8 @@ class GlassNavBar extends StatelessWidget {
     required this.tabs,
     required this.currentIndex,
     required this.onTap,
-    this.height = 80,
-    this.centerGapWidth = 80,
+    this.height = 64,
+    this.centerGapWidth = 64,
   });
 
   @override
@@ -509,7 +517,7 @@ class GlassNavBar extends StatelessWidget {
     final t = context.tokens;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     return GlassSurface(
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(999),
       backdrop: GlassBackdrop.map,
       child: SizedBox(
         height: height,
@@ -519,8 +527,8 @@ class GlassNavBar extends StatelessWidget {
                 (constraints.maxWidth - centerGapWidth) / tabs.length;
             double slotLeft(int i) =>
                 i * slotWidth + (i >= 1 ? centerGapWidth : 0);
-            final capsuleWidth = math.min(88.0, slotWidth - 8);
-            const capsuleHeight = 56.0;
+            final capsuleWidth = math.min(68.0, slotWidth - 20);
+            const capsuleHeight = 44.0;
             return Stack(
               children: [
                 AnimatedPositioned(
@@ -535,13 +543,10 @@ class GlassNavBar extends StatelessWidget {
                   height: capsuleHeight,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: t.primaryContainer
-                          .withValues(alpha: t.isDark ? 0.85 : 0.75),
+                      // 极淡选中胶囊：只提示位置，着色靠图标/文字。
+                      color:
+                          t.primary.withValues(alpha: t.isDark ? 0.18 : 0.06),
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: Colors.white
-                            .withValues(alpha: t.isDark ? 0.18 : 0.65),
-                      ),
                     ),
                   ),
                 ),
@@ -586,18 +591,17 @@ class GlassNavBar extends StatelessWidget {
                 isSelected ? tab.activeIcon : tab.icon,
                 key: ValueKey(isSelected),
                 color: color,
-                size: 24,
+                size: 25,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             AnimatedDefaultTextStyle(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
                   : const Duration(milliseconds: 200),
               style: DefaultTextStyle.of(context).style.merge(TextStyle(
-                    fontSize: isSelected ? 12 : 11,
-                    fontWeight:
-                        isSelected ? FontWeight.w600 : FontWeight.normal,
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                     color: color,
                   )),
               child: Text(tab.label),
@@ -631,7 +635,7 @@ class GlassDialog extends StatelessWidget {
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       child: GlassSurface(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         density: 0.5,
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
         child: Column(
@@ -690,7 +694,7 @@ Future<T?> showGlassModalBottomSheet<T>({
         12 + MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
       child: GlassSurface(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         density: density,
         child: Column(
           mainAxisSize: MainAxisSize.min,

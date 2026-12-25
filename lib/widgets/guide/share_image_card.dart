@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -150,7 +151,7 @@ class ShareImageCard extends StatelessWidget {
           SizedBox(height: 8.h),
           Row(
             children: [
-              Icon(Icons.place_outlined,
+              Icon(CupertinoIcons.placemark,
                   size: 14.sp, color: onGradient.withValues(alpha: 0.9)),
               SizedBox(width: 4.w),
               Expanded(
@@ -170,7 +171,7 @@ class ShareImageCard extends StatelessWidget {
           SizedBox(height: 4.h),
           Row(
             children: [
-              Icon(Icons.calendar_month_outlined,
+              Icon(CupertinoIcons.calendar,
                   size: 14.sp, color: onGradient.withValues(alpha: 0.9)),
               SizedBox(width: 4.w),
               Expanded(
@@ -371,7 +372,7 @@ class ShareImageCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.nightlight_round, size: 14.sp, color: t.accentInk),
+              Icon(CupertinoIcons.moon_fill, size: 14.sp, color: t.accentInk),
               SizedBox(width: 6.w),
               Expanded(
                 child: Text(
@@ -559,7 +560,7 @@ Future<void> shareGuideImage(
                                       color: t.onPrimary,
                                     ),
                                   )
-                                : Icon(Icons.share_outlined, size: 16.sp),
+                                : Icon(CupertinoIcons.share, size: 16.sp),
                             label: Text(
                               '分享图片',
                               maxLines: 1,

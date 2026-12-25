@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -105,7 +106,7 @@ class _MapWidgetState extends State<MapWidget> {
             alignment: Alignment.topCenter,
             children: [
               Icon(
-                Icons.location_on,
+                CupertinoIcons.placemark_fill,
                 size: isSelected ? 42 : 34,
                 color: pinColor,
                 shadows: [
@@ -122,7 +123,7 @@ class _MapWidgetState extends State<MapWidget> {
                   '$sequence',
                   style: TextStyle(
                     fontSize: isSelected ? 13 : 11,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
                 ),

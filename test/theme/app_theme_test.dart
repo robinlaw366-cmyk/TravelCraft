@@ -10,7 +10,7 @@ void main() {
       expect(theme.colorScheme.primary, const Color(0xFF0C7563));
       expect(theme.colorScheme.secondary, const Color(0xFFD94F26));
       expect(theme.colorScheme.surface, Colors.white);
-      expect(theme.colorScheme.onSurface, const Color(0xFF12211D));
+      expect(theme.colorScheme.onSurface, const Color(0xFF161C1A));
       expect(theme.scaffoldBackgroundColor, Colors.transparent);
       expect(theme.extension<AppTokens>(), AppTokens.light);
     });
@@ -20,7 +20,7 @@ void main() {
       expect(theme.brightness, Brightness.dark);
       expect(theme.colorScheme.primary, const Color(0xFF3EC9AB));
       expect(theme.colorScheme.secondary, const Color(0xFFFF8A63));
-      expect(theme.extension<AppTokens>()!.background, const Color(0xFF0B1412));
+      expect(theme.extension<AppTokens>()!.background, const Color(0xFF000000));
       expect(theme.extension<AppTokens>(), AppTokens.dark);
     });
 
@@ -30,12 +30,12 @@ void main() {
       expect(theme.textTheme.bodySmall?.color, AppTokens.light.inkSecondary);
     });
 
-    test('card theme：不透明白卡 + 19 圆角 + 弱描边', () {
+    test('card theme：白色分组卡 + 16 圆角 + 无描边（底色差分层）', () {
       final theme = AppTheme.lightTheme;
       expect(theme.cardTheme.color, Colors.white);
       final shape = theme.cardTheme.shape as RoundedRectangleBorder;
-      expect(shape.borderRadius, BorderRadius.circular(19));
-      expect(shape.side.color, AppTokens.light.outlineSoft);
+      expect(shape.borderRadius, BorderRadius.circular(16));
+      expect(shape.side, BorderSide.none);
     });
 
     test('按钮胶囊全圆、选中态青绿', () {
@@ -45,9 +45,9 @@ void main() {
       expect(shape.borderRadius, BorderRadius.circular(999));
       expect(theme.bottomNavigationBarTheme.selectedItemColor,
           AppTokens.light.primary);
-      // 选中态玻璃观感：半透明主色容器（液态玻璃轮）。
-      expect(theme.chipTheme.selectedColor,
-          AppTokens.light.primaryContainer.withValues(alpha: 0.78));
+      // iOS 分段/chip：灰轨道 + 白色选中滑块，不用青绿填充。
+      expect(theme.chipTheme.backgroundColor, AppTokens.light.backgroundAlt);
+      expect(theme.chipTheme.selectedColor, AppTokens.light.card);
     });
   });
 }

@@ -1,4 +1,5 @@
 // lib/widgets/common/cached_image.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_tokens.dart';
@@ -85,7 +86,7 @@ class CachedImage extends StatelessWidget {
       height: height,
       color: context.tokens.backgroundAlt,
       child: Icon(
-        Icons.image_not_supported_outlined,
+        CupertinoIcons.photo,
         color: context.tokens.outline,
         size: 32,
       ),
@@ -113,7 +114,7 @@ class CachedCircleAvatar extends StatelessWidget {
     if (imageUrl == null || imageUrl!.isEmpty) {
       return CircleAvatar(
         radius: radius,
-        child: errorWidget ?? Icon(Icons.person, size: radius),
+        child: errorWidget ?? Icon(CupertinoIcons.person_fill, size: radius),
       );
     }
 

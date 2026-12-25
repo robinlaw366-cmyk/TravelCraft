@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/card_item.dart';
@@ -217,13 +218,13 @@ class _AddCardDialogState extends State<AddCardDialog> {
                   widget.existingCard != null ? '编辑行程' : '添加行程',
                   style: TextStyle(
                     fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: context.tokens.ink,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close,
+                  icon: Icon(CupertinoIcons.xmark,
                       size: 24.sp, color: context.tokens.inkSecondary),
                 ),
               ],
@@ -305,7 +306,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.place_outlined,
+                    Icon(CupertinoIcons.placemark,
                         size: 20.sp, color: context.tokens.inkSecondary),
                     SizedBox(width: 10.w),
                     Expanded(
@@ -323,7 +324,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Icon(Icons.chevron_right,
+                    Icon(CupertinoIcons.chevron_right,
                         size: 20.sp, color: context.tokens.inkHint),
                   ],
                 ),
@@ -420,7 +421,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.access_time,
+                              Icon(CupertinoIcons.clock,
                                   size: 20.sp,
                                   color: context.tokens.inkSecondary),
                               SizedBox(width: 8.w),

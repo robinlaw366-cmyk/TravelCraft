@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -91,7 +92,7 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
         actions: [
           IconButton(
             onPressed: _importFromText,
-            icon: const Icon(Icons.file_download_outlined),
+            icon: const Icon(CupertinoIcons.arrow_down_doc),
             tooltip: '导入 JSON',
           ),
         ],
@@ -156,7 +157,7 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
                   guide.title,
                   style: TextStyle(
                     fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: context.tokens.ink,
                   ),
                 ),
@@ -166,7 +167,7 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
                   await _store.deletePack(guide.objectId);
                   await _load();
                 },
-                icon: Icon(Icons.delete_outline,
+                icon: Icon(CupertinoIcons.trash,
                     size: 20.sp,
                     color: context.tokens.error.withValues(alpha: 0.7)),
                 tooltip: '删除离线包',
@@ -298,7 +299,7 @@ class OfflinePackDetailPage extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () =>
                 Share.share(pack.shareText, subject: pack.guide.title),
-            icon: const Icon(Icons.share_outlined, size: 16),
+            icon: const Icon(CupertinoIcons.share, size: 16),
             label: const Text('分享行程文本'),
           ),
         ],

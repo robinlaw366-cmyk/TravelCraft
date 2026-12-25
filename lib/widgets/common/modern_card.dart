@@ -5,7 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/app_tokens.dart';
 
-/// 现代卡片组件：不透明卡面 + 弱描边 + 柔和阴影（令牌驱动）。
+/// 分组卡片：不透明卡面圆角 16，靠与分组底的底色差分层（无描边无阴影）。
 /// 玻璃只用于导航层，内容卡保持不透明；[useGlassEffect] 为兼容旧 API 保留，
 /// 不再改变卡面材质。
 class ModernCard extends StatefulWidget {
@@ -99,7 +99,7 @@ class _ModernCardState extends State<ModernCard>
           );
         },
         child: Container(
-          margin: widget.margin ?? EdgeInsets.symmetric(vertical: 8.h),
+          margin: widget.margin ?? EdgeInsets.symmetric(vertical: 6.h),
           child: _buildCard(isPressed),
         ),
       ),
@@ -109,11 +109,10 @@ class _ModernCardState extends State<ModernCard>
   Widget _buildCard(bool isPressed) {
     final t = context.tokens;
     return Container(
-      padding: widget.padding ?? EdgeInsets.all(16.r),
+      padding: widget.padding ?? EdgeInsets.all(14.r),
       decoration: BoxDecoration(
         color: widget.backgroundColor ?? t.card,
         borderRadius: BorderRadius.circular(widget.borderRadius),
-        border: Border.all(color: t.outlineSoft),
         boxShadow: isPressed ? const [] : t.cardShadow,
       ),
       child: widget.child,
@@ -121,7 +120,7 @@ class _ModernCardState extends State<ModernCard>
   }
 }
 
-/// 状态徽章：青绿浅底胶囊（选中态语言），可传色覆盖。
+/// 状态徽章：中性灰底胶囊，可传色覆盖。
 class ModernBadge extends StatelessWidget {
   final String text;
   final Color? backgroundColor;
@@ -139,11 +138,11 @@ class ModernBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final fg = textColor ?? t.onPrimaryContainer;
+    final fg = textColor ?? t.inkSecondary;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: backgroundColor ?? t.primaryContainer,
+        color: backgroundColor ?? t.backgroundAlt,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -157,7 +156,7 @@ class ModernBadge extends StatelessWidget {
             text,
             style: TextStyle(
               fontSize: 11.sp,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: fg,
             ),
           ),

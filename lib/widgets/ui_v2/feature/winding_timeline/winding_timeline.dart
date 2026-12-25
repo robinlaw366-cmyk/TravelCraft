@@ -1,4 +1,5 @@
 // lib/widgets/ui_v2/feature/winding_timeline/winding_timeline.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../theme/design_tokens.dart';
@@ -205,7 +206,7 @@ class _WindingTimelineState extends State<WindingTimeline>
                 style: TextStyle(
                   color: context.tokens.onPrimary,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -417,7 +418,7 @@ class _WindingTimelineState extends State<WindingTimeline>
                             style: TextStyle(fontSize: 14.sp),
                           )
                         : Icon(
-                            Icons.add_circle_outline,
+                            CupertinoIcons.plus_circle,
                             size: 16.sp,
                             color: context.tokens.inkSecondary,
                           ),
@@ -632,7 +633,7 @@ class _WindingTimelineState extends State<WindingTimeline>
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.event_note_outlined,
+                CupertinoIcons.calendar,
                 size: 40.sp,
                 color: context.tokens.primary,
               ),

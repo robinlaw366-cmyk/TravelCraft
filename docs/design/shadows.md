@@ -15,11 +15,12 @@
 3. **禁止彩色投影**：阴影颜色必须是中性色（近黑/墨色），禁止
    青绿、珊瑚、封面渐变色等彩色影。透明按钮下方的彩色影会被
    看成一块脏色板，这是本轮问题的直接来源。
-4. **卡片/浮层上限**：只允许一层环境影，浅色 alpha ≤ 0.035、
-   深色 alpha ≤ 0.18，`offset.dy` ≤ 6、`offset.dx = 0`、
-   `blurRadius` ≥ 16、`spreadRadius` ≤ -8。令牌见
-   `AppTokens.cardShadow / raisedShadow`，`buttonShadow` 与
-   `glassShadow` 恒为空。
+4. **分组卡零外阴影**（2026-12-25 iOS 再设计）：内容卡靠与中性
+   分组底的底色差分层，`cardShadow` 恒为空。浮层（地图控件/弹窗）
+   只允许一层环境影，浅色 alpha ≤ 0.035、深色 alpha ≤ 0.18，
+   `offset.dy` ≤ 6、`offset.dx = 0`、`blurRadius` ≥ 16、
+   `spreadRadius` ≤ -8，令牌 `AppTokens.raisedShadow`；
+   `buttonShadow` 与 `glassShadow` 恒为空。
 5. **禁止内联阴影**：`BoxShadow(` 只允许出现在阴影令牌文件
    （`lib/theme/app_tokens.dart`、`lib/theme/design_tokens.dart`）
    与时间线选中节点的脉冲光晕（装饰性 glow，非投影）。

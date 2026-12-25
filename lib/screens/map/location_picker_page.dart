@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -163,7 +164,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.location_on,
+                  Icon(CupertinoIcons.placemark_fill,
                       size: 40.sp, color: context.tokens.accent),
                   Container(
                     width: 10.w,
@@ -197,7 +198,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
 
   Widget _buildSearchBar() {
     return GlassSurface(
-      borderRadius: BorderRadius.circular(20.r),
+      borderRadius: BorderRadius.circular(999),
       backdrop: GlassBackdrop.map,
       padding: EdgeInsets.all(8.r),
       child: Column(
@@ -209,11 +210,11 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
               hintText: '搜索地点（输入后点搜索）',
               hintStyle:
                   TextStyle(fontSize: 14.sp, color: context.tokens.inkHint),
-              prefixIcon: Icon(Icons.search,
+              prefixIcon: Icon(CupertinoIcons.search,
                   color: context.tokens.inkSecondary, size: 20.sp),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: Icon(Icons.clear,
+                      icon: Icon(CupertinoIcons.xmark,
                           color: context.tokens.inkSecondary, size: 20.sp),
                       onPressed: () {
                         _searchController.clear();
@@ -252,7 +253,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
                 itemBuilder: (context, index) {
                   final item = _searchResults[index];
                   return ListTile(
-                    leading: Icon(Icons.place,
+                    leading: Icon(CupertinoIcons.placemark_fill,
                         color: context.tokens.primary, size: 24.sp),
                     title: Text(
                       item.name,
@@ -335,8 +336,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
         color: context.tokens.card,
-        borderRadius: BorderRadius.circular(19.r),
-        border: Border.all(color: context.tokens.outlineSoft),
+        borderRadius: BorderRadius.circular(16.r),
         boxShadow: context.tokens.raisedShadow,
       ),
       child: Column(
@@ -345,15 +345,15 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
         children: [
           Row(
             children: [
-              Icon(Icons.location_on,
+              Icon(CupertinoIcons.placemark_fill,
                   color: context.tokens.primary, size: 20.sp),
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
                   _selectedName.isNotEmpty ? _selectedName : '移动地图选择位置',
                   style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w600,
                     color: context.tokens.ink,
                   ),
                 ),
@@ -364,7 +364,8 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
             SizedBox(height: 8.h),
             Text(
               '经度: ${_selectedPosition!.longitude.toStringAsFixed(6)}, 纬度: ${_selectedPosition!.latitude.toStringAsFixed(6)}',
-              style: TextStyle(fontSize: 10.sp, color: context.tokens.inkHint),
+              style: TextStyle(
+                  fontSize: 13.sp, color: context.tokens.inkSecondary),
             ),
           ],
         ],

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/guide.dart';
@@ -133,7 +134,7 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
       padding: EdgeInsets.fromLTRB(
           12.w, 0, 12.w, MediaQuery.of(context).viewInsets.bottom + 12.h),
       child: GlassSurface(
-        borderRadius: BorderRadius.circular(28.r),
+        borderRadius: BorderRadius.circular(20.r),
         density: 0.55,
         padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 16.h),
         child: SingleChildScrollView(
@@ -149,13 +150,13 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                     '创建攻略',
                     style: TextStyle(
                       fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                       color: context.tokens.ink,
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.close,
+                    icon: Icon(CupertinoIcons.xmark,
                         size: 24.sp, color: context.tokens.inkSecondary),
                   ),
                 ],
@@ -188,7 +189,7 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.add_photo_alternate_outlined,
+                              Icon(CupertinoIcons.photo_on_rectangle,
                                   color: context.tokens.primary, size: 24.sp),
                               SizedBox(width: 8.w),
                               Text(
@@ -276,7 +277,7 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_today_outlined,
+                      Icon(CupertinoIcons.calendar,
                           size: 20.sp, color: context.tokens.inkSecondary),
                       SizedBox(width: 12.w),
                       Text(

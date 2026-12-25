@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -9,7 +10,6 @@ import '../../providers/guide_provider.dart';
 import '../../services/local_guide_store.dart';
 import '../../services/weather_service.dart';
 import '../../widgets/guide/weather_strip.dart';
-import '../../theme/design_tokens.dart';
 import '../../utils/app_date_utils.dart';
 import '../../utils/budget.dart';
 import '../../utils/today_copilot.dart';
@@ -208,17 +208,33 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        leading: IconButton(
+          icon: Icon(CupertinoIcons.chevron_back,
+              color: context.tokens.ink, size: 22),
+          tooltip: '返回',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        titleSpacing: 0,
         title: Text(copilot.isToday ? '今日副驾' : '行程副驾'),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
         children: [
           Text(
-            '${widget.guide.title} · ${AppDateUtils.formatDateCN(copilot.day)}',
+            widget.guide.title,
             style: TextStyle(
-              fontSize: 17.sp,
-              fontWeight: FontWeight.bold,
+              fontSize: 22.sp,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.3,
               color: context.tokens.ink,
+            ),
+          ),
+          SizedBox(height: 2.h),
+          Text(
+            AppDateUtils.formatDateCN(copilot.day),
+            style: TextStyle(
+              fontSize: 15.sp,
+              color: context.tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 4.h),
@@ -269,23 +285,22 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
       margin: EdgeInsets.only(bottom: 16.h),
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
-        gradient: context.tokens.softGradient,
-        borderRadius: BorderRadius.circular(16.r),
+        color: context.tokens.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             isToday ? '下一站' : '第一站',
-            style:
-                TextStyle(fontSize: 12.sp, color: context.tokens.inkSecondary),
+            style: TextStyle(fontSize: 13.sp, color: context.tokens.primary),
           ),
           SizedBox(height: 4.h),
           Text(
             '${next.time ?? ''} ${next.locationName}'.trim(),
             style: TextStyle(
               fontSize: 20.sp,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: context.tokens.ink,
             ),
           ),
@@ -306,7 +321,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                 OutlinedButton.icon(
                   onPressed: () => _delayNextStop(
                       next, pickCopilotDay(widget.guide, _cards, _now).cards),
-                  icon: const Icon(Icons.schedule_outlined, size: 16),
+                  icon: const Icon(CupertinoIcons.clock, size: 16),
                   label: const Text('延误顺延'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: context.tokens.buttonForeground,
@@ -315,7 +330,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                 ),
                 OutlinedButton.icon(
                   onPressed: () => _toggleSkipped(next),
-                  icon: const Icon(Icons.skip_next_outlined, size: 16),
+                  icon: const Icon(CupertinoIcons.forward_end, size: 16),
                   label: const Text('跳过本站'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: context.tokens.buttonForeground,
@@ -325,7 +340,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                 if (next.hasLocation)
                   OutlinedButton.icon(
                     onPressed: () => _openMap(next),
-                    icon: const Icon(Icons.map_outlined, size: 16),
+                    icon: const Icon(CupertinoIcons.map, size: 16),
                     label: const Text('在地图看'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: context.tokens.buttonForeground,
@@ -335,7 +350,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                 if (next.hasLocation)
                   OutlinedButton.icon(
                     onPressed: () => _copyCoordinates(next),
-                    icon: const Icon(Icons.copy_outlined, size: 16),
+                    icon: const Icon(CupertinoIcons.doc_on_doc, size: 16),
                     label: const Text('复制坐标'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: context.tokens.buttonForeground,
@@ -355,10 +370,10 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
     final checked = _checked.contains(card.objectId);
     final skipped = _skipped.contains(card.objectId);
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
         color: context.tokens.card,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: isNext
             ? Border.all(color: context.tokens.primary, width: 1.5)
             : null,
@@ -368,7 +383,9 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
           IconButton(
             onPressed: () => _toggleChecked(card),
             icon: Icon(
-              checked ? Icons.check_circle : Icons.radio_button_unchecked,
+              checked
+                  ? CupertinoIcons.checkmark_circle_fill
+                  : CupertinoIcons.circle,
               color: checked ? context.tokens.primary : context.tokens.inkHint,
             ),
             tooltip: checked ? '取消完成' : '标记完成',
@@ -381,7 +398,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                   card.locationName,
                   style: TextStyle(
                     fontSize: 15.sp,
-                    fontWeight: isNext ? FontWeight.bold : FontWeight.normal,
+                    fontWeight: isNext ? FontWeight.w600 : FontWeight.normal,
                     color: (checked || skipped)
                         ? context.tokens.inkHint
                         : context.tokens.ink,
@@ -400,7 +417,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                     if (skipped) '已跳过',
                   ].join(' · '),
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     color: context.tokens.inkSecondary,
                   ),
                 ),
@@ -415,7 +432,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
           if (card.hasLocation)
             IconButton(
               onPressed: () => _copyCoordinates(card),
-              icon: Icon(Icons.copy_outlined,
+              icon: Icon(CupertinoIcons.doc_on_doc,
                   size: 18.sp, color: context.tokens.inkSecondary),
               tooltip: '复制导航坐标',
             ),
@@ -429,15 +446,24 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
     final transport = from.nextTransport;
     return Padding(
       padding: EdgeInsets.only(left: 36.w, top: 6.h, bottom: 6.h),
-      child: Text(
-        leg == null
-            ? '↓ 距离未知（缺坐标）'
-            : '↓ ${transport?.displayName ?? '前往下一站'} '
-                '${leg.distanceText} · ${leg.durationText}（估算）',
-        style: TextStyle(
-          fontSize: 12.sp,
-          color: context.tokens.inkSecondary,
-        ),
+      child: Row(
+        children: [
+          Icon(CupertinoIcons.arrow_down,
+              size: 12.sp, color: context.tokens.inkHint),
+          SizedBox(width: 6.w),
+          Expanded(
+            child: Text(
+              leg == null
+                  ? '距离未知（缺坐标）'
+                  : '${transport?.displayName ?? '前往下一站'} '
+                      '${leg.distanceText} · ${leg.durationText}（估算）',
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: context.tokens.inkSecondary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

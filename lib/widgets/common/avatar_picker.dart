@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
@@ -44,13 +45,13 @@ class AvatarPicker extends StatelessWidget {
                 '选择头像',
                 style: TextStyle(
                   fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   color: context.tokens.ink,
                 ),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: Icon(Icons.close, size: 24.sp),
+                icon: Icon(CupertinoIcons.xmark, size: 24.sp),
               ),
             ],
           ),
@@ -138,14 +139,14 @@ class AvatarPicker extends StatelessWidget {
             children: [
               _buildUploadButton(
                 context,
-                icon: Icons.photo_library_outlined,
+                icon: CupertinoIcons.photo_on_rectangle,
                 label: '从相册选择',
                 onTap: () => _pickFromGallery(context),
               ),
               SizedBox(width: 16.w),
               _buildUploadButton(
                 context,
-                icon: Icons.camera_alt_outlined,
+                icon: CupertinoIcons.camera,
                 label: '拍照',
                 onTap: () => _pickFromCamera(context),
               ),

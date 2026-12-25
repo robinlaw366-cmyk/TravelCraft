@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -44,13 +45,13 @@ class CoverPicker extends StatelessWidget {
                 '选择封面',
                 style: TextStyle(
                   fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   color: context.tokens.ink,
                 ),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: Icon(Icons.close, size: 24.sp),
+                icon: Icon(CupertinoIcons.xmark, size: 24.sp),
               ),
             ],
           ),
@@ -134,7 +135,7 @@ class CoverPicker extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              Icons.check,
+                              CupertinoIcons.checkmark,
                               color: Colors.white,
                               size: 14.sp,
                             ),
@@ -174,7 +175,7 @@ class CoverPicker extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.photo_library_outlined,
+                  Icon(CupertinoIcons.photo_on_rectangle,
                       color: context.tokens.primary, size: 24.sp),
                   SizedBox(width: 8.w),
                   Text(
@@ -309,7 +310,7 @@ class CoverPreview extends StatelessWidget {
       ),
       child: Center(
         child: Icon(
-          fallbackIcon ?? Icons.image,
+          fallbackIcon ?? CupertinoIcons.photo_fill,
           color: Colors.white.withValues(alpha: 0.6),
           size: 48.sp,
         ),

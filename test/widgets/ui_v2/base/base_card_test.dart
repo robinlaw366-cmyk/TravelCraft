@@ -1,4 +1,5 @@
 // test/widgets/ui_v2/base/base_card_test.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,10 +45,12 @@ void main() {
       );
 
       final container = tester.widget<AnimatedContainer>(
-        find.descendant(
-          of: find.byType(BaseCard),
-          matching: find.byType(AnimatedContainer),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(BaseCard),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;
@@ -67,10 +70,12 @@ void main() {
       );
 
       final container = tester.widget<AnimatedContainer>(
-        find.descendant(
-          of: find.byType(BaseCard),
-          matching: find.byType(AnimatedContainer),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(BaseCard),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;
@@ -87,14 +92,17 @@ void main() {
       );
 
       final container = tester.widget<AnimatedContainer>(
-        find.descendant(
-          of: find.byType(BaseCard),
-          matching: find.byType(AnimatedContainer),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(BaseCard),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;
-      expect(decoration.borderRadius, BorderRadius.circular(DesignTokens.radiusLg));
+      expect(decoration.borderRadius,
+          BorderRadius.circular(DesignTokens.radiusLg));
     });
 
     testWidgets('accepts custom border radius', (tester) async {
@@ -110,10 +118,12 @@ void main() {
       );
 
       final container = tester.widget<AnimatedContainer>(
-        find.descendant(
-          of: find.byType(BaseCard),
-          matching: find.byType(AnimatedContainer),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(BaseCard),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;
@@ -131,10 +141,12 @@ void main() {
 
       // Find the Padding widget that is a descendant of AnimatedScale
       final padding = tester.widget<Padding>(
-        find.descendant(
-          of: find.byType(AnimatedScale),
-          matching: find.byType(Padding),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(AnimatedScale),
+              matching: find.byType(Padding),
+            )
+            .first,
       );
 
       expect(padding.padding, EdgeInsets.all(DesignTokens.spacingMd));
@@ -153,10 +165,12 @@ void main() {
       );
 
       final padding = tester.widget<Padding>(
-        find.descendant(
-          of: find.byType(AnimatedScale),
-          matching: find.byType(Padding),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(AnimatedScale),
+              matching: find.byType(Padding),
+            )
+            .first,
       );
 
       expect(padding.padding, customPadding);
@@ -194,7 +208,8 @@ void main() {
       expect(longPressed, true);
     });
 
-    testWidgets('shows shadow', (tester) async {
+    testWidgets('grouped card has no shadow (bg-difference layering)',
+        (tester) async {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           BaseCard(
@@ -204,15 +219,17 @@ void main() {
       );
 
       final container = tester.widget<AnimatedContainer>(
-        find.descendant(
-          of: find.byType(BaseCard),
-          matching: find.byType(AnimatedContainer),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(BaseCard),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;
-      expect(decoration.boxShadow, isNotNull);
-      expect(decoration.boxShadow!.isNotEmpty, true);
+      // iOS 分组卡零外阴影：靠与分组底的底色差分层。
+      expect(decoration.boxShadow ?? const [], isEmpty);
     });
 
     testWidgets('handles complex child widgets', (tester) async {
@@ -222,7 +239,7 @@ void main() {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.star),
+                Icon(CupertinoIcons.star_fill),
                 SizedBox(height: 8),
                 Text('Title'),
                 Text('Subtitle'),
@@ -232,7 +249,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.star), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.star_fill), findsOneWidget);
       expect(find.text('Title'), findsOneWidget);
       expect(find.text('Subtitle'), findsOneWidget);
     });
@@ -288,7 +305,8 @@ void main() {
 
       expect(find.text('No Tap'), findsOneWidget);
       // Should not find gesture detector with tap handlers
-      final gestureDetector = tester.widget<GestureDetector>(find.byType(GestureDetector));
+      final gestureDetector =
+          tester.widget<GestureDetector>(find.byType(GestureDetector));
       expect(gestureDetector.onTap, isNull);
     });
 

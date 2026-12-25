@@ -1,4 +1,5 @@
 // lib/widgets/ui_v2/feature/guide_card.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -77,7 +78,7 @@ class GuideCard extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -87,7 +88,7 @@ class GuideCard extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.location_on,
+                        CupertinoIcons.placemark_fill,
                         color: context.tokens.primary,
                         size: 16.sp,
                       ),
@@ -133,7 +134,7 @@ class GuideCard extends StatelessWidget {
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -154,7 +155,7 @@ class GuideCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.place,
+                      CupertinoIcons.placemark_fill,
                       color: context.tokens.primary,
                       size: 14.sp,
                     ),
@@ -228,7 +229,7 @@ class GuideCard extends StatelessWidget {
       ),
       child: Center(
         child: Icon(
-          Icons.map,
+          CupertinoIcons.map_fill,
           size: 60.sp,
           color: Colors.white.withValues(alpha: 0.3),
         ),

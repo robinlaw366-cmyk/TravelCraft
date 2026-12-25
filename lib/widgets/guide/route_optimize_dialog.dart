@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -61,12 +62,12 @@ class RouteOptimizeDialog extends StatelessWidget {
                           Text('${_km(result.beforeKm)} 公里',
                               style: TextStyle(
                                   fontSize: 16.sp,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w600,
                                   color: tokens.onPrimaryContainer)),
                         ],
                       ),
                     ),
-                    Icon(Icons.arrow_forward,
+                    Icon(CupertinoIcons.arrow_right,
                         color: tokens.onPrimaryContainer, size: 18.sp),
                     Expanded(
                       child: Column(
@@ -79,7 +80,7 @@ class RouteOptimizeDialog extends StatelessWidget {
                           Text('${_km(result.afterKm)} 公里',
                               style: TextStyle(
                                   fontSize: 16.sp,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w600,
                                   color: tokens.onPrimaryContainer)),
                         ],
                       ),
@@ -100,7 +101,7 @@ class RouteOptimizeDialog extends StatelessWidget {
                   '${_km(day.beforeKm)} → ${_km(day.afterKm)} 公里',
                   style: TextStyle(
                     fontSize: 13.sp,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: tokens.ink,
                   ),
                 ),
@@ -123,7 +124,7 @@ class RouteOptimizeDialog extends StatelessWidget {
                             '${i + 1}',
                             style: TextStyle(
                               fontSize: 11.sp,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                               color: tokens.accentInk,
                             ),
                           ),
@@ -155,7 +156,7 @@ class RouteOptimizeDialog extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.schedule_outlined,
+                      Icon(CupertinoIcons.clock,
                           size: 16.sp, color: tokens.warningInk),
                       SizedBox(width: 6.w),
                       Expanded(

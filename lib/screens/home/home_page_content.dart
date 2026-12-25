@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +9,6 @@ import '../../models/card_item.dart';
 import '../../providers/guide_provider.dart';
 import '../../services/card_service.dart';
 import '../../services/service_exception.dart';
-import '../../theme/design_tokens.dart';
 import 'inbox_page.dart';
 import '../../utils/app_date_utils.dart';
 import '../../widgets/common/modern_loading.dart';
@@ -115,7 +115,7 @@ class _HomePageContentState extends State<HomePageContent>
                   onRefresh: () => provider.loadGuides(refresh: true),
                   color: context.tokens.primary,
                   child: ListView.builder(
-                    padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 100.h),
+                    padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 110.h),
                     itemCount: filteredGuides.length,
                     cacheExtent: 500,
                     itemBuilder: (context, index) {
@@ -151,74 +151,67 @@ class _HomePageContentState extends State<HomePageContent>
   }
 
   Widget _buildAppBar(BuildContext context, bool isDark) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+    // iOS 大标题层级：左对齐 34 粗体紧字距「旅记」替代 logo app bar，
+    // 操作钮为玻璃圆钮，压在顶部景深层上。
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20.w, 10.h, 16.w, 6.h),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // Logo
-          Container(
-            width: 44.w,
-            height: 44.w,
-            decoration: BoxDecoration(
-              color: context.tokens.buttonTintStrong,
-              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-            ),
-            child: Icon(
-              Icons.flight_takeoff_rounded,
-              color: context.tokens.buttonForeground,
-              size: 24.sp,
-            ),
-          ),
-          SizedBox(width: 12.w),
-          // 标题
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'TravelCraft',
+                  '旅记',
                   style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 34.sp,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.6,
+                    height: 1.15,
                     color: context.tokens.ink,
                   ),
                 ),
+                SizedBox(height: 2.h),
                 Text(
                   '我的旅行攻略',
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     color: context.tokens.inkSecondary,
                   ),
                 ),
               ],
             ),
           ),
-          // 碎片收件箱
-          _buildIconButton(
-            icon: Icons.inbox_outlined,
-            isDark: isDark,
+          GlassIconButton(
+            icon: CupertinoIcons.tray,
+            size: 40,
+            backdrop: GlassBackdrop.plain,
+            tooltip: '碎片收件箱',
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const InboxPage()),
               );
             },
           ),
-          SizedBox(width: 8.w),
-          // 粘贴导入
-          _buildIconButton(
-            icon: Icons.content_paste_rounded,
-            isDark: isDark,
+          SizedBox(width: 10.w),
+          GlassIconButton(
+            icon: CupertinoIcons.doc_on_clipboard,
+            size: 40,
+            backdrop: GlassBackdrop.plain,
+            tooltip: '粘贴导入',
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const PasteImportPage()),
               );
             },
           ),
-          SizedBox(width: 8.w),
-          // 搜索按钮
-          _buildIconButton(
-            icon: _searching ? Icons.close_rounded : Icons.search_rounded,
-            isDark: isDark,
+          SizedBox(width: 10.w),
+          GlassIconButton(
+            icon: _searching ? CupertinoIcons.xmark : CupertinoIcons.search,
+            size: 40,
+            backdrop: GlassBackdrop.plain,
+            tooltip: '搜索',
             onTap: () {
               setState(() {
                 _searching = !_searching;
@@ -236,20 +229,19 @@ class _HomePageContentState extends State<HomePageContent>
       margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: context.tokens.primaryContainer.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-        border: Border.all(color: context.tokens.outlineSoft),
+        color: context.tokens.card,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          Icon(Icons.phone_android_rounded,
-              size: 16.sp, color: context.tokens.primary),
+          Icon(CupertinoIcons.device_phone_portrait,
+              size: 16.sp, color: context.tokens.inkSecondary),
           SizedBox(width: 8.w),
           Expanded(
             child: Text(
               '游客模式：攻略只存在这台设备，登录后可云端同步',
               style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 13.sp,
                 color: context.tokens.inkSecondary,
               ),
             ),
@@ -260,81 +252,64 @@ class _HomePageContentState extends State<HomePageContent>
   }
 
   Widget _buildSearchBar(bool isDark) {
-    // 搜索框属导航层：玻璃胶囊（plain 底图预设）。
+    // iOS 搜索字段：浅灰填充圆角 10，细线放大镜。
     return Container(
-      margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
-      child: GlassSurface(
-        borderRadius: BorderRadius.circular(999),
-        padding: EdgeInsets.symmetric(horizontal: 12.w),
-        child: TextField(
-          autofocus: true,
-          onChanged: (value) => setState(() => _searchQuery = value),
-          style: TextStyle(
-            fontSize: 14.sp,
-            color: context.tokens.ink,
+      margin: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 12.h),
+      height: 40.h,
+      decoration: BoxDecoration(
+        color: context.tokens.backgroundAlt,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: TextField(
+        autofocus: true,
+        onChanged: (value) => setState(() => _searchQuery = value),
+        style: TextStyle(fontSize: 15.sp, color: context.tokens.ink),
+        decoration: InputDecoration(
+          icon: Padding(
+            padding: EdgeInsets.only(left: 10.w),
+            child: Icon(CupertinoIcons.search,
+                size: 17.sp, color: context.tokens.inkSecondary),
           ),
-          decoration: InputDecoration(
-            icon: Icon(Icons.search_rounded,
-                size: 20.sp, color: context.tokens.inkSecondary),
-            hintText: '搜索攻略标题或目的地',
-            hintStyle:
-                TextStyle(fontSize: 14.sp, color: context.tokens.inkSecondary),
-            border: InputBorder.none,
-          ),
+          hintText: '搜索攻略标题或目的地',
+          hintStyle:
+              TextStyle(fontSize: 15.sp, color: context.tokens.inkSecondary),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(vertical: 10.h),
         ),
       ),
     );
   }
 
   Widget _buildTabBar(bool isDark) {
+    // iOS 分段控件：灰轨道 + 白色滑块（深色深灰轨道 + 浅灰滑块），
+    // 选中只加粗着墨，不用青绿填充。
+    final t = context.tokens;
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16.w),
+      margin: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 4.h),
+      padding: EdgeInsets.all(2.r),
       decoration: BoxDecoration(
-        color: context.tokens.card,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: context.tokens.outlineSoft),
+        color: t.backgroundAlt,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: TabBar(
         controller: _tabController,
         onTap: (index) => setState(() {}),
-        labelColor: context.tokens.buttonForeground,
-        unselectedLabelColor: context.tokens.inkSecondary,
-        labelStyle: TextStyle(
-          fontSize: 13.sp,
-          fontWeight: FontWeight.w600,
-        ),
-        unselectedLabelStyle: TextStyle(
-          fontSize: 13.sp,
-          fontWeight: FontWeight.w500,
-        ),
+        labelColor: t.ink,
+        unselectedLabelColor: t.inkSecondary,
+        labelStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+        unselectedLabelStyle:
+            TextStyle(fontSize: 13.sp, fontWeight: FontWeight.normal),
         indicator: BoxDecoration(
-          color: context.tokens.buttonTintStrong,
-          borderRadius: BorderRadius.circular(999),
+          color: t.isDark ? t.cardAlt : t.card,
+          borderRadius: BorderRadius.circular(8),
         ),
         indicatorSize: TabBarIndicatorSize.tab,
-        indicatorPadding: EdgeInsets.all(4.r),
         dividerColor: Colors.transparent,
-        tabs: _tabs.map((tab) => Tab(text: tab)).toList(),
-      ),
-    );
-  }
-
-  Widget _buildIconButton({
-    required IconData icon,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 44.w,
-        height: 44.w,
-        decoration: BoxDecoration(
-          color: context.tokens.card,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: context.tokens.outlineSoft),
-        ),
-        child: Icon(icon, size: 22.sp, color: context.tokens.ink),
+        labelPadding: EdgeInsets.zero,
+        tabs: _tabs.map((tab) => Tab(height: 30.h, text: tab)).toList(),
       ),
     );
   }
@@ -351,9 +326,7 @@ class _HomePageContentState extends State<HomePageContent>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const RouteMotif(),
-            SizedBox(height: 16.h),
-            Icon(Icons.cloud_off_outlined,
+            Icon(CupertinoIcons.cloud,
                 size: 44.sp, color: context.tokens.inkHint),
             SizedBox(height: 12.h),
             Text(
@@ -373,7 +346,7 @@ class _HomePageContentState extends State<HomePageContent>
             SizedBox(height: 20.h),
             FilledButton.icon(
               onPressed: () => provider.loadGuides(refresh: true),
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(CupertinoIcons.arrow_clockwise),
               label: const Text('重新加载'),
             ),
           ],
@@ -390,21 +363,10 @@ class _HomePageContentState extends State<HomePageContent>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const RouteMotif(),
-            SizedBox(height: 16.h),
-            Container(
-              width: 100.w,
-              height: 100.w,
-              decoration: BoxDecoration(
-                color: context.tokens.primary
-                    .withValues(alpha: isDark ? 0.2 : 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.filter_alt_outlined,
-                size: 48.sp,
-                color: context.tokens.primary,
-              ),
+            Icon(
+              CupertinoIcons.line_horizontal_3_decrease_circle,
+              size: 44.sp,
+              color: context.tokens.inkHint,
             ),
             SizedBox(height: 16.h),
             Text(
@@ -435,34 +397,19 @@ class _HomePageContentState extends State<HomePageContent>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const RouteMotif(width: 200, height: 52),
+          const RouteMotif(width: 180, height: 48),
           SizedBox(height: 20.h),
-          Container(
-            width: 120.w,
-            height: 120.w,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  context.tokens.primary.withValues(alpha: 0.2),
-                  context.tokens.primaryDeep.withValues(alpha: 0.2),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.map_outlined,
-              size: 60.sp,
-              color: context.tokens.primary,
-            ),
+          Icon(
+            CupertinoIcons.map,
+            size: 52.sp,
+            color: context.tokens.inkHint,
           ),
           SizedBox(height: 24.h),
           Text(
             '还没有攻略',
             style: TextStyle(
               fontSize: 20.sp,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: context.tokens.ink,
             ),
           ),
@@ -471,12 +418,13 @@ class _HomePageContentState extends State<HomePageContent>
             provider.isLocalMode
                 ? '游客模式也能创建，攻略只存在这台设备；\n也可以点右上角粘贴导入笔记'
                 : '点击下方按钮创建您的第一个旅行攻略，\n或点右上角粘贴导入笔记',
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 14.sp,
+              fontSize: 15.sp,
               color: context.tokens.inkSecondary,
             ),
           ),
-          SizedBox(height: 32.h),
+          SizedBox(height: 28.h),
           GestureDetector(
             onTap: () async {
               final guide = await CreateGuideDialog.show(context);
@@ -501,7 +449,7 @@ class _HomePageContentState extends State<HomePageContent>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add_rounded,
+                  Icon(CupertinoIcons.plus,
                       color: context.tokens.buttonForeground, size: 20.sp),
                   SizedBox(width: 8.w),
                   Text(
@@ -604,7 +552,7 @@ class _GuideCardState extends State<_GuideCard> {
         children: [
           // 图片或渐变背景
           _buildCoverThumbnail(),
-          SizedBox(width: 16.w),
+          SizedBox(width: 14.w),
           // 信息
           Expanded(
             child: Column(
@@ -615,8 +563,8 @@ class _GuideCardState extends State<_GuideCard> {
                 Text(
                   widget.guide.title ?? '未命名攻略',
                   style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w600,
                     color: context.tokens.ink,
                   ),
                   maxLines: 1,
@@ -627,8 +575,8 @@ class _GuideCardState extends State<_GuideCard> {
                 Row(
                   children: [
                     Icon(
-                      Icons.calendar_today_outlined,
-                      size: 12.sp,
+                      CupertinoIcons.calendar,
+                      size: 13.sp,
                       color: context.tokens.inkSecondary,
                     ),
                     SizedBox(width: 4.w),
@@ -639,7 +587,7 @@ class _GuideCardState extends State<_GuideCard> {
                           widget.guide.endDate,
                         ),
                         style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: 13.sp,
                           color: context.tokens.inkSecondary,
                         ),
                         maxLines: 1,
@@ -653,7 +601,7 @@ class _GuideCardState extends State<_GuideCard> {
                 Row(
                   children: [
                     Icon(
-                      Icons.place_outlined,
+                      CupertinoIcons.placemark,
                       size: 14.sp,
                       color: context.tokens.inkSecondary,
                     ),
@@ -679,9 +627,9 @@ class _GuideCardState extends State<_GuideCard> {
           // 更多菜单
           PopupMenuButton<String>(
             icon: Icon(
-              Icons.more_vert,
-              size: 22.sp,
-              color: context.tokens.inkSecondary,
+              CupertinoIcons.ellipsis,
+              size: 20.sp,
+              color: context.tokens.inkHint,
             ),
             onSelected: _handleMenuAction,
             itemBuilder: (context) => [
@@ -689,7 +637,7 @@ class _GuideCardState extends State<_GuideCard> {
                 value: 'edit',
                 child: Row(
                   children: [
-                    Icon(Icons.edit_outlined, size: 20),
+                    Icon(CupertinoIcons.pencil, size: 20),
                     SizedBox(width: 8),
                     Text('编辑'),
                   ],
@@ -699,7 +647,7 @@ class _GuideCardState extends State<_GuideCard> {
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_outline,
+                    Icon(CupertinoIcons.trash,
                         color: context.tokens.error, size: 20),
                     SizedBox(width: 8),
                     Text('删除', style: TextStyle(color: context.tokens.error)),
@@ -722,16 +670,16 @@ class _GuideCardState extends State<_GuideCard> {
         orElse: () => PresetAssets.defaultCovers.first,
       );
       return Container(
-        width: 72.w,
-        height: 72.w,
+        width: 64.w,
+        height: 64.w,
         decoration: BoxDecoration(
           gradient: preset.gradient,
-          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(
           preset.icon,
           color: Colors.white.withValues(alpha: 0.8),
-          size: 32.sp,
+          size: 28.sp,
         ),
       );
     }
@@ -743,11 +691,11 @@ class _GuideCardState extends State<_GuideCard> {
       if (widget.guide.coverImageUrl!.startsWith('/') ||
           widget.guide.coverImageUrl!.startsWith('file://')) {
         return ClipRRect(
-          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+          borderRadius: BorderRadius.circular(12),
           child: Image.file(
             File(widget.guide.coverImageUrl!),
-            width: 72.w,
-            height: 72.w,
+            width: 64.w,
+            height: 64.w,
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => _buildDefaultThumbnail(),
           ),
@@ -756,7 +704,7 @@ class _GuideCardState extends State<_GuideCard> {
 
       // 网络图片
       return ClipRRect(
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        borderRadius: BorderRadius.circular(12),
         child: Image.network(
           widget.guide.coverImageUrl!,
           width: 72.w,
@@ -778,12 +726,12 @@ class _GuideCardState extends State<_GuideCard> {
       height: 72.w,
       decoration: BoxDecoration(
         color: context.tokens.buttonTintStrong,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
-        Icons.place_rounded,
+        CupertinoIcons.placemark_fill,
         color: context.tokens.buttonForeground,
-        size: 32.sp,
+        size: 28.sp,
       ),
     );
   }

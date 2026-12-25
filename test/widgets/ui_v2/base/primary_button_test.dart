@@ -1,4 +1,5 @@
 // test/widgets/ui_v2/base/primary_button_test.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,7 +48,8 @@ void main() {
       expect(pressed, true);
     });
 
-    testWidgets('shows loading indicator when isLoading is true', (tester) async {
+    testWidgets('shows loading indicator when isLoading is true',
+        (tester) async {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           PrimaryButton(
@@ -73,10 +75,12 @@ void main() {
       );
 
       final container = tester.widget<Container>(
-        find.descendant(
-          of: find.byType(PrimaryButton),
-          matching: find.byType(Container),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(PrimaryButton),
+              matching: find.byType(Container),
+            )
+            .first,
       );
 
       final decoration = container.decoration as BoxDecoration;
@@ -84,7 +88,8 @@ void main() {
       expect(decoration.color!.a, lessThan(0.3));
     });
 
-    testWidgets('does not call onPressed when disabled (onPressed is null)', (tester) async {
+    testWidgets('does not call onPressed when disabled (onPressed is null)',
+        (tester) async {
       var pressed = false;
 
       await tester.pumpWidget(
@@ -122,13 +127,13 @@ void main() {
         wrapWithScreenUtil(
           PrimaryButton(
             text: 'With Icon',
-            icon: Icons.add,
+            icon: CupertinoIcons.plus,
             onPressed: () {},
           ),
         ),
       );
 
-      expect(find.byIcon(Icons.add), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.plus), findsOneWidget);
       expect(find.text('With Icon'), findsOneWidget);
     });
 

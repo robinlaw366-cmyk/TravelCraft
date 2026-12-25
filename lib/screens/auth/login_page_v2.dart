@@ -1,4 +1,5 @@
 // lib/screens/auth/login_page_v2.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -10,10 +11,9 @@ import '../../theme/design_tokens.dart';
 import '../../widgets/ui_v2/base/primary_button.dart';
 import '../../widgets/common/app_toast.dart';
 import '../../theme/app_tokens.dart';
-import '../../widgets/ui/map_ambience_background.dart';
 
-/// 登录页面 - 森绿色系 + 毛玻璃效果
-/// 单屏适配，参考业界标准设计
+/// 登录页面 - iOS 无卡布局：中性分组底 + 顶部景深、左对齐大标题、
+/// 浅灰分组字段（圆角 10）、克制 tint 主按钮、微信入口缩小。
 class LoginPageV2 extends StatefulWidget {
   const LoginPageV2({super.key});
 
@@ -128,40 +128,86 @@ class _LoginPageV2State extends State<LoginPageV2>
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: context.tokens.softGradient,
-        ),
-        child: SafeArea(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
+      body: SafeArea(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24.w),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 48.h),
-                _buildLogo(),
-                SizedBox(height: 32.h),
-                Padding(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: DesignTokens.spacingLg),
-                  child: _buildLoginCard(context),
+                SizedBox(height: 56.h),
+                // 品牌：小 tint 圆 + 左对齐大标题（无 logo 大卡）。
+                Container(
+                  width: 56.w,
+                  height: 56.w,
+                  decoration: BoxDecoration(
+                    color: t.buttonTint,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(CupertinoIcons.airplane,
+                      size: 26.sp, color: t.primary),
                 ),
                 SizedBox(height: 20.h),
-                TextButton.icon(
-                  onPressed: _enterGuest,
-                  icon: Icon(Icons.explore_outlined,
-                      color: context.tokens.buttonForeground, size: 20.sp),
-                  label: Text(
-                    '先逛逛 · 游客模式（只存在这台设备）',
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      color: context.tokens.buttonForeground,
-                      fontWeight: FontWeight.w600,
+                Text(
+                  '旅记',
+                  style: TextStyle(
+                    fontSize: 34.sp,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.6,
+                    height: 1.15,
+                    color: t.ink,
+                  ),
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  '发现世界，记录美好',
+                  style: TextStyle(fontSize: 15.sp, color: t.inkSecondary),
+                ),
+                SizedBox(height: 40.h),
+                Text(
+                  '欢迎回来',
+                  style: TextStyle(
+                    fontSize: 22.sp,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.3,
+                    color: t.ink,
+                  ),
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  '登录开启您的旅行计划',
+                  style: TextStyle(fontSize: 15.sp, color: t.inkSecondary),
+                ),
+                SizedBox(height: 20.h),
+                _buildPhoneInput(false),
+                SizedBox(height: 12.h),
+                _buildCodeInput(false),
+                SizedBox(height: 20.h),
+                PrimaryButton(
+                  text: '登录',
+                  onPressed: _loginWithPhone,
+                  width: double.infinity,
+                ),
+                SizedBox(height: 8.h),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _enterGuest,
+                    icon: Icon(CupertinoIcons.compass,
+                        color: t.primary, size: 18.sp),
+                    label: Text(
+                      '先逛逛 · 游客模式（只存在这台设备）',
+                      style: TextStyle(
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w500,
+                          color: t.primary),
                     ),
                   ),
                 ),
+                SizedBox(height: 16.h),
+                _buildOtherLogin(false),
                 const Spacer(),
                 _buildAgreementCheckbox(),
                 SizedBox(height: 20.h),
@@ -173,101 +219,13 @@ class _LoginPageV2State extends State<LoginPageV2>
     );
   }
 
-  Widget _buildLogo() {
-    return Column(
-      children: [
-        Container(
-          width: 72.w,
-          height: 72.w,
-          decoration: BoxDecoration(
-            color: context.tokens.card,
-            borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-            boxShadow: context.tokens.cardShadow,
-          ),
-          child: Icon(
-            Icons.flight_takeoff_rounded,
-            size: 40.sp,
-            color: context.tokens.primary,
-          ),
-        ),
-        SizedBox(height: 16.h),
-        Text(
-          'TravelCraft',
-          style: TextStyle(
-            fontSize: 26.sp,
-            fontWeight: FontWeight.bold,
-            color: context.tokens.ink,
-            letterSpacing: 1.5,
-          ),
-        ),
-        SizedBox(height: 6.h),
-        Text(
-          '发现世界，记录美好',
-          style: TextStyle(
-            fontSize: 14.sp,
-            color: context.tokens.inkSecondary,
-          ),
-        ),
-        SizedBox(height: 12.h),
-        const RouteMotif(width: 150, height: 36),
-      ],
-    );
-  }
-
-  Widget _buildLoginCard(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(DesignTokens.spacingMd),
-      decoration: BoxDecoration(
-        color: context.tokens.card,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        boxShadow: context.tokens.cardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '欢迎回来',
-            style: TextStyle(
-              fontSize: 22.sp,
-              fontWeight: FontWeight.bold,
-              color: context.tokens.ink,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            '登录开启您的旅行计划',
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: context.tokens.inkSecondary,
-            ),
-          ),
-          SizedBox(height: 24.h),
-          _buildPhoneInput(isDark),
-          SizedBox(height: 14.h),
-          _buildCodeInput(isDark),
-          SizedBox(height: 24.h),
-          PrimaryButton(
-            text: '登录',
-            onPressed: _loginWithPhone,
-            width: double.infinity,
-          ),
-          SizedBox(height: 20.h),
-          _buildOtherLogin(isDark),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPhoneInput(bool isDark) {
     return Container(
-      height: 46.h,
+      height: 52.h,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: context.tokens.cardAlt,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+        color: context.tokens.backgroundAlt,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: TextField(
         controller: _phoneController,
@@ -278,23 +236,24 @@ class _LoginPageV2State extends State<LoginPageV2>
           color: context.tokens.ink,
         ),
         decoration: InputDecoration(
+          filled: false,
+          isDense: true,
           hintText: '请输入手机号',
           hintStyle: TextStyle(
-            fontSize: 14.sp,
+            fontSize: 15.sp,
             color: context.tokens.inkSecondary.withValues(alpha: 0.6),
           ),
           prefixIcon: Icon(
-            Icons.phone_android_outlined,
-            color: context.tokens.primary,
-            size: 22.sp,
+            CupertinoIcons.device_phone_portrait,
+            color: context.tokens.inkSecondary,
+            size: 20.sp,
           ),
           prefixIconConstraints: BoxConstraints(minWidth: 48.w),
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           counterText: '',
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: 12.w,
-            vertical: 14.h,
-          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
         ),
       ),
     );
@@ -305,10 +264,11 @@ class _LoginPageV2State extends State<LoginPageV2>
       children: [
         Expanded(
           child: Container(
-            height: 46.h,
+            height: 52.h,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: context.tokens.cardAlt,
-              borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+              color: context.tokens.backgroundAlt,
+              borderRadius: BorderRadius.circular(10),
             ),
             child: TextField(
               controller: _codeController,
@@ -319,23 +279,24 @@ class _LoginPageV2State extends State<LoginPageV2>
                 color: context.tokens.ink,
               ),
               decoration: InputDecoration(
+                filled: false,
+                isDense: true,
                 hintText: '请输入验证码',
                 hintStyle: TextStyle(
-                  fontSize: 14.sp,
+                  fontSize: 15.sp,
                   color: context.tokens.inkSecondary.withValues(alpha: 0.6),
                 ),
                 prefixIcon: Icon(
-                  Icons.lock_outline,
-                  color: context.tokens.primary,
-                  size: 22.sp,
+                  CupertinoIcons.lock,
+                  color: context.tokens.inkSecondary,
+                  size: 20.sp,
                 ),
                 prefixIconConstraints: BoxConstraints(minWidth: 48.w),
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 counterText: '',
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 14.h,
-                ),
+                contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
               ),
             ),
           ),
@@ -343,17 +304,16 @@ class _LoginPageV2State extends State<LoginPageV2>
         GestureDetector(
           onTap: _countdown > 0 ? null : _sendCode,
           child: Container(
-            height: 46.h,
+            height: 52.h,
             padding: EdgeInsets.symmetric(horizontal: 14.w),
             alignment: Alignment.center,
             child: Text(
               _countdown > 0 ? '${_countdown}s后重发' : '获取验证码',
               style: TextStyle(
-                fontSize: 14.sp,
+                fontSize: 15.sp,
                 color: _countdown > 0
                     ? context.tokens.inkSecondary
                     : context.tokens.primary,
-                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -385,17 +345,29 @@ class _LoginPageV2State extends State<LoginPageV2>
             ),
           ],
         ),
-        SizedBox(height: 20.h),
+        SizedBox(height: 14.h),
         GestureDetector(
           onTap: _loginWithWechat,
-          child: Container(
-            width: 52.w,
-            height: 52.w,
-            decoration: BoxDecoration(
-              color: const Color(0xFF07C160), // 微信品牌绿（第三方品牌色，不入令牌）
-              borderRadius: BorderRadius.circular(26.w),
-            ),
-            child: Icon(Icons.chat, color: Colors.white, size: 28.sp),
+          behavior: HitTestBehavior.opaque,
+          child: Column(
+            children: [
+              Container(
+                width: 44.w,
+                height: 44.w,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF07C160), // 微信品牌绿（第三方品牌色，不入令牌）
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(CupertinoIcons.chat_bubble_fill,
+                    color: Colors.white, size: 22.sp),
+              ),
+              SizedBox(height: 6.h),
+              Text(
+                '微信登录',
+                style: TextStyle(
+                    fontSize: 13.sp, color: context.tokens.inkSecondary),
+              ),
+            ],
           ),
         ),
       ],
@@ -423,7 +395,8 @@ class _LoginPageV2State extends State<LoginPageV2>
                 borderRadius: BorderRadius.circular(3.r),
               ),
               child: _agreed
-                  ? Icon(Icons.check, size: 14.sp, color: Colors.white)
+                  ? Icon(CupertinoIcons.checkmark,
+                      size: 14.sp, color: Colors.white)
                   : null,
             ),
           ),
@@ -434,7 +407,7 @@ class _LoginPageV2State extends State<LoginPageV2>
               child: Text.rich(
                 TextSpan(
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 12.sp,
                     color: context.tokens.inkSecondary,
                   ),
                   children: [

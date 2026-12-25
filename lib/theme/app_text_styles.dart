@@ -8,39 +8,41 @@ class AppTextStyles {
 
   static const TextStyle headline1 = TextStyle(
     fontSize: 28,
-    fontWeight: FontWeight.bold,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.4,
     color: DesignTokens.textPrimary,
   );
 
   static const TextStyle headline2 = TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.bold,
+    fontSize: 22,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
     color: DesignTokens.textPrimary,
   );
 
   static const TextStyle headline3 = TextStyle(
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: FontWeight.w600,
     color: DesignTokens.textPrimary,
   );
 
   static const TextStyle body1 = TextStyle(
-    fontSize: 16,
+    fontSize: 17,
     color: DesignTokens.textPrimary,
   );
 
   static const TextStyle body2 = TextStyle(
-    fontSize: 14,
+    fontSize: 15,
     color: DesignTokens.textSecondary,
   );
 
   static const TextStyle caption = TextStyle(
-    fontSize: 12,
+    fontSize: 13,
     color: DesignTokens.textSecondary,
   );
 
   static const TextStyle button = TextStyle(
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: FontWeight.w600,
     color: Colors.white,
   );

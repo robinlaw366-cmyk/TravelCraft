@@ -1,4 +1,5 @@
 // test/widgets/ui_v2/feature/guide_card_test.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,7 +113,7 @@ void main() {
       await tester.pumpWidget(wrapWithScreenUtil(GuideCard(guide: guide)));
       await tester.pump();
 
-      expect(find.byIcon(Icons.map), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.map_fill), findsOneWidget);
     });
   });
 }

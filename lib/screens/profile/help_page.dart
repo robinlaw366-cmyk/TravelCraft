@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -81,11 +82,11 @@ class HelpPage extends StatelessWidget {
           SizedBox(height: 24.h),
           Card(
             child: ListTile(
-              leading: Icon(Icons.feedback_outlined,
+              leading: Icon(CupertinoIcons.ellipses_bubble,
                   color: context.tokens.primaryDeep),
               title: const Text('意见反馈'),
               subtitle: const Text('复制反馈模板，粘贴到任意渠道发送给我们'),
-              trailing: const Icon(Icons.copy_outlined),
+              trailing: const Icon(CupertinoIcons.doc_on_doc),
               onTap: () async {
                 await Clipboard.setData(const ClipboardData(
                   text: '【TravelCraft 反馈】\n'

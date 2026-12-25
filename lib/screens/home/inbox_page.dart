@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
@@ -192,7 +193,7 @@ class _InboxPageState extends State<InboxPage> {
                   final guide = guides[index];
                   return ListTile(
                     leading: Icon(
-                      Icons.menu_book_outlined,
+                      CupertinoIcons.book,
                       color: tokens.primary,
                     ),
                     title: Text(
@@ -365,7 +366,7 @@ class _InboxPageState extends State<InboxPage> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.inbox_outlined,
+                  CupertinoIcons.tray,
                   size: 34.sp,
                   color: tokens.primary,
                 ),
@@ -460,7 +461,7 @@ class _InboxPageState extends State<InboxPage> {
               else
                 TextButton.icon(
                   onPressed: () => _convert(fragment),
-                  icon: Icon(Icons.move_to_inbox_outlined, size: 18.sp),
+                  icon: Icon(CupertinoIcons.tray_arrow_down, size: 18.sp),
                   label: const Text('转入攻略'),
                   style: TextButton.styleFrom(
                     foregroundColor: tokens.primary,
@@ -468,7 +469,7 @@ class _InboxPageState extends State<InboxPage> {
                 ),
               IconButton(
                 onPressed: converting ? null : () => _remove(fragment),
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(CupertinoIcons.trash),
                 iconSize: 20.sp,
                 color: tokens.inkSecondary,
                 tooltip: '删除',

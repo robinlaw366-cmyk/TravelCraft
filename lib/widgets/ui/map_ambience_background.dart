@@ -2,11 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_tokens.dart';
 
-/// 极浅地图感背景分层：浅薄荷底 + 低透明水蓝/公园绿/沙黄氛围色块
-/// + 一条极淡的珊瑚虚线路线。只做氛围，不进正文卡片。
+/// 页面底：iOS 中性分组底 + 顶部景深层。
+///
+/// 再设计要点（docs/design/ios-fidelity-audit.md）：旧版全屏浅薄荷染色 +
+/// 全屏虚线路线，玻璃下只有同色底，透明感无从显现。新版：
+/// - 主体是中性分组底（浅 #EEF2F0 / 深纯黑），不染色；
+/// - 氛围色（地图水蓝/公园绿/沙黄，低饱和）只进顶部约 40% 的景深层，
+///   让顶栏/大标题区玻璃按钮下有真实色块透出，向下羽化到分组底；
+/// - 底部留一抹极淡色块，悬浮底栏胶囊下有内容色透出；
+/// - 不再画全屏路线母题（装饰感强于系统感），路线只留空状态。
 ///
 /// 在 app builder 层铺在 Navigator 之下（Scaffold 透明），全 app 一致；
-/// 深色下自动换成深地图层色。静态绘制 + RepaintBoundary，不随滚动重绘。
+/// 静态绘制 + RepaintBoundary，不随滚动重绘。滚动内容（白分组卡）从
+/// 悬浮底栏/玻璃顶栏下滚过，是玻璃景深的主要来源。
 class MapAmbienceBackground extends StatelessWidget {
   final Widget child;
   const MapAmbienceBackground({super.key, required this.child});
@@ -33,17 +41,13 @@ class _AmbiencePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 底：浅薄荷（深色为深底），顶部略亮做分层。
-    final base = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [t.background, t.backgroundAlt],
-      ).createShader(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, base);
+    final w = size.width;
+    final h = size.height;
+    final dark = t.isDark;
 
-    // 氛围色块：水蓝（右上）、公园绿（左下）、沙黄（右下小块）、陆地（左上）。
-    // 径向渐变羽化，alpha 压低，保证正文对比度不受影响（卡片不透明）。
+    // 中性分组底（纯色，不渐变染色）。
+    canvas.drawRect(Offset.zero & size, Paint()..color = t.background);
+
     void blob(Offset center, double radius, Color color, double alpha) {
       final paint = Paint()
         ..shader = RadialGradient(
@@ -55,36 +59,15 @@ class _AmbiencePainter extends CustomPainter {
       canvas.drawCircle(center, radius, paint);
     }
 
-    final w = size.width;
-    final h = size.height;
-    final dark = t.isDark;
-    blob(Offset(w * 1.02, h * 0.04), w * 0.85, t.mapWater, dark ? 0.55 : 0.42);
-    blob(Offset(w * -0.12, h * 0.88), w * 0.95, t.mapPark, dark ? 0.5 : 0.38);
-    blob(Offset(w * 1.05, h * 0.96), w * 0.6, t.mapSand, dark ? 0.4 : 0.32);
-    blob(Offset(w * -0.05, h * 0.22), w * 0.55, t.mapLand, dark ? 0.45 : 0.4);
+    // 顶部景深层：水蓝（右上）、公园绿（左上）、沙黄（中上小块），
+    // 羽化半径控制在顶部约 42% 内，中段回归中性分组底。
+    blob(Offset(w * 1.08, h * -0.06), w * 0.62, t.mapWater, dark ? 0.7 : 0.34);
+    blob(Offset(w * -0.18, h * 0.02), w * 0.55, t.mapPark, dark ? 0.65 : 0.30);
+    blob(Offset(w * 0.55, h * -0.14), w * 0.4, t.mapSand, dark ? 0.45 : 0.24);
 
-    // 极淡珊瑚虚线路线：从左下蜿蜒到右上，带两个标记点。
-    final route = Path()
-      ..moveTo(w * 0.06, h * 0.97)
-      ..cubicTo(w * 0.3, h * 0.82, w * 0.18, h * 0.62, w * 0.44, h * 0.5)
-      ..cubicTo(w * 0.68, h * 0.39, w * 0.6, h * 0.2, w * 0.92, h * 0.08);
-    final dashPaint = Paint()
-      ..color = t.accent.withValues(alpha: dark ? 0.16 : 0.14)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    for (final metric in route.computeMetrics()) {
-      var dist = 0.0;
-      while (dist < metric.length) {
-        final end = (dist + 7).clamp(0.0, metric.length);
-        canvas.drawPath(metric.extractPath(dist, end), dashPaint);
-        dist += 14;
-      }
-    }
-    final dotPaint = Paint()
-      ..color = t.accent.withValues(alpha: dark ? 0.35 : 0.3);
-    canvas.drawCircle(Offset(w * 0.06, h * 0.97), 4, dotPaint);
-    canvas.drawCircle(Offset(w * 0.92, h * 0.08), 4, dotPaint);
+    // 底部一抹：悬浮底栏胶囊下透出极淡公园绿/水蓝，不抢内容。
+    blob(Offset(w * 0.12, h * 1.08), w * 0.65, t.mapPark, dark ? 0.4 : 0.18);
+    blob(Offset(w * 0.95, h * 1.10), w * 0.55, t.mapWater, dark ? 0.4 : 0.18);
   }
 
   @override
@@ -92,7 +75,7 @@ class _AmbiencePainter extends CustomPainter {
       old.t.brightness != t.brightness || old.t.background != t.background;
 }
 
-/// 路线母题小组件：珊瑚虚线 + 起终标记点，用于空状态/详情时间线点缀。
+/// 路线母题小组件：珊瑚虚线 + 起终标记点，只用于空状态点缀。
 class RouteMotif extends StatelessWidget {
   final double width;
   final double height;

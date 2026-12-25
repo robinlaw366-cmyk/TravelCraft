@@ -15,12 +15,12 @@ class AppColors {
   static const Color accent = Color(0xFFD94F26);
   static const Color accentLight = Color(0xFFFBE3D9);
 
-  static const Color background = Color(0xFFE9F0ED);
+  static const Color background = Color(0xFFEEF2F0);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color card = Color(0xFFFFFFFF);
 
-  static const Color textPrimary = Color(0xFF12211D);
-  static const Color textSecondary = Color(0xFF52665F);
+  static const Color textPrimary = Color(0xFF161C1A);
+  static const Color textSecondary = Color(0xFF57665F);
   static const Color textHint = Color(0xFF7C8F87);
 
   static const Color success = Color(0xFF1E7A46);
@@ -31,7 +31,7 @@ class AppColors {
   static const Color foodCard = Color(0xFFD94F26);
   static const Color hotelCard = Color(0xFF7C5AA6);
   static const Color transportCard = Color(0xFF2E7FA3);
-  static const Color noteCard = Color(0xFF52665F);
+  static const Color noteCard = Color(0xFF57665F);
 
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/card_item.dart';
@@ -176,13 +177,13 @@ class _TransportDialogState extends State<TransportDialog> {
                   '编辑交通',
                   style: TextStyle(
                     fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: context.tokens.ink,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close,
+                  icon: Icon(CupertinoIcons.xmark,
                       size: 24.sp, color: context.tokens.inkSecondary),
                 ),
               ],
@@ -214,7 +215,7 @@ class _TransportDialogState extends State<TransportDialog> {
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12.w),
-                    child: Icon(Icons.arrow_forward,
+                    child: Icon(CupertinoIcons.arrow_right,
                         size: 20.sp, color: context.tokens.primary),
                   ),
                   Expanded(
@@ -337,7 +338,7 @@ class _TransportDialogState extends State<TransportDialog> {
                         ? Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.straighten_rounded,
+                              Icon(CupertinoIcons.resize_h,
                                   size: 18.sp, color: context.tokens.primary),
                               SizedBox(width: 4.w),
                               Text(
@@ -348,7 +349,7 @@ class _TransportDialogState extends State<TransportDialog> {
                                 ),
                               ),
                               SizedBox(width: 16.w),
-                              Icon(Icons.schedule_rounded,
+                              Icon(CupertinoIcons.clock,
                                   size: 18.sp, color: context.tokens.primary),
                               SizedBox(width: 4.w),
                               Text(

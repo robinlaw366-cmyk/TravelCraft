@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -14,12 +15,11 @@ import '../home/home_page_content.dart';
 import '../profile/profile_page_content.dart';
 import '../../theme/app_tokens.dart';
 
-/// 主页面 - 带底部导航栏
+/// 主页面 - 悬浮玻璃胶囊底栏（iOS 形态）
 ///
-/// 包含三个 Tab:
-/// - 首页: 攻略列表
-/// - 创建: 中间凸起按钮，快速创建攻略
-/// - 我的: 个人中心
+/// - 首页 / 我的两个 Tab，选中只着色 + 极淡胶囊；
+/// - 中央创建钮融入胶囊高度（小圆玻璃钮），不再大凸起；
+/// - 胶囊左右内缩、底部悬空，内容滚动从其下透出。
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
 
@@ -70,7 +70,7 @@ class _MainPageState extends State<MainPage> {
       builder: (context) => GlassDialog(
         title: Row(
           children: [
-            Icon(Icons.info_outline, color: context.tokens.primary),
+            Icon(CupertinoIcons.info_circle, color: context.tokens.primary),
             SizedBox(width: 8.w),
             const Text('登录已过期'),
           ],
@@ -108,13 +108,13 @@ class _MainPageState extends State<MainPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.add_circle_outline_rounded),
+              leading: const Icon(CupertinoIcons.plus_circle),
               title: const Text('新建攻略'),
               subtitle: const Text('手动填写标题、目的地和日期'),
               onTap: () => Navigator.of(sheetContext).pop('create'),
             ),
             ListTile(
-              leading: const Icon(Icons.content_paste_rounded),
+              leading: const Icon(CupertinoIcons.doc_on_clipboard),
               title: const Text('粘贴导入'),
               subtitle: const Text('把笔记或聊天记录粘贴进来，自动抽地点'),
               onTap: () => Navigator.of(sheetContext).pop('paste'),
@@ -162,37 +162,35 @@ class _MainPageState extends State<MainPage> {
   }
 
   Widget _buildGlassNavigationBar() {
-    // 液态玻璃悬浮底栏：选中胶囊弹性滑动；与创建按钮玻璃环同属一个
-    // BackdropGroup，共享一次 backdrop 采样。
+    // 悬浮玻璃胶囊：左右内缩 20、底部悬空（贴合安全区），全圆角；
+    // 与中央创建钮同属一个 BackdropGroup，共享一次 backdrop 采样。
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return BackdropGroup(
       child: Container(
-        height: 80.h,
-        margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+        height: 64.h,
+        margin: EdgeInsets.fromLTRB(
+            20.w, 0, 20.w, bottomInset > 0 ? bottomInset + 2 : 14.h),
         child: Stack(
-          clipBehavior: Clip.none,
           children: [
             GlassNavBar(
-              height: 80.h,
-              centerGapWidth: 80.w,
+              height: 64.h,
+              centerGapWidth: 64.w,
               currentIndex: _currentIndex,
               onTap: _onTabChanged,
               tabs: const [
                 GlassNavTab(
-                  icon: Icons.map_outlined,
-                  activeIcon: Icons.map,
+                  icon: CupertinoIcons.map,
+                  activeIcon: CupertinoIcons.map_fill,
                   label: '首页',
                 ),
                 GlassNavTab(
-                  icon: Icons.person_outline,
-                  activeIcon: Icons.person,
+                  icon: CupertinoIcons.person,
+                  activeIcon: CupertinoIcons.person_fill,
                   label: '我的',
                 ),
               ],
             ),
-            Positioned(
-              top: -20.h,
-              left: 0,
-              right: 0,
+            Positioned.fill(
               child: Center(child: _buildCreateButton()),
             ),
           ],
@@ -202,28 +200,24 @@ class _MainPageState extends State<MainPage> {
   }
 
   Widget _buildCreateButton() {
-    // FAB 角色：外层玻璃圆环 + 内层透明 tint 圆（收敛实心青绿）。
+    // 中央创建钮融入胶囊：48 小圆 tint 钮，不凸出胶囊轮廓。
     return Semantics(
       button: true,
       label: '新建攻略',
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: _onCreateTap,
-        child: GlassSurface(
-          borderRadius: BorderRadius.circular(999),
-          backdrop: GlassBackdrop.map,
-          padding: EdgeInsets.all(5.w),
-          child: Container(
-            width: 56.w,
-            height: 56.w,
-            decoration: BoxDecoration(
-              color: context.tokens.buttonTintStrong,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.add_rounded,
-              color: context.tokens.buttonForeground,
-              size: 32.sp,
-            ),
+        child: Container(
+          width: 48.w,
+          height: 48.w,
+          decoration: BoxDecoration(
+            color: context.tokens.buttonTintStrong,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            CupertinoIcons.plus,
+            color: context.tokens.buttonForeground,
+            size: 24.sp,
           ),
         ),
       ),

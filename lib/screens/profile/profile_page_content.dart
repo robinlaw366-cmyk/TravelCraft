@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -23,6 +24,7 @@ import '../../services/guest_merge_service.dart';
 import '../../widgets/common/confirm_dialog.dart';
 import 'settings_page.dart';
 import '../../theme/app_tokens.dart';
+import '../../widgets/ui/ios_grouped_list.dart';
 
 /// 个人中心内容 (不含 Scaffold，用于嵌入 MainPage)
 class ProfilePageContent extends StatefulWidget {
@@ -191,21 +193,19 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
               children: [
                 // 标题栏
                 Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: DesignTokens.spacingMd,
-                    vertical: 12.h,
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        '个人中心',
-                        style: TextStyle(
-                          fontSize: 22.sp,
-                          fontWeight: FontWeight.bold,
-                          color: context.tokens.ink,
-                        ),
+                  padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 6.h),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '我的',
+                      style: TextStyle(
+                        fontSize: 34.sp,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
+                        height: 1.15,
+                        color: context.tokens.ink,
                       ),
-                    ],
+                    ),
                   ),
                 ),
                 SizedBox(height: 8.h),
@@ -226,30 +226,32 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                 _buildMenuCard(context, themeProvider, isDark),
                 SizedBox(height: 24.h),
 
-                // 退出按钮
+                // 退出/登录：iOS 分组白行，居中文字（退出红、登录主色）。
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24.w),
-                  child: OutlinedButton(
-                    onPressed: auth.isLoggedIn
-                        ? () => _logout(context)
-                        : () => context.go('/login'),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: context.tokens.buttonTint,
-                      foregroundColor: auth.isLoggedIn
-                          ? context.tokens.error
-                          : context.tokens.buttonForeground,
-                      side: BorderSide(
-                          color: auth.isLoggedIn
-                              ? context.tokens.error.withValues(alpha: 0.4)
-                              : context.tokens.buttonBorder,
-                          width: 1),
-                      minimumSize: Size(double.infinity, 48.h),
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(DesignTokens.radiusMd),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
+                  child: Material(
+                    color: context.tokens.card,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      onTap: auth.isLoggedIn
+                          ? () => _logout(context)
+                          : () => context.go('/login'),
+                      child: SizedBox(
+                        height: 50.h,
+                        child: Center(
+                          child: Text(
+                            auth.isLoggedIn ? '退出登录' : '登录并云端同步',
+                            style: TextStyle(
+                              fontSize: 17.sp,
+                              color: auth.isLoggedIn
+                                  ? context.tokens.error
+                                  : context.tokens.primary,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    child: Text(auth.isLoggedIn ? '退出登录' : '登录并云端同步'),
                   ),
                 ),
                 SizedBox(height: 100.h), // 底部安全区域
@@ -266,13 +268,13 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
       margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
       padding: EdgeInsets.all(14.r),
       decoration: BoxDecoration(
-        color: context.tokens.primaryContainer.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        color: context.tokens.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Row(
         children: [
-          Icon(Icons.cloud_upload_outlined,
-              color: context.tokens.primary, size: 22.sp),
+          Icon(CupertinoIcons.cloud_upload,
+              color: context.tokens.inkSecondary, size: 20.sp),
           SizedBox(width: 12.w),
           Expanded(
             child: Text(
@@ -295,124 +297,84 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
 
   Widget _buildGlassUserCard(
       BuildContext context, AuthProvider auth, bool isDark) {
-    // 从云端加载的头像信息
+    // iOS 分组用户卡：白色分组卡靠底色差分层，无渐变无描边；
+    // 名字 20 semibold，状态 13 次级纯文本，右侧灰 chevron。
     final avatarPresetId = _userProfile?.avatarPresetId;
     final avatarUrl = _userProfile?.avatarUrl;
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
-      child: Container(
-        padding: EdgeInsets.all(20.r),
-        decoration: BoxDecoration(
-          gradient: context.tokens.softGradient,
-          borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-          border: Border.all(
-            color: context.tokens.buttonBorder,
-            width: 1.5,
-          ),
-        ),
-        child: Row(
-          children: [
-            // 头像 - 可点击更换
-            GestureDetector(
-              onTap: () {
-                AvatarPicker.show(
-                  context: context,
-                  currentAvatarUrl: avatarUrl,
-                  currentPresetId: avatarPresetId,
-                  onAvatarSelected: (url, presetId) {
-                    _handleAvatarSelected(context, url, presetId);
-                  },
-                );
-              },
-              child: Stack(
-                children: [
-                  _buildAvatarWidget(avatarUrl, avatarPresetId, 64.w),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      padding: EdgeInsets.all(4.r),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.edit,
-                        size: 14.sp,
-                        color: context.tokens.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(width: 16.w),
-            // 用户信息
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    auth.isLoggedIn
-                        ? (_userProfile?.nickname ?? auth.nickname ?? '旅行者')
-                        : '游客',
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: context.tokens.ink,
-                    ),
-                  ),
-                  SizedBox(height: 6.h),
-                  Container(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: context.tokens.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () {
+              AvatarPicker.show(
+                context: context,
+                currentAvatarUrl: avatarUrl,
+                currentPresetId: avatarPresetId,
+                onAvatarSelected: (url, presetId) {
+                  _handleAvatarSelected(context, url, presetId);
+                },
+              );
+            },
+            child: Stack(
+              children: [
+                _buildAvatarWidget(avatarUrl, avatarPresetId, 60.w),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: EdgeInsets.all(3.r),
                     decoration: BoxDecoration(
-                      color: context.tokens.buttonTint,
-                      borderRadius: BorderRadius.circular(10.r),
+                      color: context.tokens.card,
+                      shape: BoxShape.circle,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.phone_android_rounded,
-                          size: 14.sp,
-                          color: context.tokens.inkSecondary,
-                        ),
-                        SizedBox(width: 4.w),
-                        Flexible(
-                          child: Text(
-                            auth.isLoggedIn ? '已绑定' : '游客模式 · 只存在这台设备',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: context.tokens.inkSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Icon(
+                      CupertinoIcons.pencil,
+                      size: 11.sp,
+                      color: context.tokens.inkSecondary,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            // 编辑按钮
-            Container(
-              width: 40.w,
-              height: 40.w,
-              decoration: BoxDecoration(
-                color: context.tokens.buttonTint,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.edit_outlined,
-                color: context.tokens.ink,
-                size: 18.sp,
-              ),
+          ),
+          SizedBox(width: 14.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  auth.isLoggedIn
+                      ? (_userProfile?.nickname ?? auth.nickname ?? '旅行者')
+                      : '游客',
+                  style: TextStyle(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w600,
+                    color: context.tokens.ink,
+                  ),
+                ),
+                SizedBox(height: 3.h),
+                Text(
+                  auth.isLoggedIn ? '已绑定 · 云端同步中' : '游客模式 · 只存在这台设备',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: context.tokens.inkSecondary,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Icon(CupertinoIcons.chevron_right,
+              size: 15.sp, color: context.tokens.inkHint),
+        ],
       ),
     );
   }
@@ -508,230 +470,137 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
-      padding: EdgeInsets.all(16.r),
+      padding: EdgeInsets.symmetric(vertical: 16.h),
       decoration: BoxDecoration(
         color: context.tokens.card,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _buildStatItem(
-            icon: Icons.map_outlined,
-            label: '我的攻略',
-            value: '${guideProvider.guides.length}',
-            color: context.tokens.primary,
-            isDark: isDark,
-          ),
+              label: '我的攻略', value: '${guideProvider.guides.length}'),
           Container(
-              width: 1.w, height: 36.h, color: context.tokens.outlineSoft),
-          _buildStatItem(
-            icon: Icons.place_outlined,
-            label: '去过的城市',
-            value: '${footprint.cities}',
-            color: context.tokens.primaryDeep,
-            isDark: isDark,
-          ),
+              width: 0.5, height: 36.h, color: context.tokens.outlineSoft),
+          _buildStatItem(label: '去过的城市', value: '${footprint.cities}'),
           Container(
-              width: 1.w, height: 36.h, color: context.tokens.outlineSoft),
-          _buildStatItem(
-            icon: Icons.calendar_today_outlined,
-            label: '旅行天数',
-            value: '$totalDays',
-            color: context.tokens.primary,
-            isDark: isDark,
-          ),
+              width: 0.5, height: 36.h, color: context.tokens.outlineSoft),
+          _buildStatItem(label: '旅行天数', value: '$totalDays'),
         ],
       ),
     );
   }
 
-  Widget _buildStatItem({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-    required bool isDark,
-  }) {
-    return Column(
-      children: [
-        Container(
-          width: 40.w,
-          height: 40.w,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: isDark ? 0.2 : 0.1),
-            borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+  Widget _buildStatItem({required String label, required String value}) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 22.sp,
+              fontWeight: FontWeight.w600,
+              color: context.tokens.ink,
+            ),
           ),
-          child: Icon(icon, size: 20.sp, color: color),
-        ),
-        SizedBox(height: 8.h),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.bold,
-            color: context.tokens.ink,
+          SizedBox(height: 2.h),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: context.tokens.inkSecondary,
+            ),
           ),
-        ),
-        SizedBox(height: 2.h),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.sp,
-            color: context.tokens.inkSecondary,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildMenuCard(
       BuildContext context, ThemeProvider themeProvider, bool isDark) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
-      decoration: BoxDecoration(
-        color: context.tokens.card,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-      ),
-      child: Column(
-        children: [
-          // 深色模式开关
-          _buildThemeSwitchItem(themeProvider, isDark),
-          Divider(height: 1.h, indent: 56.w, color: context.tokens.outlineSoft),
-          _buildMenuItem(
-            icon: Icons.explore_outlined,
-            title: '足迹与回忆',
-            color: context.tokens.primary,
-            isDark: isDark,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const MemoryPage()),
-              );
-            },
+    final t = context.tokens;
+    // muted 图标砖色板（iOS 设置式小砖，饱和度克制）。
+    const brickTeal = Color(0xFF2E7D6B);
+    const brickBlue = Color(0xFF4A7FA5);
+    const brickGray = Color(0xFF6E7B76);
+    const brickAmber = Color(0xFFB07E2E);
+    const brickIndigo = Color(0xFF5B6390);
+    return IosGroupedCard(
+      children: [
+        IosListRow(
+          icon: themeProvider.isDarkMode
+              ? CupertinoIcons.moon_fill
+              : CupertinoIcons.sun_max_fill,
+          brickColor: brickIndigo,
+          title: '深色模式',
+          trailing: Switch(
+            value: themeProvider.isDarkMode,
+            onChanged: (value) => themeProvider.toggleTheme(),
           ),
-          Divider(height: 1.h, indent: 56.w, color: context.tokens.outlineSoft),
-          _buildMenuItem(
-            icon: Icons.offline_pin_outlined,
-            title: '离线行程包',
-            color: context.tokens.primaryDeep,
-            isDark: isDark,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const OfflinePacksPage()),
-              );
-            },
-          ),
-          Divider(height: 1.h, indent: 56.w, color: context.tokens.outlineSoft),
-          _buildMenuItem(
-            icon: Icons.settings_outlined,
-            title: '设置',
-            color: context.tokens.primary,
-            isDark: isDark,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SettingsPage()),
-              );
-            },
-          ),
-          Divider(height: 1.h, indent: 56.w, color: context.tokens.outlineSoft),
-          _buildMenuItem(
-            icon: Icons.help_outline,
-            title: '帮助与反馈',
-            color: context.tokens.primaryDeep,
-            isDark: isDark,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const HelpPage()),
-              );
-            },
-          ),
-          Divider(height: 1.h, indent: 56.w, color: context.tokens.outlineSoft),
-          _buildMenuItem(
-            icon: Icons.info_outline,
-            title: '关于',
-            color: context.tokens.primary,
-            isDark: isDark,
-            onTap: () {
-              showAboutDialog(
-                context: context,
-                applicationName: 'TravelCraft',
-                applicationVersion: '1.0.0',
-                applicationLegalese: '© 2026 TravelCraft',
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildThemeSwitchItem(ThemeProvider themeProvider, bool isDark) {
-    final isThemeDark = themeProvider.isDarkMode;
-
-    return ListTile(
-      leading: Container(
-        width: 36.w,
-        height: 36.w,
-        decoration: BoxDecoration(
-          color: context.tokens.primary.withValues(alpha: isDark ? 0.2 : 0.1),
-          borderRadius: BorderRadius.circular(10.r),
         ),
-        child: Icon(
-          isThemeDark ? Icons.dark_mode : Icons.light_mode,
-          color: context.tokens.primary,
-          size: 20.sp,
+        const IosRowDivider(),
+        IosListRow(
+          icon: CupertinoIcons.compass_fill,
+          brickColor: brickTeal,
+          title: '足迹与回忆',
+          showChevron: true,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MemoryPage()),
+            );
+          },
         ),
-      ),
-      title: Text(
-        '深色模式',
-        style: TextStyle(
-          fontSize: 15.sp,
-          fontWeight: FontWeight.w500,
-          color: context.tokens.ink,
+        const IosRowDivider(),
+        IosListRow(
+          icon: CupertinoIcons.arrow_down_circle_fill,
+          brickColor: brickBlue,
+          title: '离线行程包',
+          showChevron: true,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const OfflinePacksPage()),
+            );
+          },
         ),
-      ),
-      trailing: Switch(
-        value: isThemeDark,
-        onChanged: (value) => themeProvider.toggleTheme(),
-        activeColor: context.tokens.primary,
-        activeTrackColor: context.tokens.primary.withValues(alpha: 0.4),
-      ),
-      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-    );
-  }
-
-  Widget _buildMenuItem({
-    required IconData icon,
-    required String title,
-    required Color color,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      leading: Container(
-        width: 36.w,
-        height: 36.w,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: isDark ? 0.2 : 0.1),
-          borderRadius: BorderRadius.circular(10.r),
+        const IosRowDivider(),
+        IosListRow(
+          icon: CupertinoIcons.gear_solid,
+          brickColor: brickGray,
+          title: '设置',
+          showChevron: true,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SettingsPage()),
+            );
+          },
         ),
-        child: Icon(icon, color: color, size: 20.sp),
-      ),
-      title: Text(
-        title,
-        style: TextStyle(
-          fontSize: 15.sp,
-          fontWeight: FontWeight.w500,
-          color: context.tokens.ink,
+        const IosRowDivider(),
+        IosListRow(
+          icon: CupertinoIcons.question_circle_fill,
+          brickColor: brickAmber,
+          title: '帮助与反馈',
+          showChevron: true,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const HelpPage()),
+            );
+          },
         ),
-      ),
-      trailing: Icon(
-        Icons.arrow_forward_ios,
-        size: 16.sp,
-        color: context.tokens.inkSecondary,
-      ),
-      onTap: onTap,
-      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+        const IosRowDivider(),
+        IosListRow(
+          icon: CupertinoIcons.info_circle_fill,
+          brickColor: t.inkHint,
+          title: '关于',
+          showChevron: true,
+          onTap: () {
+            showAboutDialog(
+              context: context,
+              applicationName: 'TravelCraft',
+              applicationVersion: '1.0.0',
+              applicationLegalese: '© 2026 TravelCraft',
+            );
+          },
+        ),
+      ],
     );
   }
 }

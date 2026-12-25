@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/guide.dart';
@@ -216,13 +217,13 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
                   '编辑攻略',
                   style: TextStyle(
                     fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: context.tokens.ink,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close,
+                  icon: Icon(CupertinoIcons.xmark,
                       size: 24.sp, color: context.tokens.inkSecondary),
                 ),
               ],
@@ -319,7 +320,7 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.calendar_today_outlined,
+                    Icon(CupertinoIcons.calendar,
                         size: 20.sp, color: context.tokens.inkSecondary),
                     SizedBox(width: 12.w),
                     Expanded(

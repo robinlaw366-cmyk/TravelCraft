@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
@@ -138,7 +139,7 @@ class _MemoryPageState extends State<MemoryPage> {
                   '我的足迹',
                   style: TextStyle(
                     fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: context.tokens.ink,
                   ),
                 ),
@@ -182,7 +183,7 @@ class _MemoryPageState extends State<MemoryPage> {
               children: [
                 for (final city in _cities)
                   Chip(
-                    avatar: Icon(Icons.location_on_rounded,
+                    avatar: Icon(CupertinoIcons.placemark_fill,
                         size: 16.sp, color: context.tokens.accentInk),
                     label: Text(city),
                     backgroundColor: context.tokens.accentContainer,
@@ -218,18 +219,17 @@ class _MemoryPageState extends State<MemoryPage> {
                   padding: EdgeInsets.all(10.r),
                   decoration: BoxDecoration(
                     color: a.unlocked
-                        ? context.tokens.primaryContainer
+                        ? context.tokens.card
                         : context.tokens.cardAlt,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: context.tokens.outlineSoft),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
                         a.unlocked
-                            ? Icons.emoji_events_rounded
-                            : Icons.lock_outline_rounded,
+                            ? CupertinoIcons.rosette
+                            : CupertinoIcons.lock,
                         size: 26.sp,
                         color: a.unlocked
                             ? context.tokens.accentInk
@@ -322,7 +322,7 @@ class _MemoryPageState extends State<MemoryPage> {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _saveNote,
-                    icon: const Icon(Icons.bookmark_outline_rounded),
+                    icon: const Icon(CupertinoIcons.bookmark),
                     label: const Text('存好三句话'),
                     style: FilledButton.styleFrom(
                       backgroundColor: context.tokens.buttonTintStrong,
@@ -334,7 +334,7 @@ class _MemoryPageState extends State<MemoryPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _shareCard,
-                    icon: const Icon(Icons.share_outlined),
+                    icon: const Icon(CupertinoIcons.share),
                     label: const Text('分享卡'),
                     style: OutlinedButton.styleFrom(
                       minimumSize: Size(0, 48.h),
@@ -355,7 +355,7 @@ class _MemoryPageState extends State<MemoryPage> {
                             _lineControllers.map((c) => c.text).toList(),
                         stats: _stats,
                       ),
-              icon: const Icon(Icons.image_outlined),
+              icon: const Icon(CupertinoIcons.photo),
               label: const Text('生成手账分享图'),
               style: OutlinedButton.styleFrom(
                 minimumSize: Size(double.infinity, 48.h),
@@ -374,7 +374,7 @@ class _MemoryPageState extends State<MemoryPage> {
           value,
           style: TextStyle(
             fontSize: 24.sp,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: context.tokens.ink,
           ),
         ),

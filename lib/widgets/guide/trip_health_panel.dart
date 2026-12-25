@@ -1,9 +1,9 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../models/card_item.dart';
 import '../../models/guide.dart';
-import '../../theme/design_tokens.dart';
 import '../../utils/trip_health.dart';
 import '../../theme/app_tokens.dart';
 
@@ -28,14 +28,13 @@ class _TripHealthPanelState extends State<TripHealthPanel> {
       };
 
   IconData _severityIcon(HealthSeverity severity) => switch (severity) {
-        HealthSeverity.serious => Icons.error_outline_rounded,
-        HealthSeverity.warning => Icons.warning_amber_rounded,
-        HealthSeverity.suggestion => Icons.lightbulb_outline_rounded,
+        HealthSeverity.serious => CupertinoIcons.exclamationmark_circle,
+        HealthSeverity.warning => CupertinoIcons.exclamationmark_triangle,
+        HealthSeverity.suggestion => CupertinoIcons.lightbulb,
       };
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final report = analyzeTrip(widget.guide, widget.cards);
     final scoreColor = report.score >= 85
         ? context.tokens.primary
@@ -45,14 +44,10 @@ class _TripHealthPanelState extends State<TripHealthPanel> {
 
     return Container(
       margin: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
-      padding: EdgeInsets.all(16.r),
+      padding: EdgeInsets.all(14.r),
       decoration: BoxDecoration(
         color: context.tokens.card,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        boxShadow: isDark ? null : context.tokens.cardShadow,
-        border: Border.all(
-          color: context.tokens.cardAlt,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,18 +58,18 @@ class _TripHealthPanelState extends State<TripHealthPanel> {
             child: Row(
               children: [
                 Container(
-                  width: 48.w,
-                  height: 48.w,
+                  width: 44.w,
+                  height: 44.w,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: scoreColor, width: 3),
+                    border: Border.all(color: scoreColor, width: 2.5),
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     '${report.score}',
                     style: TextStyle(
                       fontSize: 17.sp,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                       color: scoreColor,
                     ),
                   ),
@@ -87,7 +82,7 @@ class _TripHealthPanelState extends State<TripHealthPanel> {
                       Text(
                         '行程体检',
                         style: TextStyle(
-                          fontSize: 16.sp,
+                          fontSize: 15.sp,
                           fontWeight: FontWeight.w600,
                           color: context.tokens.ink,
                         ),
@@ -105,8 +100,8 @@ class _TripHealthPanelState extends State<TripHealthPanel> {
                 ),
                 Icon(
                   _expanded
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
+                      ? CupertinoIcons.chevron_up
+                      : CupertinoIcons.chevron_down,
                   color: context.tokens.inkSecondary,
                 ),
               ],
@@ -117,7 +112,7 @@ class _TripHealthPanelState extends State<TripHealthPanel> {
             if (report.isHealthy)
               Row(
                 children: [
-                  Icon(Icons.check_circle_outline_rounded,
+                  Icon(CupertinoIcons.checkmark_circle,
                       color: context.tokens.primary, size: 20.sp),
                   SizedBox(width: 8.w),
                   Expanded(
@@ -151,7 +146,7 @@ class _TripHealthPanelState extends State<TripHealthPanel> {
                                   child: Text(
                                     issue.title,
                                     style: TextStyle(
-                                      fontSize: 14.sp,
+                                      fontSize: 15.sp,
                                       fontWeight: FontWeight.w600,
                                       color: context.tokens.ink,
                                     ),

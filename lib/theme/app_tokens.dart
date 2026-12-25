@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 
 /// TravelCraft 设计令牌（第五轮 A：按调研报告页预想图重构）。
 ///
-/// 视觉语言：青绿主色 + 珊瑚强调 + 浅薄荷底 + 地图层色（陆地/公园/水/沙），
-/// 玻璃只用于导航层，内容卡不透明，卡片圆角 18–20、胶囊全圆。
+/// 视觉语言（iOS 贴切度再设计）：中性分组底（浅 #EEF2F0 / 深纯黑）
+/// + 白色/深灰分组卡靠底色差分层，青绿只作文字/图标/选中点缀，
+/// 氛围色只进顶部景深层与空状态；玻璃只用于导航层，卡片圆角 16。
 ///
 /// 用法：页面与组件一律通过 `context.tokens`（或 Theme 的 ColorScheme）
 /// 取色，不要再写死 Color(0x…) / Colors.xxx。深色值在此统一推导，
@@ -152,14 +153,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// 阴影分档（iOS 式分层）：按钮与玻璃控件零外阴影，靠材质、描边
   /// 与高光分层；卡片/浮层只保留极轻中性环境影。禁止彩色投影：
   /// 透明按钮下方的青绿影会被看成一块脏色板（2026-12-25 用户反馈）。
-  List<BoxShadow> get cardShadow => [
-        BoxShadow(
-          color: shadow.withValues(alpha: isDark ? 0.16 : 0.025),
-          blurRadius: 20,
-          offset: const Offset(0, 3),
-          spreadRadius: -10,
-        ),
-      ];
+  /// 分组卡零外阴影：靠与分组底的底色差分层（iOS 内嵌分组列表语言）。
+  List<BoxShadow> get cardShadow => const [];
 
   /// 按钮零外阴影（令牌保留兼容旧调用）。
   List<BoxShadow> get buttonShadow => const [];
@@ -178,11 +173,11 @@ class AppTokens extends ThemeExtension<AppTokens> {
         ),
       ];
 
-  /// 柔和氛围渐变（浅薄荷→地图陆地），替代大面积实心青绿渐变。
+  /// 中性分组渐变（分组底→次底），不再全屏薄荷染色。
   LinearGradient get softGradient => LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: isDark ? [background, backgroundAlt] : [background, mapLand],
+        colors: [background, backgroundAlt],
       );
 
   /// 地图氛围渐变（水蓝 → 公园绿 → 沙黄，低饱和），用于空状态/分享卡底。
@@ -197,7 +192,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     primary: Color(0xFF0C7563),
     primaryDeep: Color(0xFF08594B),
     onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFFD3EAE2),
+    primaryContainer: Color(0xFFD9EAE3),
     onPrimaryContainer: Color(0xFF07453A),
     accent: Color(0xFFD94F26),
     accentInk: Color(0xFFAE3C18),
@@ -210,19 +205,19 @@ class AppTokens extends ThemeExtension<AppTokens> {
     errorContainer: Color(0xFFF9DEDC),
     success: Color(0xFF1E7A46),
     successContainer: Color(0xFFD9EEDF),
-    background: Color(0xFFE9F0ED),
-    backgroundAlt: Color(0xFFDDE8E2),
+    background: Color(0xFFEEF2F0),
+    backgroundAlt: Color(0xFFE3E9E6),
     card: Color(0xFFFFFFFF),
-    cardAlt: Color(0xFFF4F8F6),
-    ink: Color(0xFF12211D),
-    inkSecondary: Color(0xFF52665F),
+    cardAlt: Color(0xFFEDF1EF),
+    ink: Color(0xFF161C1A),
+    inkSecondary: Color(0xFF57665F),
     inkHint: Color(0xFF7C8F87),
-    outline: Color(0xFFC9D8D1),
-    outlineSoft: Color(0xFFDCE7E1),
-    mapLand: Color(0xFFCFE6D8),
-    mapPark: Color(0xFFB5DCB8),
-    mapWater: Color(0xFFA8D8EA),
-    mapSand: Color(0xFFF2D492),
+    outline: Color(0xFFCBD5D0),
+    outlineSoft: Color(0xFFE2E8E4),
+    mapLand: Color(0xFFD9E6DC),
+    mapPark: Color(0xFFBEDCC4),
+    mapWater: Color(0xFFB4D6E4),
+    mapSand: Color(0xFFEBD9AC),
     // rgba(255,255,255,.52) + blur 16 + saturate 170%（见 GlassSurface）。
     glass: Color(0x85FFFFFF),
     glassBorder: Color(0xB3FFFFFF),
@@ -233,7 +228,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     food: Color(0xFFD94F26),
     transport: Color(0xFF2E7FA3),
     hotel: Color(0xFF7C5AA6),
-    note: Color(0xFF52665F),
+    note: Color(0xFF57665F),
   );
 
   static const AppTokens dark = AppTokens(
@@ -254,20 +249,20 @@ class AppTokens extends ThemeExtension<AppTokens> {
     errorContainer: Color(0xFF4A1D18),
     success: Color(0xFF5FD68B),
     successContainer: Color(0xFF14382A),
-    background: Color(0xFF0B1412),
-    backgroundAlt: Color(0xFF101E1A),
-    card: Color(0xFF16241F),
-    cardAlt: Color(0xFF1C2E28),
-    ink: Color(0xFFE6F0EB),
-    inkSecondary: Color(0xFFA8BDB3),
+    background: Color(0xFF000000),
+    backgroundAlt: Color(0xFF1C1C1E),
+    card: Color(0xFF1C1C1E),
+    cardAlt: Color(0xFF2C2C2E),
+    ink: Color(0xFFF2F5F3),
+    inkSecondary: Color(0xFFA9B5AF),
     inkHint: Color(0xFF7E948A),
-    outline: Color(0xFF2C4239),
-    outlineSoft: Color(0xFF21352D),
-    mapLand: Color(0xFF17302A),
-    mapPark: Color(0xFF1E4030),
-    mapWater: Color(0xFF17414F),
-    mapSand: Color(0xFF4A3A1C),
-    glass: Color(0x8C12201C),
+    outline: Color(0xFF3A3F3C),
+    outlineSoft: Color(0xFF2B2F2D),
+    mapLand: Color(0xFF1B2B25),
+    mapPark: Color(0xFF213D2C),
+    mapWater: Color(0xFF1B3A46),
+    mapSand: Color(0xFF42361E),
+    glass: Color(0x8C1C1C1E),
     glassBorder: Color(0x59FFFFFF),
     glassHighlight: Color(0x99FFFFFF),
     shadow: Color(0xFF000000),
@@ -276,7 +271,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     food: Color(0xFFFF8A63),
     transport: Color(0xFF6FC3E0),
     hotel: Color(0xFFC3A6E8),
-    note: Color(0xFFA8BDB3),
+    note: Color(0xFFA9B5AF),
   );
 
   @override
@@ -415,13 +410,13 @@ class AppTokens extends ThemeExtension<AppTokens> {
   }
 }
 
-/// 圆角令牌：卡片 18–20、胶囊全圆。
+/// 圆角令牌：分组卡 16、字段 10–12、胶囊全圆。
 class AppRadius {
   AppRadius._();
   static const double sm = 10;
-  static const double md = 14;
-  static const double card = 19;
-  static const double xl = 24;
+  static const double md = 12;
+  static const double card = 16;
+  static const double xl = 20;
   static const double pill = 999;
 }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../theme/app_tokens.dart';
@@ -11,7 +12,7 @@ class EmptyWidget extends StatelessWidget {
   const EmptyWidget({
     super.key,
     required this.message,
-    this.icon = Icons.inbox_outlined,
+    this.icon = CupertinoIcons.tray,
     this.action,
   });
 

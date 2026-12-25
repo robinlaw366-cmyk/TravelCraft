@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +8,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../models/card_item.dart';
 import '../../models/guide.dart';
 import '../../providers/guide_provider.dart';
-import '../../theme/design_tokens.dart';
 import '../../widgets/ui_v2/feature/winding_timeline/winding_timeline.dart';
 import '../../widgets/map_widget.dart';
 import '../../widgets/common/modern_loading.dart';
@@ -435,14 +435,23 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                     child: const SizedBox.expand(),
                   ),
                   leading: IconButton(
-                    icon: Icon(Icons.arrow_back_ios_new,
-                        color: context.tokens.ink, size: 20.sp),
+                    icon: Icon(CupertinoIcons.chevron_back,
+                        color: context.tokens.ink, size: 22.sp),
+                    tooltip: '返回',
                     onPressed: () => context.pop(),
                   ),
                   actions: [
                     PopupMenuButton<String>(
-                      icon: Icon(Icons.more_horiz_rounded,
-                          color: context.tokens.ink),
+                      icon: GlassSurface(
+                        borderRadius: BorderRadius.circular(999),
+                        backdrop: GlassBackdrop.plain,
+                        child: SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: Icon(CupertinoIcons.ellipsis,
+                              color: context.tokens.ink, size: 20),
+                        ),
+                      ),
                       color: context.tokens.card,
                       onSelected: (value) {
                         if (value == 'edit') {
@@ -475,7 +484,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           value: 'optimize',
                           child: Row(
                             children: [
-                              Icon(Icons.route_outlined),
+                              Icon(CupertinoIcons.map_pin),
                               SizedBox(width: 8),
                               Text('优化行程顺序'),
                             ],
@@ -485,7 +494,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           value: 'today',
                           child: Row(
                             children: [
-                              Icon(Icons.explore_outlined),
+                              Icon(CupertinoIcons.compass),
                               SizedBox(width: 8),
                               Text('今日副驾'),
                             ],
@@ -495,7 +504,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           value: 'offline',
                           child: Row(
                             children: [
-                              Icon(Icons.offline_pin_outlined),
+                              Icon(CupertinoIcons.arrow_down_circle),
                               SizedBox(width: 8),
                               Text('保存离线包'),
                             ],
@@ -505,7 +514,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           value: 'export',
                           child: Row(
                             children: [
-                              Icon(Icons.ios_share_outlined),
+                              Icon(CupertinoIcons.share),
                               SizedBox(width: 8),
                               Text('导出离线包 JSON'),
                             ],
@@ -515,7 +524,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           value: 'aa',
                           child: Row(
                             children: [
-                              Icon(Icons.receipt_long_outlined),
+                              Icon(CupertinoIcons.doc_text),
                               SizedBox(width: 8),
                               Text('AA 记账'),
                             ],
@@ -525,7 +534,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           value: 'share_image',
                           child: Row(
                             children: [
-                              Icon(Icons.image_outlined),
+                              Icon(CupertinoIcons.photo),
                               SizedBox(width: 8),
                               Text('手账分享图'),
                             ],
@@ -535,7 +544,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           value: 'share',
                           child: Row(
                             children: [
-                              Icon(Icons.share_outlined),
+                              Icon(CupertinoIcons.share),
                               SizedBox(width: 8),
                               Text('分享'),
                             ],
@@ -545,7 +554,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           value: 'edit',
                           child: Row(
                             children: [
-                              Icon(Icons.edit_outlined),
+                              Icon(CupertinoIcons.pencil),
                               SizedBox(width: 8),
                               Text('编辑攻略信息'),
                             ],
@@ -555,7 +564,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           value: 'delete',
                           child: Row(
                             children: [
-                              Icon(Icons.delete_outline,
+                              Icon(CupertinoIcons.trash,
                                   color: context.tokens.error),
                               SizedBox(width: 8),
                               Text('删除',
@@ -567,23 +576,31 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                       ],
                     ),
                   ],
+                  centerTitle: false,
+                  titleSpacing: 0,
                   title: Text(
                     guide.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.w600,
                       color: context.tokens.ink,
                     ),
                   ),
                 ),
                 // Map section：标记序号与列表顺序一致，点标记滚动到卡片
                 SliverToBoxAdapter(
-                  child: SizedBox(
+                  child: Container(
                     height: 180.h,
-                    child: MapWidget(
-                      cards: sortedCards,
-                      selectedCard: _selectedCard,
-                      onCardSelected: _onMarkerTap,
+                    margin: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      child: MapWidget(
+                        cards: sortedCards,
+                        selectedCard: _selectedCard,
+                        onCardSelected: _onMarkerTap,
+                      ),
                     ),
                   ),
                 ),
@@ -606,8 +623,12 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: _optimizeOrder,
-                              icon: const Icon(Icons.route_outlined, size: 18),
+                              icon: const Icon(
+                                  CupertinoIcons.arrow_2_circlepath,
+                                  size: 17),
                               label: const Text('优化顺序'),
+                              style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(44)),
                             ),
                           ),
                           SizedBox(width: 12.w),
@@ -615,8 +636,10 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                             child: OutlinedButton.icon(
                               onPressed: _openTodayCopilot,
                               icon:
-                                  const Icon(Icons.explore_outlined, size: 18),
+                                  const Icon(CupertinoIcons.compass, size: 17),
                               label: const Text('今日副驾'),
+                              style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(44)),
                             ),
                           ),
                         ],
@@ -686,7 +709,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           SizedBox(height: 16.h),
                           FilledButton.icon(
                             onPressed: _addCard,
-                            icon: const Icon(Icons.add),
+                            icon: const Icon(CupertinoIcons.plus),
                             label: const Text('添加第一站'),
                           ),
                         ],
@@ -699,26 +722,19 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
           floatingActionButton: Semantics(
             button: true,
             label: '添加行程站点',
-            child: Container(
-              width: 56.w,
-              height: 56.w,
-              decoration: BoxDecoration(
-                color: context.tokens.buttonTintStrong,
-                borderRadius: BorderRadius.circular(16.r),
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: _addCard,
-                  customBorder: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16.r),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.add,
-                      color: context.tokens.buttonForeground,
-                      size: 28.sp,
-                    ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _addCard,
+              child: GlassSurface(
+                borderRadius: BorderRadius.circular(999),
+                backdrop: GlassBackdrop.map,
+                child: SizedBox(
+                  width: 52.w,
+                  height: 52.w,
+                  child: Icon(
+                    CupertinoIcons.plus,
+                    color: context.tokens.primary,
+                    size: 24.sp,
                   ),
                 ),
               ),
@@ -738,7 +754,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
       padding: EdgeInsets.all(14.r),
       decoration: BoxDecoration(
         color: context.tokens.card,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -749,8 +765,8 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
               Text(
                 '预算',
                 style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w600,
                   color: context.tokens.ink,
                 ),
               ),
@@ -762,7 +778,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                       : '预计花费合计 ${formatMoney(total)}（未设总预算）',
                   textAlign: TextAlign.right,
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     color: over
                         ? context.tokens.error
                         : context.tokens.inkSecondary,
@@ -777,7 +793,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
               borderRadius: BorderRadius.circular(4.r),
               child: LinearProgressIndicator(
                 value: ratio.clamp(0.0, 1.0),
-                minHeight: 8.h,
+                minHeight: 6.h,
                 backgroundColor: context.tokens.backgroundAlt,
                 color: over ? context.tokens.error : context.tokens.primary,
               ),
@@ -818,11 +834,11 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
             decoration: BoxDecoration(
-              color: isSelected ? tokens.primaryContainer : tokens.card,
-              borderRadius: BorderRadius.circular(18),
+              color: tokens.card,
+              borderRadius: BorderRadius.circular(AppRadius.card),
               border: isSelected
-                  ? Border.all(color: tokens.primary, width: 2)
-                  : Border.all(color: tokens.outlineSoft),
+                  ? Border.all(color: tokens.primary, width: 1.5)
+                  : null,
             ),
             child: IntrinsicHeight(
               child: Row(
@@ -852,11 +868,11 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                             '$sequence',
                             style: TextStyle(
                               fontSize: 12.sp,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                               color: Colors.white,
                             ),
                           )
-                        : Icon(Icons.location_off_outlined,
+                        : Icon(CupertinoIcons.location_slash,
                             size: 14.sp, color: tokens.inkHint),
                   ),
                   SizedBox(width: 10.w),
@@ -869,9 +885,9 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                         Text(
                           card.locationName,
                           style: TextStyle(
-                            fontSize: 13.sp,
+                            fontSize: 15.sp,
                             fontWeight: isSelected
-                                ? FontWeight.bold
+                                ? FontWeight.w600
                                 : FontWeight.normal,
                             color: tokens.ink,
                           ),
@@ -883,19 +899,27 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                           Text(
                             '预计花费 ${formatMoney(card.estimatedCost!)}',
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 13.sp,
                               color: tokens.inkSecondary,
                             ),
                           ),
                         ],
                         if (card.time != null) ...[
                           SizedBox(height: 4.h),
-                          Text(
-                            '⏰ ${card.time}',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: tokens.primary,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(CupertinoIcons.clock,
+                                  size: 13.sp, color: tokens.inkSecondary),
+                              SizedBox(width: 4.w),
+                              Text(
+                                card.time!,
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  color: tokens.inkSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                         if (!card.hasLocation) ...[
@@ -917,15 +941,15 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                     tooltip: '编辑 ${card.locationName}',
                     constraints:
                         const BoxConstraints(minWidth: 44, minHeight: 44),
-                    icon: Icon(Icons.edit_outlined,
-                        size: 18.sp, color: tokens.primary),
+                    icon: Icon(CupertinoIcons.pencil,
+                        size: 18.sp, color: tokens.inkSecondary),
                   ),
                   IconButton(
                     onPressed: () => _deleteCard(card),
                     tooltip: '删除 ${card.locationName}',
                     constraints:
                         const BoxConstraints(minWidth: 44, minHeight: 44),
-                    icon: Icon(Icons.delete_outline,
+                    icon: Icon(CupertinoIcons.trash,
                         size: 18.sp,
                         color: tokens.error.withValues(alpha: 0.7)),
                   ),

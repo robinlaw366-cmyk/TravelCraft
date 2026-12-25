@@ -1,4 +1,5 @@
 // test/widgets/ui_v2/feature/card_item_widget_test.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +67,7 @@ void main() {
       );
 
       expect(find.text('10:00'), findsOneWidget);
-      expect(find.byIcon(Icons.access_time), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.clock), findsOneWidget);
     });
 
     testWidgets('shows spot icon for spot type', (tester) async {
@@ -136,7 +137,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.edit), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.pencil), findsOneWidget);
     });
 
     testWidgets('shows delete button when onDelete provided', (tester) async {
@@ -151,7 +152,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.xmark), findsOneWidget);
     });
 
     testWidgets('calls onEdit when edit button tapped', (tester) async {
@@ -167,7 +168,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byIcon(Icons.edit));
+      await tester.tap(find.byIcon(CupertinoIcons.pencil));
       await tester.pumpAndSettle();
 
       expect(edited, true);
@@ -186,7 +187,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byIcon(CupertinoIcons.xmark));
       await tester.pumpAndSettle();
 
       expect(deleted, true);
@@ -224,7 +225,7 @@ void main() {
       );
 
       expect(find.text('Test Location'), findsOneWidget);
-      expect(find.byIcon(Icons.access_time), findsNothing);
+      expect(find.byIcon(CupertinoIcons.clock), findsNothing);
     });
 
     testWidgets('truncates long location names', (tester) async {
@@ -258,8 +259,8 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.edit), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.pencil), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.xmark), findsOneWidget);
     });
   });
 }

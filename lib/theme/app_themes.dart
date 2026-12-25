@@ -5,11 +5,11 @@ import 'app_tokens.dart';
 
 /// 应用主题：由 [AppTokens] 令牌映射到 ColorScheme 与各组件主题。
 ///
-/// - 浅色：青绿 #0C7563 / 珊瑚 #D94F26 / 浅薄荷底 #E9F0ED / 不透明白卡。
-/// - 深色：底 #0B1412 / 主色 #3EC9AB / 强调 #FF8A63 / 警示 #E8B64C。
-/// - Scaffold 透明：页面底由 app builder 的地图氛围层统一铺（见
-///   MapAmbienceBackground），保证浅薄荷分层在所有页面一致；
-///   内容卡不透明，玻璃只出现在导航层组件里。
+/// - 浅色：中性分组底 #EEF2F0 + 白色分组卡；深色：纯黑底 + #1C1C1E 分组卡。
+/// - 青绿只作文字/图标/选中点缀；氛围色只进顶部景深层（见
+///   MapAmbienceBackground），让导航玻璃下有真实内容与色块透出。
+/// - Scaffold 透明：页面底由 app builder 统一铺；内容卡不透明靠底色差
+///   分层（无描边无阴影），玻璃只出现在导航层组件里。
 class AppThemes {
   AppThemes._();
 
@@ -52,22 +52,41 @@ class AppThemes {
       inversePrimary: t.isDark ? t.primaryDeep : t.primaryContainer,
     );
 
+    // iOS 内嵌分组卡：圆角 16、无描边，靠与分组底的底色差分层。
     final cardShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.card),
-      side: BorderSide(color: t.outlineSoft),
     );
     final pillShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.pill),
     );
+    // iOS 字段：浅灰填充、圆角 10、无描边（聚焦才显主色发丝线）。
     final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      borderSide: BorderSide(color: t.outline),
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide.none,
     );
 
-    TextStyle ink(double size, FontWeight w) =>
-        TextStyle(fontSize: size, fontWeight: w, color: t.ink, height: 1.35);
+    // iOS 字阶 34/28/22/17/15/13；系统字体栈模拟 SF（不打包苹果字体），
+    // 大标题紧字距，字重收敛：正文 regular、标题 semibold、仅大标题 bold。
+    const fontFallback = [
+      'SF Pro Text',
+      '-apple-system',
+      'PingFang SC',
+      'Noto Sans SC',
+      'sans-serif'
+    ];
+    TextStyle ink(double size, FontWeight w, [double ls = 0]) => TextStyle(
+        fontSize: size,
+        fontWeight: w,
+        color: t.ink,
+        height: size >= 22 ? 1.2 : 1.35,
+        letterSpacing: ls,
+        fontFamilyFallback: fontFallback);
     TextStyle sub(double size, [FontWeight w = FontWeight.normal]) => TextStyle(
-        fontSize: size, fontWeight: w, color: t.inkSecondary, height: 1.4);
+        fontSize: size,
+        fontWeight: w,
+        color: t.inkSecondary,
+        height: 1.4,
+        fontFamilyFallback: fontFallback);
 
     return ThemeData(
       useMaterial3: true,
@@ -81,18 +100,18 @@ class AppThemes {
       splashColor: t.primary.withValues(alpha: 0.08),
       highlightColor: t.primary.withValues(alpha: 0.05),
       textTheme: TextTheme(
-        displaySmall: ink(32, FontWeight.w700),
-        headlineMedium: ink(26, FontWeight.w700),
-        headlineSmall: ink(22, FontWeight.w700),
-        titleLarge: ink(20, FontWeight.w600),
-        titleMedium: ink(16, FontWeight.w600),
-        titleSmall: ink(14, FontWeight.w600),
-        bodyLarge: ink(16, FontWeight.normal),
-        bodyMedium: ink(14, FontWeight.normal),
-        bodySmall: sub(12),
-        labelLarge: ink(14, FontWeight.w600),
-        labelMedium: sub(12, FontWeight.w600),
-        labelSmall: sub(11, FontWeight.w600),
+        displaySmall: ink(34, FontWeight.w700, -0.6), // Large Title
+        headlineMedium: ink(28, FontWeight.w700, -0.4),
+        headlineSmall: ink(22, FontWeight.w600, -0.3),
+        titleLarge: ink(20, FontWeight.w600, -0.2),
+        titleMedium: ink(17, FontWeight.w600),
+        titleSmall: ink(15, FontWeight.w600),
+        bodyLarge: ink(17, FontWeight.normal),
+        bodyMedium: ink(15, FontWeight.normal),
+        bodySmall: sub(13),
+        labelLarge: ink(15, FontWeight.w600),
+        labelMedium: sub(13, FontWeight.w500),
+        labelSmall: sub(12, FontWeight.w500),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -100,10 +119,10 @@ class AppThemes {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         iconTheme: IconThemeData(color: t.ink),
         actionsIconTheme: IconThemeData(color: t.ink),
-        titleTextStyle: ink(18, FontWeight.w600),
+        titleTextStyle: ink(17, FontWeight.w600),
       ),
       cardTheme: CardThemeData(
         color: t.card,
@@ -155,7 +174,7 @@ class AppThemes {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: t.card,
+        fillColor: t.cardAlt,
         hintStyle: TextStyle(color: t.inkHint, fontSize: 14),
         labelStyle: TextStyle(color: t.inkSecondary, fontSize: 14),
         prefixIconColor: t.inkSecondary,
@@ -165,33 +184,30 @@ class AppThemes {
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: t.primary, width: 1.8),
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: t.primary, width: 1.2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: t.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: t.error, width: 1.8),
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: t.error, width: 1.2),
         ),
       ),
       chipTheme: ChipThemeData(
         // 选中态玻璃观感：半透明主色容器 + 高光描边。不逐 chip 开
         // BackdropFilter（一排 chip 逐个模糊违反单屏受控）；
         // chip 位于玻璃工具栏内时天然共享其 backdrop。
-        backgroundColor: t.card.withValues(alpha: 0.72),
-        selectedColor: t.primaryContainer.withValues(alpha: 0.78),
+        backgroundColor: t.backgroundAlt,
+        selectedColor: t.isDark ? t.cardAlt : t.card,
         disabledColor: t.backgroundAlt,
-        checkmarkColor: t.primaryDeep,
+        checkmarkColor: t.primary,
         labelStyle: TextStyle(color: t.ink, fontSize: 13),
         secondaryLabelStyle:
-            TextStyle(color: t.onPrimaryContainer, fontSize: 13),
-        side: BorderSide(
-            color: t.isDark
-                ? Colors.white.withValues(alpha: 0.22)
-                : Colors.white.withValues(alpha: 0.75)),
+            TextStyle(color: t.ink, fontSize: 13, fontWeight: FontWeight.w600),
+        side: BorderSide.none,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
@@ -202,9 +218,7 @@ class AppThemes {
           (s) => s.contains(WidgetState.selected) ? t.onPrimary : t.card,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? t.primary.withValues(alpha: 0.55)
-              : t.outline,
+          (s) => s.contains(WidgetState.selected) ? t.primary : t.outline,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
@@ -245,7 +259,7 @@ class AppThemes {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.transparent,
-        indicatorColor: t.primaryContainer,
+        indicatorColor: Colors.transparent,
         elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => TextStyle(
@@ -277,17 +291,17 @@ class AppThemes {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
         ),
         titleTextStyle: ink(17, FontWeight.w600),
-        contentTextStyle: sub(14),
+        contentTextStyle: sub(15),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: t.card,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -302,17 +316,22 @@ class AppThemes {
       ),
       dividerTheme: DividerThemeData(
         color: t.outlineSoft,
-        thickness: 1,
-        space: 1,
+        thickness: 0.5,
+        space: 0.5,
       ),
       listTileTheme: ListTileThemeData(
         iconColor: t.inkSecondary,
         textColor: t.ink,
         tileColor: Colors.transparent,
-        selectedTileColor: t.primaryContainer,
-        selectedColor: t.primary,
+        // 选中态不用整行填充：靠勾选/着色（iOS 分组列表语言）。
+        selectedTileColor: Colors.transparent,
+        selectedColor: t.ink,
+        minTileHeight: 48,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        titleTextStyle: ink(17, FontWeight.normal),
+        subtitleTextStyle: sub(13),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.card),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -326,19 +345,29 @@ class AppThemes {
         thumbColor: t.primary,
         overlayColor: t.primary.withValues(alpha: 0.12),
       ),
+      // iOS 分段控件：灰轨道 + 白色滑块（深色为深灰轨道 + 浅灰滑块）。
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
-            (s) =>
-                s.contains(WidgetState.selected) ? t.buttonTintStrong : t.card,
+            (s) => s.contains(WidgetState.selected)
+                ? (t.isDark ? t.cardAlt : t.card)
+                : t.backgroundAlt,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected)
-                ? t.onPrimaryContainer
-                : t.inkSecondary,
+            (s) => s.contains(WidgetState.selected) ? t.ink : t.inkSecondary,
           ),
-          side: WidgetStatePropertyAll(BorderSide(color: t.outline)),
-          shape: WidgetStatePropertyAll(pillShape),
+          textStyle: WidgetStateProperty.resolveWith(
+            (s) => TextStyle(
+              fontSize: 13,
+              fontWeight: s.contains(WidgetState.selected)
+                  ? FontWeight.w600
+                  : FontWeight.normal,
+            ),
+          ),
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+          ),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
@@ -360,11 +389,11 @@ class AppThemes {
 /// 兼容旧入口：深色令牌已并入 [AppTokens.dark]，新代码请用 context.tokens。
 class DarkModeTokens {
   DarkModeTokens._();
-  static const Color background = Color(0xFF0B1412);
-  static const Color surface = Color(0xFF16241F);
-  static const Color card = Color(0xFF1C2E28);
-  static const Color textPrimary = Color(0xFFE6F0EB);
-  static const Color textSecondary = Color(0xFFA8BDB3);
+  static const Color background = Color(0xFF000000);
+  static const Color surface = Color(0xFF1C1C1E);
+  static const Color card = Color(0xFF2C2C2E);
+  static const Color textPrimary = Color(0xFFF2F5F3);
+  static const Color textSecondary = Color(0xFFA9B5AF);
   static const Color neuLight = Color(0xFF2C4239);
   static const Color neuDark = Color(0xFF050A08);
 

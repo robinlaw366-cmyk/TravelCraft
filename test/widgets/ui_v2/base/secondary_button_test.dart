@@ -1,4 +1,5 @@
 // test/widgets/ui_v2/base/secondary_button_test.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,13 +152,13 @@ void main() {
         wrapWithScreenUtil(
           SecondaryButton(
             text: 'With Icon',
-            icon: Icons.close,
+            icon: CupertinoIcons.xmark,
             onPressed: () {},
           ),
         ),
       );
 
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.xmark), findsOneWidget);
       expect(find.text('With Icon'), findsOneWidget);
     });
 

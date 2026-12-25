@@ -1,4 +1,5 @@
 // lib/widgets/ui_v2/feature/card_item_widget.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../models/card_item.dart';
@@ -108,7 +109,7 @@ class CardItemWidget extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.access_time,
+                        CupertinoIcons.clock,
                         size: 12.sp,
                         color: context.tokens.inkSecondary,
                       ),
@@ -134,7 +135,7 @@ class CardItemWidget extends StatelessWidget {
               if (onEdit != null)
                 IconButton(
                   icon: Icon(
-                    Icons.edit,
+                    CupertinoIcons.pencil,
                     color: context.tokens.primary,
                     size: 20.sp,
                   ),
@@ -148,7 +149,7 @@ class CardItemWidget extends StatelessWidget {
               if (onDelete != null)
                 IconButton(
                   icon: Icon(
-                    Icons.close,
+                    CupertinoIcons.xmark,
                     color: context.tokens.inkSecondary,
                     size: 20.sp,
                   ),

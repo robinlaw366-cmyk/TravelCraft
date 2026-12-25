@@ -1,4 +1,5 @@
 // lib/widgets/common/modern_loading.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../theme/design_tokens.dart';
@@ -241,7 +242,7 @@ class _PulsingLogoLoaderState extends State<PulsingLogoLoader>
                 borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
               ),
               child: Icon(
-                Icons.flight_takeoff_rounded,
+                CupertinoIcons.airplane,
                 size: widget.size * 0.5,
                 color: color,
               ),

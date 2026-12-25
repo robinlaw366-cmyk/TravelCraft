@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -276,7 +277,7 @@ class _AaPageState extends State<AaPage> {
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: tokens.primaryContainer,
+        color: tokens.card,
         borderRadius: BorderRadius.circular(AppRadius.card.r),
       ),
       child: Column(
@@ -286,7 +287,7 @@ class _AaPageState extends State<AaPage> {
             '总支出',
             style: TextStyle(
               fontSize: 13.sp,
-              color: tokens.onPrimaryContainer,
+              color: tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 4.h),
@@ -295,7 +296,7 @@ class _AaPageState extends State<AaPage> {
             style: TextStyle(
               fontSize: 28.sp,
               fontWeight: FontWeight.w700,
-              color: tokens.onPrimaryContainer,
+              color: tokens.inkSecondary,
             ),
           ),
           SizedBox(height: 4.h),
@@ -303,7 +304,7 @@ class _AaPageState extends State<AaPage> {
             '${title.isEmpty ? '这趟旅行' : title} · ${_members.length} 人 · ${_expenses.length} 笔',
             style: TextStyle(
               fontSize: 12.sp,
-              color: tokens.onPrimaryContainer,
+              color: tokens.inkSecondary,
             ),
           ),
         ],
@@ -371,7 +372,7 @@ class _AaPageState extends State<AaPage> {
                     backgroundColor: tokens.cardAlt,
                     side: BorderSide(color: tokens.outlineSoft),
                     shape: const StadiumBorder(),
-                    deleteIcon: Icon(Icons.close, size: 16.sp),
+                    deleteIcon: Icon(CupertinoIcons.xmark, size: 16.sp),
                     deleteIconColor: tokens.inkSecondary,
                     onDeleted: () => _removeMember(name),
                   ),
@@ -411,7 +412,7 @@ class _AaPageState extends State<AaPage> {
                 isExpanded: true,
                 isDense: true,
                 icon: Icon(
-                  Icons.expand_more,
+                  CupertinoIcons.chevron_down,
                   size: 20.sp,
                   color: tokens.inkSecondary,
                 ),
@@ -456,10 +457,10 @@ class _AaPageState extends State<AaPage> {
                       _participants.remove(name);
                     }
                   }),
-                  backgroundColor: tokens.cardAlt,
-                  selectedColor: tokens.primaryContainer,
+                  backgroundColor: tokens.backgroundAlt,
+                  selectedColor: tokens.isDark ? tokens.cardAlt : tokens.card,
                   checkmarkColor: tokens.primary,
-                  side: BorderSide(color: tokens.outlineSoft),
+                  side: BorderSide.none,
                   shape: const StadiumBorder(),
                 ),
             ],
@@ -479,7 +480,7 @@ class _AaPageState extends State<AaPage> {
           SizedBox(height: 16.h),
           FilledButton.icon(
             onPressed: _addExpense,
-            icon: Icon(Icons.add, size: 18.sp),
+            icon: Icon(CupertinoIcons.plus, size: 18.sp),
             label: const Text('记一笔'),
             style: FilledButton.styleFrom(
               backgroundColor: tokens.buttonTintStrong,
@@ -542,7 +543,7 @@ class _AaPageState extends State<AaPage> {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w600,
-              color: tokens.onPrimaryContainer,
+              color: tokens.inkSecondary,
             ),
           ),
         ),
@@ -582,7 +583,7 @@ class _AaPageState extends State<AaPage> {
         ),
         IconButton(
           onPressed: () => _removeExpense(expense),
-          icon: const Icon(Icons.delete_outline),
+          icon: const Icon(CupertinoIcons.trash),
           iconSize: 20.sp,
           color: tokens.inkSecondary,
           tooltip: '删除账目',
@@ -664,7 +665,7 @@ class _AaPageState extends State<AaPage> {
             Row(
               children: [
                 Icon(
-                  Icons.swap_horiz,
+                  CupertinoIcons.arrow_left_right,
                   size: 18.sp,
                   color: tokens.primary,
                 ),

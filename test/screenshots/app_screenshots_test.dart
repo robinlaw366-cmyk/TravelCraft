@@ -217,6 +217,16 @@ Future<void> _loadFonts() async {
   } catch (_) {
     // 图标字体缺失时图标会显示为方框，不阻断截图。
   }
+  // CupertinoIcons（iOS 贴切度再设计后全 app 细线图标走此字体）
+  try {
+    final iconData = await rootBundle
+        .load('packages/cupertino_icons/assets/CupertinoIcons.ttf');
+    final loader = FontLoader('packages/cupertino_icons/CupertinoIcons')
+      ..addFont(Future.value(iconData));
+    await loader.load();
+  } catch (_) {
+    // 同上，缺失不阻断截图。
+  }
   // 中文字体：系统 Noto Sans CJK（Regular + Bold）
   // 优先用提取出的简体中文单字体（TTC 集合注册到 Roboto/Ahem 不生效），
   // 缺失时回退系统 TTC。
@@ -902,8 +912,7 @@ void main() {
     final key = await _pumpPage(
       tester,
       const Scaffold(body: ProfilePageContent()),
-      guideProvider:
-          _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
+      guideProvider: _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
     );
     await tester.pump(const Duration(milliseconds: 600));
     while (tester.takeException() != null) {}
@@ -937,8 +946,7 @@ void main() {
     final key = await _pumpPage(
       tester,
       const Scaffold(body: ProfilePageContent()),
-      guideProvider:
-          _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
+      guideProvider: _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
       dark: true,
     );
     await tester.pump(const Duration(milliseconds: 600));

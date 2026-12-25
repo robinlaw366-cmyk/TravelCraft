@@ -1,229 +1,181 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/theme_provider.dart';
-import '../../theme/design_tokens.dart';
 import '../../widgets/ui/glass_surface.dart';
+import '../../widgets/ui/ios_grouped_list.dart';
 import '../../theme/app_tokens.dart';
 
-/// 设置页：主题模式、关于信息。
+/// 设置页：iOS 内嵌分组列表（大标题 + 小图标砖 + 发丝分隔 + 勾选选中）。
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
+    final t = context.tokens;
+
+    // muted 图标砖色板。
+    const brickGray = Color(0xFF6E7B76);
+    const brickAmber = Color(0xFFB07E2E);
+    const brickIndigo = Color(0xFF5B6390);
+    const brickTeal = Color(0xFF2E7D6B);
+    const brickBlue = Color(0xFF4A7FA5);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('设置')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        leading: IconButton(
+          icon: Icon(CupertinoIcons.chevron_back, color: t.ink, size: 22),
+          tooltip: '返回',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ),
       body: ListView(
-        padding: EdgeInsets.all(DesignTokens.spacingMd),
+        padding: EdgeInsets.only(bottom: 40.h),
         children: [
-          Text(
-            '外观',
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              color: context.tokens.inkSecondary,
+          Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 2.h, 20.w, 2.h),
+            child: Text(
+              '设置',
+              style: TextStyle(
+                fontSize: 34.sp,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.6,
+                height: 1.15,
+                color: t.ink,
+              ),
             ),
           ),
-          SizedBox(height: 8.h),
-          Card(
-            child: Column(
-              children: [
-                _ThemeModeTile(
-                  icon: Icons.brightness_auto_outlined,
-                  title: '跟随系统',
-                  value: ThemeMode.system,
-                  groupValue: themeProvider.themeMode,
-                  onChanged: themeProvider.setThemeMode,
-                ),
-                const Divider(height: 1, indent: 56),
-                _ThemeModeTile(
-                  icon: Icons.light_mode_outlined,
-                  title: '浅色模式',
-                  value: ThemeMode.light,
-                  groupValue: themeProvider.themeMode,
-                  onChanged: themeProvider.setThemeMode,
-                ),
-                const Divider(height: 1, indent: 56),
-                _ThemeModeTile(
-                  icon: Icons.dark_mode_outlined,
-                  title: '深色模式',
-                  value: ThemeMode.dark,
-                  groupValue: themeProvider.themeMode,
-                  onChanged: themeProvider.setThemeMode,
-                ),
-              ],
-            ),
+          const IosSectionHeader('外观'),
+          IosGroupedCard(
+            children: [
+              IosListRow(
+                icon: CupertinoIcons.circle_lefthalf_fill,
+                brickColor: brickGray,
+                title: '跟随系统',
+                selected: themeProvider.themeMode == ThemeMode.system,
+                onTap: () => themeProvider.setThemeMode(ThemeMode.system),
+              ),
+              const IosRowDivider(),
+              IosListRow(
+                icon: CupertinoIcons.sun_max_fill,
+                brickColor: brickAmber,
+                title: '浅色模式',
+                selected: themeProvider.themeMode == ThemeMode.light,
+                onTap: () => themeProvider.setThemeMode(ThemeMode.light),
+              ),
+              const IosRowDivider(),
+              IosListRow(
+                icon: CupertinoIcons.moon_fill,
+                brickColor: brickIndigo,
+                title: '深色模式',
+                selected: themeProvider.themeMode == ThemeMode.dark,
+                onTap: () => themeProvider.setThemeMode(ThemeMode.dark),
+              ),
+            ],
           ),
-          SizedBox(height: 24.h),
-          Text(
-            '导航栏玻璃质感',
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              color: context.tokens.inkSecondary,
-            ),
-          ),
-          SizedBox(height: 8.h),
+          const IosSectionHeader('导航栏玻璃质感'),
           // 预览：繁忙背景（地图色块+路线+标记点）上放一条玻璃栏，
           // 衬托透明感，直观看到三档差别。
-          ClipRRect(
-            borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-            child: SizedBox(
-              height: 96.h,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _BusyPreviewPainter(context.tokens),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              child: SizedBox(
+                height: 96.h,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _BusyPreviewPainter(t),
+                      ),
                     ),
-                  ),
-                  Center(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 24.w),
-                      child: GlassSurface(
-                        borderRadius: BorderRadius.circular(24.r),
-                        backdrop: GlassBackdrop.map,
-                        child: SizedBox(
-                          height: 52.h,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              Icon(Icons.map, color: context.tokens.primary),
-                              Text(
-                                themeProvider.glassMode.displayName,
-                                style: TextStyle(
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: context.tokens.ink,
+                    Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 24.w),
+                        child: GlassSurface(
+                          borderRadius: BorderRadius.circular(999),
+                          backdrop: GlassBackdrop.map,
+                          child: SizedBox(
+                            height: 52.h,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                Icon(CupertinoIcons.map_fill, color: t.primary),
+                                Text(
+                                  themeProvider.glassMode.displayName,
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: t.ink,
+                                  ),
                                 ),
-                              ),
-                              Icon(Icons.person_outline,
-                                  color: context.tokens.ink),
-                            ],
+                                Icon(CupertinoIcons.person, color: t.ink),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-          SizedBox(height: 8.h),
-          Card(
-            child: Column(
-              children: [
-                for (var i = 0; i < GlassMode.values.length; i++) ...[
-                  if (i > 0) const Divider(height: 1, indent: 56),
-                  _GlassModeTile(
-                    mode: GlassMode.values[i],
-                    groupValue: themeProvider.glassMode,
-                    onChanged: themeProvider.setGlassMode,
-                  ),
-                ],
+          SizedBox(height: 12.h),
+          IosGroupedCard(
+            children: [
+              for (var i = 0; i < GlassMode.values.length; i++) ...[
+                if (i > 0) const IosRowDivider(),
+                IosListRow(
+                  icon: switch (GlassMode.values[i]) {
+                    GlassMode.liquid => CupertinoIcons.drop_fill,
+                    GlassMode.frosted => CupertinoIcons.layers_fill,
+                    GlassMode.opaque => CupertinoIcons.rectangle_fill,
+                  },
+                  brickColor: switch (GlassMode.values[i]) {
+                    GlassMode.liquid => brickTeal,
+                    GlassMode.frosted => brickBlue,
+                    GlassMode.opaque => brickGray,
+                  },
+                  title: GlassMode.values[i].displayName,
+                  subtitle: GlassMode.values[i].description,
+                  selected: themeProvider.glassMode == GlassMode.values[i],
+                  onTap: () => themeProvider.setGlassMode(GlassMode.values[i]),
+                ),
               ],
+            ],
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 0),
+            child: Text(
+              '玻璃只用于底部导航、地图控件等导航层；内容卡片保持不透明以保证可读性。低端机卡顿时可切到毛玻璃或不透明。',
+              style: TextStyle(fontSize: 13.sp, color: t.inkSecondary),
             ),
           ),
-          SizedBox(height: 8.h),
-          Text(
-            '玻璃只用于底部导航、地图控件等导航层；内容卡片保持不透明以保证可读性。低端机卡顿时可切到毛玻璃或不透明。',
-            style: TextStyle(
-              fontSize: 12.sp,
-              color: context.tokens.inkSecondary,
-            ),
-          ),
-          SizedBox(height: 24.h),
-          Text(
-            '关于',
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              color: context.tokens.inkSecondary,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: const Text('TravelCraft / 旅记'),
-              subtitle: const Text('版本 1.0.0'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => showAboutDialog(
-                context: context,
-                applicationName: 'TravelCraft',
-                applicationVersion: '1.0.0',
-                applicationLegalese: '© 2026 TravelCraft',
+          const IosSectionHeader('关于'),
+          IosGroupedCard(
+            children: [
+              IosListRow(
+                icon: CupertinoIcons.info_circle_fill,
+                brickColor: t.inkHint,
+                title: 'TravelCraft / 旅记',
+                subtitle: '版本 1.0.0',
+                showChevron: true,
+                onTap: () => showAboutDialog(
+                  context: context,
+                  applicationName: 'TravelCraft',
+                  applicationVersion: '1.0.0',
+                  applicationLegalese: '© 2026 TravelCraft',
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ThemeModeTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final ThemeMode value;
-  final ThemeMode groupValue;
-  final ValueChanged<ThemeMode> onChanged;
-
-  const _ThemeModeTile({
-    required this.icon,
-    required this.title,
-    required this.value,
-    required this.groupValue,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = value == groupValue;
-    return ListTile(
-      selected: selected,
-      leading: Icon(icon, color: selected ? context.tokens.primary : null),
-      title: Text(title),
-      trailing: selected
-          ? Icon(Icons.check_circle, color: context.tokens.primary)
-          : Icon(Icons.circle_outlined, color: context.tokens.inkHint),
-      onTap: () => onChanged(value),
-    );
-  }
-}
-
-class _GlassModeTile extends StatelessWidget {
-  final GlassMode mode;
-  final GlassMode groupValue;
-  final ValueChanged<GlassMode> onChanged;
-
-  const _GlassModeTile({
-    required this.mode,
-    required this.groupValue,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = mode == groupValue;
-    final icon = switch (mode) {
-      GlassMode.liquid => Icons.water_drop_outlined,
-      GlassMode.frosted => Icons.blur_on_rounded,
-      GlassMode.opaque => Icons.rectangle_outlined,
-    };
-    return ListTile(
-      selected: selected,
-      leading: Icon(icon, color: selected ? context.tokens.primary : null),
-      title: Text(mode.displayName),
-      subtitle: Text(mode.description),
-      trailing: selected
-          ? Icon(Icons.check_circle, color: context.tokens.primary)
-          : Icon(Icons.circle_outlined, color: context.tokens.inkHint),
-      onTap: () => onChanged(mode),
     );
   }
 }

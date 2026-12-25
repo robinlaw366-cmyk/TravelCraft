@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 // 液态玻璃材质层测试：GlassSpec 参数、对比度、动效降级、胶囊滑动。
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -189,7 +190,7 @@ void main() {
       }
 
       await tester.pumpWidget(wrap(GlassIconButton(
-        icon: Icons.map,
+        icon: CupertinoIcons.map_fill,
         onTap: () {},
       )));
       expect(scaleOf(), 1);
@@ -202,7 +203,7 @@ void main() {
       expect(scaleOf(), 1);
 
       await tester.pumpWidget(wrap(
-        GlassIconButton(icon: Icons.map, onTap: () {}),
+        GlassIconButton(icon: CupertinoIcons.map_fill, onTap: () {}),
         disableAnimations: true,
       ));
       final g2 = await tester.startGesture(tester.getCenter(find.byType(Icon)));
@@ -220,12 +221,12 @@ void main() {
                 onTap: (_) {},
                 tabs: const [
                   GlassNavTab(
-                      icon: Icons.map_outlined,
-                      activeIcon: Icons.map,
+                      icon: CupertinoIcons.map,
+                      activeIcon: CupertinoIcons.map_fill,
                       label: '首页'),
                   GlassNavTab(
-                      icon: Icons.person_outline,
-                      activeIcon: Icons.person,
+                      icon: CupertinoIcons.person,
+                      activeIcon: CupertinoIcons.person_fill,
                       label: '我的'),
                 ],
               ),

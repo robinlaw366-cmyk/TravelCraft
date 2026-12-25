@@ -1,5 +1,5 @@
 // test/theme/app_tokens_test.dart
-// 第五轮 A：令牌值、对比度、主题模式持久化。
+// iOS 贴切度再设计：中性分组令牌值、对比度、主题模式持久化。
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -23,27 +23,27 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  group('AppTokens 浅色令牌（调研报告页预想图）', () {
+  group('AppTokens 浅色令牌（iOS 中性分组）', () {
     const t = AppTokens.light;
     test('核心色值', () {
       expect(t.primary, const Color(0xFF0C7563));
       expect(t.primaryDeep, const Color(0xFF08594B));
       expect(t.accent, const Color(0xFFD94F26));
       expect(t.warning, const Color(0xFFB97A08));
-      expect(t.background, const Color(0xFFE9F0ED));
-      expect(t.backgroundAlt, const Color(0xFFDDE8E2));
+      expect(t.background, const Color(0xFFEEF2F0));
+      expect(t.backgroundAlt, const Color(0xFFE3E9E6));
       expect(t.card, const Color(0xFFFFFFFF));
-      expect(t.cardAlt, const Color(0xFFF4F8F6));
-      expect(t.ink, const Color(0xFF12211D));
-      expect(t.inkSecondary, const Color(0xFF52665F));
-      expect(t.outline, const Color(0xFFC9D8D1));
+      expect(t.cardAlt, const Color(0xFFEDF1EF));
+      expect(t.ink, const Color(0xFF161C1A));
+      expect(t.inkSecondary, const Color(0xFF57665F));
+      expect(t.outline, const Color(0xFFCBD5D0));
     });
 
     test('地图层色与玻璃', () {
-      expect(t.mapLand, const Color(0xFFCFE6D8));
-      expect(t.mapPark, const Color(0xFFB5DCB8));
-      expect(t.mapWater, const Color(0xFFA8D8EA));
-      expect(t.mapSand, const Color(0xFFF2D492));
+      expect(t.mapLand, const Color(0xFFD9E6DC));
+      expect(t.mapPark, const Color(0xFFBEDCC4));
+      expect(t.mapWater, const Color(0xFFB4D6E4));
+      expect(t.mapSand, const Color(0xFFEBD9AC));
       // rgba(255,255,255,.52)
       expect(t.glass.a, closeTo(0.52, 0.01));
       expect(t.glass.r, 1.0);
@@ -54,7 +54,7 @@ void main() {
   group('AppTokens 深色令牌', () {
     const t = AppTokens.dark;
     test('核心色值', () {
-      expect(t.background, const Color(0xFF0B1412));
+      expect(t.background, const Color(0xFF000000));
       expect(t.primary, const Color(0xFF3EC9AB));
       expect(t.accent, const Color(0xFFFF8A63));
       expect(t.warning, const Color(0xFFE8B64C));

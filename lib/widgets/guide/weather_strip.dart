@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -75,14 +76,14 @@ class _WeatherStripState extends State<WeatherStrip> {
   }
 
   IconData _iconFor(int code) {
-    if (code == 0 || code == 1) return Icons.wb_sunny_outlined;
-    if (code == 2 || code == 3) return Icons.cloud_outlined;
-    if (code == 45 || code == 48) return Icons.foggy;
+    if (code == 0 || code == 1) return CupertinoIcons.sun_max;
+    if (code == 2 || code == 3) return CupertinoIcons.cloud;
+    if (code == 45 || code == 48) return CupertinoIcons.cloud_fog;
     if (code >= 71 && code <= 77 || code == 85 || code == 86) {
-      return Icons.ac_unit;
+      return CupertinoIcons.snow;
     }
-    if (code >= 95) return Icons.thunderstorm_outlined;
-    return Icons.umbrella_outlined;
+    if (code >= 95) return CupertinoIcons.cloud_bolt;
+    return CupertinoIcons.umbrella;
   }
 
   @override
@@ -94,27 +95,25 @@ class _WeatherStripState extends State<WeatherStrip> {
 
     return Container(
       margin: widget.margin ?? EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
-      padding: EdgeInsets.fromLTRB(14.r, 10.r, 14.r, 10.r),
+      padding: EdgeInsets.all(14.r),
       decoration: BoxDecoration(
         color: tokens.card,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: tokens.outlineSoft),
-        boxShadow: tokens.cardShadow,
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.thermostat_outlined,
-                  size: 16.sp, color: tokens.primary),
+              Icon(CupertinoIcons.thermometer,
+                  size: 16.sp, color: tokens.inkSecondary),
               SizedBox(width: 6.w),
               Expanded(
                 child: Text(
                   '目的地天气',
                   style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w600,
                     color: tokens.ink,
                   ),
                 ),
@@ -123,7 +122,7 @@ class _WeatherStripState extends State<WeatherStrip> {
                 child: Text(
                   '数据来源 Open-Meteo',
                   textAlign: TextAlign.right,
-                  style: TextStyle(fontSize: 10.sp, color: tokens.inkHint),
+                  style: TextStyle(fontSize: 11.sp, color: tokens.inkHint),
                 ),
               ),
             ],
@@ -145,8 +144,8 @@ class _WeatherStripState extends State<WeatherStrip> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.checkroom_outlined,
-                    size: 15.sp, color: tokens.primary),
+                Icon(CupertinoIcons.bag,
+                    size: 15.sp, color: tokens.inkSecondary),
                 SizedBox(width: 6.w),
                 Expanded(
                   child: Text(
@@ -183,7 +182,7 @@ class _WeatherStripState extends State<WeatherStrip> {
         padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
         decoration: BoxDecoration(
           color: rainy ? tokens.warningContainer : tokens.backgroundAlt,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           children: [
@@ -195,7 +194,8 @@ class _WeatherStripState extends State<WeatherStrip> {
             ),
             SizedBox(height: 4.h),
             Icon(_iconFor(day.code),
-                size: 20.sp, color: rainy ? tokens.warningInk : tokens.primary),
+                size: 20.sp,
+                color: rainy ? tokens.warningInk : tokens.inkSecondary),
             SizedBox(height: 4.h),
             Text(
               day.label,

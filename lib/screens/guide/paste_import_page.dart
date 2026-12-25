@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -212,7 +213,7 @@ class _PasteImportPageState extends State<PasteImportPage> {
           SizedBox(height: 12.h),
           FilledButton.icon(
             onPressed: _creating ? null : _extract,
-            icon: const Icon(Icons.auto_fix_high_rounded),
+            icon: const Icon(CupertinoIcons.wand_stars),
             label: const Text('抽取地点'),
             style: FilledButton.styleFrom(
               backgroundColor: context.tokens.buttonTintStrong,
@@ -298,11 +299,11 @@ class _PasteImportPageState extends State<PasteImportPage> {
             SizedBox(height: 12.h),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.calendar_today_outlined),
+              leading: const Icon(CupertinoIcons.calendar),
               title: const Text('出发日期'),
               subtitle: Text(
                   '${_startDate.year}年${_startDate.month}月${_startDate.day}日（所有地点先放第一天，之后可调整）'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(CupertinoIcons.chevron_right),
               onTap: _pickDate,
             ),
             SwitchListTile(
@@ -329,7 +330,7 @@ class _PasteImportPageState extends State<PasteImportPage> {
             ],
             FilledButton.icon(
               onPressed: _creating ? null : _create,
-              icon: const Icon(Icons.check_rounded),
+              icon: const Icon(CupertinoIcons.checkmark),
               label: Text('生成行程（${_selected.length} 个地点）'),
               style: FilledButton.styleFrom(
                 backgroundColor: context.tokens.buttonTintStrong,

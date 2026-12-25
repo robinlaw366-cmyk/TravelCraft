@@ -1,4 +1,5 @@
 // test/widgets/ui_v2/feature/winding_timeline_test.dart
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,7 +39,10 @@ CardItem createTestCard({
 
 void main() {
   setUp(() {
-    final view = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher.views.first;
+    final view = TestWidgetsFlutterBinding.ensureInitialized()
+        .platformDispatcher
+        .views
+        .first;
     view.physicalSize = const Size(375, 812);
     view.devicePixelRatio = 1.0;
   });
@@ -52,7 +56,7 @@ void main() {
       );
 
       expect(find.text('暂无行程安排'), findsOneWidget);
-      expect(find.byIcon(Icons.event_note_outlined), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.calendar), findsOneWidget);
     });
 
     testWidgets('renders single card', (tester) async {
