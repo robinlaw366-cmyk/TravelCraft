@@ -10,8 +10,10 @@ import '../../utils/card_order.dart';
 
 /// 目的地天气条：按行程日期横向展示逐日天气。
 ///
+/// 状态机（规格第八节反馈原则）：加载骨架 → 成功逐日天气；
+/// 失败区分离线/超时/请求失败并给重试；无坐标说明原因；
+/// 超出预报窗口说明不给无效重试。不阻塞行程本身。
 /// - 坐标取当天/全程第一个有坐标站点（GCJ-02，服务层转 WGS-84）；
-/// - 加载中不占位、失败或超出预报窗口静默不显示，不阻塞行程；
 /// - 注明数据来源 Open-Meteo。
 class WeatherStrip extends StatefulWidget {
   /// 行程卡片（用来取坐标）；无坐标时不显示。
@@ -44,14 +46,22 @@ class WeatherStrip extends StatefulWidget {
   State<WeatherStrip> createState() => _WeatherStripState();
 }
 
+enum _WeatherPhase { loading, success, failed, noCoordinates }
+
 class _WeatherStripState extends State<WeatherStrip> {
   List<DailyWeather>? _data;
+  _WeatherPhase _phase = _WeatherPhase.loading;
+  WeatherFailure? _failure;
 
   @override
   void initState() {
     super.initState();
     _data = widget.initialData;
-    if (_data == null) _load();
+    if (_data != null) {
+      _phase = _WeatherPhase.success;
+    } else {
+      _load();
+    }
   }
 
   @override
@@ -59,21 +69,99 @@ class _WeatherStripState extends State<WeatherStrip> {
     super.didUpdateWidget(oldWidget);
     if (widget.initialData != null) {
       _data = widget.initialData;
+      _phase = _WeatherPhase.success;
     }
   }
 
   Future<void> _load() async {
     final located = locatedInDisplayOrder(widget.cards);
-    if (located.isEmpty) return;
+    if (located.isEmpty) {
+      if (mounted) setState(() => _phase = _WeatherPhase.noCoordinates);
+      return;
+    }
+    if (mounted) setState(() => _phase = _WeatherPhase.loading);
     final anchor = located.first;
     final service = widget.service ?? WeatherService();
-    final data = await service.fetchDaily(
+    final result = await service.fetchDailyResult(
       gcjLat: anchor.latitude!,
       gcjLng: anchor.longitude!,
       start: widget.onlyDay ?? widget.startDate,
       end: widget.onlyDay ?? widget.endDate,
     );
-    if (mounted && data != null) setState(() => _data = data);
+    if (!mounted) return;
+    setState(() {
+      if (result.isSuccess) {
+        _data = result.data;
+        _phase = _WeatherPhase.success;
+        _failure = null;
+      } else {
+        _phase = _WeatherPhase.failed;
+        _failure = result.failure ?? WeatherFailure.requestFailed;
+      }
+    });
+  }
+
+  Widget _statusCard({
+    required IconData icon,
+    required String message,
+    bool showRetry = false,
+    bool skeleton = false,
+  }) {
+    final tokens = context.tokens;
+    return Container(
+      margin: widget.margin ?? EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+      padding: EdgeInsets.all(14.r),
+      decoration: BoxDecoration(
+        color: tokens.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18.sp, color: tokens.inkSecondary),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: skeleton
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(message,
+                          style: TextStyle(
+                              fontSize: 13.sp, color: tokens.inkSecondary)),
+                      SizedBox(height: 8.h),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 3; i++) ...[
+                            Container(
+                              width: 64.w,
+                              height: 40.h,
+                              decoration: BoxDecoration(
+                                color: tokens.backgroundAlt,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                          ],
+                        ],
+                      ),
+                    ],
+                  )
+                : Text(message,
+                    style:
+                        TextStyle(fontSize: 13.sp, color: tokens.inkSecondary)),
+          ),
+          if (showRetry)
+            TextButton.icon(
+              onPressed: _load,
+              icon: const Icon(CupertinoIcons.arrow_clockwise, size: 15),
+              label: const Text('重试'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                foregroundColor: tokens.primary,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   IconData _iconFor(int code) {
@@ -89,6 +177,31 @@ class _WeatherStripState extends State<WeatherStrip> {
 
   @override
   Widget build(BuildContext context) {
+    switch (_phase) {
+      case _WeatherPhase.loading:
+        return _statusCard(
+          icon: CupertinoIcons.thermometer,
+          message: '目的地天气加载中…',
+          skeleton: true,
+        );
+      case _WeatherPhase.noCoordinates:
+        // 无站点/无坐标时不占位刷存在感：有站点但缺坐标才说明。
+        if (widget.cards.isEmpty) return const SizedBox.shrink();
+        return _statusCard(
+          icon: CupertinoIcons.location_slash,
+          message: '站点还没有坐标，补上坐标后这里会显示目的地天气',
+        );
+      case _WeatherPhase.failed:
+        final failure = _failure ?? WeatherFailure.requestFailed;
+        return _statusCard(
+          icon: CupertinoIcons.cloud,
+          message: weatherFailureMessage(failure),
+          // 超出预报窗口重试也没用，不给无效按钮。
+          showRetry: failure != WeatherFailure.outOfWindow,
+        );
+      case _WeatherPhase.success:
+        break;
+    }
     final data = _data;
     if (data == null || data.isEmpty) return const SizedBox.shrink();
     final tokens = context.tokens;
@@ -161,14 +274,18 @@ class _WeatherStripState extends State<WeatherStrip> {
           // 天气打包清单 + 出发前提醒（规格 1.12 双端同规则）
           Builder(builder: (context) {
             final summary = WeatherSummary(
-              maxTemp: data.map((d) => d.tempMax).reduce((a, b) => a > b ? a : b),
-              minTemp: data.map((d) => d.tempMin).reduce((a, b) => a < b ? a : b),
+              maxTemp:
+                  data.map((d) => d.tempMax).reduce((a, b) => a > b ? a : b),
+              minTemp:
+                  data.map((d) => d.tempMin).reduce((a, b) => a < b ? a : b),
               precipProbability: data
                   .map((d) => (d.precipitationProbability ?? 0).toDouble())
                   .reduce((a, b) => a > b ? a : b),
               hasRain: data.any((d) => isRainyCode(d.code)),
               hasSnow: data.any((d) =>
-                  (d.code >= 71 && d.code <= 77) || d.code == 85 || d.code == 86),
+                  (d.code >= 71 && d.code <= 77) ||
+                  d.code == 85 ||
+                  d.code == 86),
               hasThunder: data.any((d) => d.code >= 95),
             );
             final reminder = departureReminder(summary);

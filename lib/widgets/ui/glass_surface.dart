@@ -174,6 +174,7 @@ class _GlassIconButtonState extends State<GlassIconButton> {
   @override
   Widget build(BuildContext context) {
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    // 视觉尺寸可小于 44，热区恒 ≥44pt（规格第八节）。
     final button = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap,
@@ -187,15 +188,21 @@ class _GlassIconButtonState extends State<GlassIconButton> {
             ? Duration.zero
             : const Duration(milliseconds: 120),
         curve: Curves.easeOut,
-        child: GlassSurface(
-          borderRadius: BorderRadius.circular(widget.size / 2),
-          child: SizedBox(
-            width: widget.size,
-            height: widget.size,
-            child: Icon(
-              widget.icon,
-              size: widget.size * 0.48,
-              color: widget.iconColor ?? context.tokens.ink,
+        child: SizedBox(
+          width: widget.size < 44 ? 44 : widget.size,
+          height: widget.size < 44 ? 44 : widget.size,
+          child: Center(
+            child: GlassSurface(
+              borderRadius: BorderRadius.circular(widget.size / 2),
+              child: SizedBox(
+                width: widget.size,
+                height: widget.size,
+                child: Icon(
+                  widget.icon,
+                  size: widget.size * 0.48,
+                  color: widget.iconColor ?? context.tokens.ink,
+                ),
+              ),
             ),
           ),
         ),

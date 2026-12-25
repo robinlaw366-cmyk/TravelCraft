@@ -55,7 +55,7 @@ class _ModernShimmerState extends State<ModernShimmer>
   @override
   Widget build(BuildContext context) {
     final baseColor = widget.baseColor ?? context.tokens.cardAlt;
-    final highlightColor = widget.highlightColor ?? Colors.white;
+    final highlightColor = widget.highlightColor ?? context.tokens.card;
 
     return AnimatedBuilder(
       animation: _animation,
@@ -319,7 +319,7 @@ class GuideDetailSkeleton extends StatelessWidget {
                         height: 24.h,
                         width: 0.5.sw,
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: context.tokens.backgroundAlt,
                           borderRadius: BorderRadius.circular(4.r),
                         ),
                       ),
@@ -329,7 +329,7 @@ class GuideDetailSkeleton extends StatelessWidget {
                         height: 16.h,
                         width: 0.3.sw,
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: context.tokens.backgroundAlt,
                           borderRadius: BorderRadius.circular(4.r),
                         ),
                       ),
@@ -339,7 +339,7 @@ class GuideDetailSkeleton extends StatelessWidget {
                         height: 14.h,
                         width: 0.25.sw,
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: context.tokens.backgroundAlt,
                           borderRadius: BorderRadius.circular(4.r),
                         ),
                       ),
@@ -455,7 +455,7 @@ class ProfileSkeleton extends StatelessWidget {
               ? [context.tokens.background, context.tokens.card]
               : [
                   context.tokens.primary.withValues(alpha: 0.08),
-                  Colors.white,
+                  context.tokens.card,
                 ],
           stops: const [0.0, 0.3],
         ),
@@ -502,7 +502,7 @@ class ProfileSkeleton extends StatelessWidget {
                         width: 64.w,
                         height: 64.w,
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: context.tokens.backgroundAlt,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -516,7 +516,7 @@ class ProfileSkeleton extends StatelessWidget {
                               height: 20.h,
                               width: 100.w,
                               decoration: BoxDecoration(
-                                color: Colors.white24,
+                                color: context.tokens.backgroundAlt,
                                 borderRadius: BorderRadius.circular(4.r),
                               ),
                             ),
@@ -525,7 +525,7 @@ class ProfileSkeleton extends StatelessWidget {
                               height: 14.h,
                               width: 150.w,
                               decoration: BoxDecoration(
-                                color: Colors.white24,
+                                color: context.tokens.backgroundAlt,
                                 borderRadius: BorderRadius.circular(10.r),
                               ),
                             ),
@@ -637,6 +637,64 @@ class ProfileSkeleton extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 通用骨架（足迹/收件箱/AA/离线包等列表页加载态，规格第八节）：
+/// 标题条 + 若干卡片占位，深色靠令牌，零外阴影。
+class AppSkeletonList extends StatelessWidget {
+  final int itemCount;
+  final EdgeInsets padding;
+  const AppSkeletonList({
+    super.key,
+    this.itemCount = 3,
+    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 32),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    Widget bar(double width, double height) => Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: t.backgroundAlt,
+            borderRadius: BorderRadius.circular(6),
+          ),
+        );
+    return Semantics(
+      label: '加载中',
+      child: ModernShimmer(
+        child: ListView(
+          padding: padding,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            bar(120, 22),
+            const SizedBox(height: 16),
+            for (var i = 0; i < itemCount; i++) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: t.card,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    bar(160, 16),
+                    const SizedBox(height: 10),
+                    bar(240, 13),
+                    const SizedBox(height: 8),
+                    bar(180, 13),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
+        ),
       ),
     );
   }

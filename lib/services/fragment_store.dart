@@ -66,6 +66,28 @@ class FragmentStore {
     return fragment;
   }
 
+  /// 整表替换（撤销删除/清理时恢复快照用）。
+  Future<void> replaceAll(List<Fragment> fragments) => _save(fragments);
+
+  /// 批量新增（多行拆条/剪贴板一键记），返回新增的碎片（新→旧序）。
+  Future<List<Fragment>> addMany(List<String> texts) async {
+    final now = DateTime.now();
+    final created = <Fragment>[
+      for (var i = 0; i < texts.length; i++)
+        if (texts[i].trim().isNotEmpty)
+          Fragment(
+            id: 'frag-${_uuid.v4()}',
+            text: texts[i].trim(),
+            // 同批内保持输入顺序：越靠前越新。
+            createdAt: now.add(Duration(milliseconds: texts.length - i)),
+          ),
+    ];
+    if (created.isEmpty) return const [];
+    final list = await load()..insertAll(0, created);
+    await _save(list);
+    return created;
+  }
+
   Future<void> remove(String id) async {
     final list = await load()
       ..removeWhere((f) => f.id == id);

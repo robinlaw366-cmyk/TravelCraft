@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +12,7 @@ import '../../widgets/map_widget.dart';
 import '../../widgets/common/modern_loading.dart';
 import '../../widgets/common/confirm_dialog.dart';
 import '../../widgets/common/app_toast.dart';
+import '../../widgets/common/undo_snack_bar.dart';
 import '../../widgets/common/add_card_dialog.dart';
 import '../../widgets/common/edit_guide_dialog.dart';
 import '../../widgets/common/transport_dialog.dart';
@@ -150,6 +150,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
       guideId: widget.guideId,
       startDate: guide.startDate,
       endDate: guide.endDate,
+      existingCards: provider.currentCards,
     );
 
     if (card != null && mounted) {
@@ -185,29 +186,30 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     }
   }
 
+  /// 非危险删除立即生效 + 5 秒撤销，不弹窗（规格第八节）；
+  /// 整份攻略删除仍保留确认（见 _deleteGuide）。
   Future<void> _deleteCard(CardItem card) async {
     if (card.objectId == null) return;
-
-    final confirmed = await ConfirmDialog.show(
-      context,
-      title: '删除行程',
-      content: '确定要删除这个行程吗？',
-      confirmText: '删除',
-      confirmColor: context.tokens.error,
-    );
-
-    if (confirmed == true && mounted) {
-      final provider = context.read<GuideProvider>();
-      final success = await provider.deleteCard(card.objectId!);
-      if (success && mounted) {
-        AppToast.success(context, message: '行程已删除');
-        if (_selectedCard?.objectId == card.objectId) {
-          setState(() => _selectedCard = null);
-        }
-      } else if (mounted) {
-        AppToast.error(context, message: '删除失败');
-      }
+    final provider = context.read<GuideProvider>();
+    final success = await provider.deleteCard(card.objectId!);
+    if (!mounted) return;
+    if (!success) {
+      AppToast.error(context, message: '删除失败，请重试');
+      return;
     }
+    if (_selectedCard?.objectId == card.objectId) {
+      setState(() => _selectedCard = null);
+    }
+    showUndoSnackBar(
+      context,
+      message: '已删除「${card.locationName}」',
+      onUndo: () async {
+        final ok = await provider.restoreCard(card);
+        if (mounted && !ok) {
+          AppToast.error(context, message: '撤销失败，站点没能恢复');
+        }
+      },
+    );
   }
 
   Future<void> _editGuide() async {
@@ -289,11 +291,15 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     if (!mounted) return;
 
     if (result.isDeleted) {
-      // 用户选择了删除
+      // 非危险删除立即生效 + 撤销窗口，不再二次确认。
       final updatedCard = card.copyWith(clearNextTransport: true);
       final success = await provider.updateCard(updatedCard);
       if (success && mounted) {
-        AppToast.success(context, message: '交通已删除');
+        showUndoSnackBar(
+          context,
+          message: '交通已删除',
+          onUndo: () => provider.updateCard(card),
+        );
       } else if (mounted) {
         AppToast.error(context, message: '删除失败');
       }
@@ -319,9 +325,11 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     final provider = context.read<GuideProvider>();
     final guide = provider.currentGuide;
     if (guide == null) return;
-    await Clipboard.setData(ClipboardData(
-        text: buildGuideShareText(guide, provider.currentCards)));
-    if (mounted) AppToast.success(context, message: '行程文本已复制');
+    await AppToast.copy(
+      context,
+      text: buildGuideShareText(guide, provider.currentCards),
+      successMessage: '行程文本已复制',
+    );
   }
 
   /// 自动排时段：预览新时间+冲突，确认后应用（规格 1.7 双端同规则）。
@@ -330,7 +338,8 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     final cards = sortedForDisplay(provider.currentCards);
     final byDay = <String, List<CardItem>>{};
     for (final c in cards) {
-      final k = '${c.travelDate.year}-${c.travelDate.month}-${c.travelDate.day}';
+      final k =
+          '${c.travelDate.year}-${c.travelDate.month}-${c.travelDate.day}';
       byDay.putIfAbsent(k, () => []).add(c);
     }
     final updates = <String, String>{};
@@ -385,8 +394,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     final provider = context.read<GuideProvider>();
     final guide = provider.currentGuide;
     if (guide == null) return;
-    final missing =
-        provider.currentCards.where((c) => !c.hasLocation).toList();
+    final missing = provider.currentCards.where((c) => !c.hasLocation).toList();
     if (missing.isEmpty) return;
     var filled = 0;
     final updated = <CardItem>[];
@@ -404,8 +412,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     }
     if (updated.isNotEmpty) await provider.updateCards(updated);
     if (mounted) {
-      AppToast.show(
-          context,
+      AppToast.show(context,
           message: filled == missing.length
               ? '已补齐 $filled 个站点坐标'
               : '补上 $filled/${missing.length} 个，其余可点站点手动选点');
@@ -437,7 +444,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
       AppToast.success(context, message: '离线包已保存，断网也能在个人中心打开');
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -662,15 +668,18 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                             flex: 3,
                             child: FilledButton.icon(
                               onPressed: _openTodayCopilot,
-                              icon: const Icon(CupertinoIcons.compass, size: 17),
-                              label: const Text('今日副驾', maxLines: 1, softWrap: false),
+                              icon:
+                                  const Icon(CupertinoIcons.compass, size: 17),
+                              label: const Text('今日副驾',
+                                  maxLines: 1, softWrap: false),
                               style: FilledButton.styleFrom(
                                 backgroundColor:
                                     context.tokens.buttonTintStrong,
                                 foregroundColor:
                                     context.tokens.buttonForeground,
                                 minimumSize: const Size.fromHeight(44),
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
                               ),
                             ),
                           ),
@@ -682,11 +691,12 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                               icon: const Icon(
                                   CupertinoIcons.arrow_2_circlepath,
                                   size: 17),
-                              label: const Text('顺序优化', maxLines: 1, softWrap: false),
+                              label: const Text('顺序优化',
+                                  maxLines: 1, softWrap: false),
                               style: OutlinedButton.styleFrom(
                                   minimumSize: const Size.fromHeight(44),
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 8)),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8)),
                             ),
                           ),
                           SizedBox(width: 10.w),
@@ -697,11 +707,12 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                                   duration: const Duration(milliseconds: 400),
                                   curve: Curves.easeOut),
                               icon: const Icon(CupertinoIcons.map, size: 17),
-                              label: const Text('地图', maxLines: 1, softWrap: false),
+                              label: const Text('地图',
+                                  maxLines: 1, softWrap: false),
                               style: OutlinedButton.styleFrom(
                                   minimumSize: const Size.fromHeight(44),
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 8)),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8)),
                             ),
                           ),
                         ],
@@ -799,10 +810,37 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                             ),
                           ),
                           SizedBox(height: 16.h),
-                          FilledButton.icon(
-                            onPressed: _addCard,
-                            icon: const Icon(CupertinoIcons.plus),
-                            label: const Text('添加第一站'),
+                          Wrap(
+                            spacing: 10.w,
+                            runSpacing: 10.h,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              FilledButton.icon(
+                                onPressed: _addCard,
+                                icon: const Icon(CupertinoIcons.plus),
+                                label: const Text('添加第一站'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor:
+                                      context.tokens.buttonTintStrong,
+                                  foregroundColor:
+                                      context.tokens.buttonForeground,
+                                  minimumSize: const Size(0, 44),
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) =>
+                                          PasteImportPage(targetGuide: guide)),
+                                ),
+                                icon: const Icon(CupertinoIcons.doc_text,
+                                    size: 16),
+                                label: const Text('粘贴笔记导入'),
+                                style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(0, 44)),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -960,7 +998,9 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white,
+                              color: isSelected
+                                  ? tokens.onPrimary
+                                  : tokens.onAccent,
                             ),
                           )
                         : Icon(CupertinoIcons.location_slash,

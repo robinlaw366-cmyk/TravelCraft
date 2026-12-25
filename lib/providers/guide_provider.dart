@@ -304,6 +304,18 @@ class GuideProvider extends ChangeNotifier {
         return false;
       }, '删除卡片失败，请重试');
 
+  /// 撤销删除站点：原样恢复（保留 sortOrder 与交通信息）。
+  /// 本地保留原 id；云端重新创建（新 id，内容一致）。
+  Future<bool> restoreCard(CardItem card) => _guard(() async {
+        final restored = _localMode
+            ? await _localStore.createCard(card)
+            : await _cardService.createCard(card);
+        if (restored == null) return false;
+        _currentCards.add(restored);
+        notifyListeners();
+        return true;
+      }, '撤销失败，请重试');
+
   /// 批量删除卡片
   Future<bool> deleteCards(List<String> cardIds) => _guard(() async {
         if (cardIds.isEmpty) return true;

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/guide.dart';
 import '../../models/card_item.dart';
@@ -22,6 +23,10 @@ import '../../widgets/common/edit_guide_dialog.dart';
 import '../../widgets/common/confirm_dialog.dart';
 import '../../config/preset_assets.dart';
 import '../guide/paste_import_page.dart';
+import '../guide/today_copilot_page.dart';
+import '../../utils/experience_rules.dart';
+import '../../utils/journal.dart';
+import '../../theme/motion_tokens.dart';
 import 'dart:io';
 import '../../theme/app_tokens.dart';
 import '../../widgets/ui/map_ambience_background.dart';
@@ -42,6 +47,26 @@ class _HomePageContentState extends State<HomePageContent>
   bool _searching = false;
   String _searchQuery = '';
   int _fragmentCount = 0;
+  final TextEditingController _searchController = TextEditingController();
+
+  /// 三步开始引导卡：null=尚未读到持久化状态（先不显示防闪烁），
+  /// 关闭后持久化不再打扰（规格第八节首次体验）。
+  bool? _onboardingDismissed;
+  static const _onboardingKey = 'onboarding_card_dismissed_v1';
+
+  Future<void> _loadOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(
+          () => _onboardingDismissed = prefs.getBool(_onboardingKey) ?? false);
+    }
+  }
+
+  Future<void> _dismissOnboarding() async {
+    setState(() => _onboardingDismissed = true);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardingKey, true);
+  }
 
   Future<void> _loadFragmentCount() async {
     final fragments = await FragmentStore().load();
@@ -57,8 +82,8 @@ class _HomePageContentState extends State<HomePageContent>
       if (mounted) AppToast.error(context, message: '示例生成失败，请重试');
       return;
     }
-    await provider.createCards(
-        buildExampleCards(created!.objectId!, created.startDate));
+    await provider
+        .createCards(buildExampleCards(created!.objectId!, created.startDate));
     if (!mounted) return;
     AppToast.success(context, message: '示例行程已生成');
     context.push('/guide/${created.objectId}');
@@ -69,11 +94,13 @@ class _HomePageContentState extends State<HomePageContent>
     super.initState();
     _tabController = TabController(length: _tabs.length, vsync: this);
     _loadFragmentCount();
+    _loadOnboarding();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -114,7 +141,9 @@ class _HomePageContentState extends State<HomePageContent>
           if (context.watch<GuideProvider>().isLocalMode)
             _buildLocalModeBanner(isDark),
           if (_searching) _buildSearchBar(isDark),
+          _buildPhaseFocus(),
           _buildEntryCards(),
+          if (_onboardingDismissed == false) _buildOnboardingCard(),
           // Tab 栏
           _buildTabBar(isDark),
           // 内容区域
@@ -237,7 +266,10 @@ class _HomePageContentState extends State<HomePageContent>
             onTap: () {
               setState(() {
                 _searching = !_searching;
-                if (!_searching) _searchQuery = '';
+                if (!_searching) {
+                  _searchQuery = '';
+                  _searchController.clear();
+                }
               });
             },
           ),
@@ -247,6 +279,53 @@ class _HomePageContentState extends State<HomePageContent>
   }
 
   /// 双入口卡（对齐规格）：碎片收件箱带待整理计数 + 粘贴导入。
+  /// B 双核：系统按状态自动切换重点，用户不选（出发前体检/
+  /// 旅途中副驾/每晚与旅行后手账）。无攻略时不出现，不打断。
+  Widget _buildPhaseFocus() {
+    final guides = context.watch<GuideProvider>().guides;
+    final focus = focusGuide(guides, DateTime.now());
+    if (focus == null) return const SizedBox.shrink();
+    final phase = phaseFor(focus, DateTime.now());
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
+      child: AnimatedSwitcher(
+        duration: MotionTokens.duration(context, MotionTokens.standard),
+        switchInCurve: MotionTokens.curve,
+        child: Container(
+          key: ValueKey(phase),
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+          decoration: BoxDecoration(
+            color: context.tokens.cardAlt,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(children: [
+            Icon(
+              switch (phase) {
+                TripPhase.preTrip => CupertinoIcons.checkmark_shield,
+                TripPhase.traveling => CupertinoIcons.location_fill,
+                TripPhase.evening => CupertinoIcons.book,
+                TripPhase.postTrip => CupertinoIcons.book_fill,
+                TripPhase.idle => CupertinoIcons.compass,
+              },
+              size: 18.sp,
+              color: context.tokens.primary,
+            ),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: Text(
+                '${phaseHeadline(phase)} · ${focus.destination}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _buildEntryCards() {
     final t = context.tokens;
     Widget card({
@@ -306,7 +385,7 @@ class _HomePageContentState extends State<HomePageContent>
                                     style: TextStyle(
                                         fontSize: 11.sp,
                                         fontWeight: FontWeight.w600,
-                                        color: Colors.white)),
+                                        color: t.onAccent)),
                               ),
                             ],
                           ],
@@ -355,6 +434,208 @@ class _HomePageContentState extends State<HomePageContent>
             },
           ),
         ],
+      ),
+    );
+  }
+
+  /// 三步开始引导卡（记碎片→看体检→开副驾）：可关闭且不重复打扰，
+  /// 每步点跳对应入口；无攻略时体检/副驾先引导新建或示例。
+  Widget _buildOnboardingCard() {
+    final t = context.tokens;
+    Widget step(int n, IconData icon, String title, String subtitle,
+        VoidCallback onTap) {
+      return Expanded(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 8.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 22.w,
+                          height: 22.w,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: t.buttonTintStrong,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text('$n',
+                              style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: t.buttonForeground)),
+                        ),
+                        SizedBox(width: 6.w),
+                        Icon(icon, size: 17.sp, color: t.buttonForeground),
+                      ],
+                    ),
+                    SizedBox(height: 6.h),
+                    Text(title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w600,
+                            color: t.ink)),
+                    Text(subtitle,
+                        maxLines: 2,
+                        style: TextStyle(
+                            fontSize: 11.sp,
+                            height: 1.3,
+                            color: t.inkSecondary)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
+      padding: EdgeInsets.fromLTRB(14.w, 10.h, 6.w, 8.h),
+      decoration: BoxDecoration(
+        color: t.card,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('三步开始',
+                    style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w600,
+                        color: t.ink)),
+              ),
+              IconButton(
+                icon: Icon(CupertinoIcons.xmark, size: 16.sp, color: t.inkHint),
+                tooltip: '关闭引导',
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                onPressed: _dismissOnboarding,
+              ),
+            ],
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              step(1, CupertinoIcons.tray, '记碎片', '刷到想去的先记下', () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const InboxPage()),
+                );
+                _loadFragmentCount();
+              }),
+              step(2, CupertinoIcons.heart, '看体检', '出发前查行程问题',
+                  () => _openHealthStep()),
+              step(3, CupertinoIcons.compass, '开副驾', '当天跟着走就行',
+                  () => _openCopilotStep()),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 无攻略时体检/副驾的下一步：先新建或生成示例，不给死路。
+  Future<void> _guideFirstSheet(String actionName) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: context.tokens.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 4.h),
+              child: Text('先有一份攻略，才能$actionName',
+                  style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w600,
+                      color: context.tokens.ink)),
+            ),
+            ListTile(
+              leading: Icon(CupertinoIcons.plus_circle,
+                  color: context.tokens.primary),
+              title: const Text('新建攻略'),
+              minTileHeight: 52,
+              onTap: () => Navigator.pop(sheetContext, 'create'),
+            ),
+            ListTile(
+              leading:
+                  Icon(CupertinoIcons.sparkles, color: context.tokens.primary),
+              title: const Text('生成示例行程，先看看'),
+              minTileHeight: 52,
+              onTap: () => Navigator.pop(sheetContext, 'example'),
+            ),
+            SizedBox(height: 8.h),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'example') {
+      await _generateExample();
+    } else {
+      final guide = await CreateGuideDialog.show(context);
+      if (guide == null || !mounted) return;
+      final provider = context.read<GuideProvider>();
+      final created = await provider.createGuide(guide);
+      if (!mounted) return;
+      if (created?.objectId != null) {
+        AppToast.success(context, message: '攻略创建成功');
+        context.push('/guide/${created!.objectId}');
+      } else {
+        AppToast.error(context, message: '创建失败，请重试');
+      }
+    }
+  }
+
+  Guide? get _firstGuide {
+    final guides = context.read<GuideProvider>().guides;
+    return guides.isEmpty ? null : guides.first;
+  }
+
+  Future<void> _openHealthStep() async {
+    final guide = _firstGuide;
+    if (guide?.objectId == null) {
+      await _guideFirstSheet('看体检');
+      return;
+    }
+    context.push('/guide/${guide!.objectId}');
+  }
+
+  Future<void> _openCopilotStep() async {
+    final provider = context.read<GuideProvider>();
+    final guide = _firstGuide;
+    if (guide?.objectId == null) {
+      await _guideFirstSheet('开副驾');
+      return;
+    }
+    await provider.loadGuideDetail(guide!.objectId!);
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TodayCopilotPage(
+          guide: provider.currentGuide ?? guide,
+          cards: provider.currentCards,
+        ),
       ),
     );
   }
@@ -459,12 +740,13 @@ class _HomePageContentState extends State<HomePageContent>
     // iOS 搜索字段：浅灰填充圆角 10，细线放大镜。
     return Container(
       margin: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 12.h),
-      height: 40.h,
+      height: 44.h,
       decoration: BoxDecoration(
         color: context.tokens.backgroundAlt,
         borderRadius: BorderRadius.circular(10),
       ),
       child: TextField(
+        controller: _searchController,
         autofocus: true,
         onChanged: (value) => setState(() => _searchQuery = value),
         style: TextStyle(fontSize: 15.sp, color: context.tokens.ink),
@@ -475,6 +757,19 @@ class _HomePageContentState extends State<HomePageContent>
                 size: 17.sp, color: context.tokens.inkSecondary),
           ),
           hintText: '搜索攻略标题或目的地',
+          suffixIcon: _searchQuery.isEmpty
+              ? null
+              : IconButton(
+                  icon: Icon(CupertinoIcons.xmark_circle_fill,
+                      size: 18.sp, color: context.tokens.inkHint),
+                  tooltip: '清除搜索',
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
+                  onPressed: () => setState(() {
+                    _searchQuery = '';
+                    _searchController.clear();
+                  }),
+                ),
           hintStyle:
               TextStyle(fontSize: 15.sp, color: context.tokens.inkSecondary),
           border: InputBorder.none,
@@ -513,7 +808,7 @@ class _HomePageContentState extends State<HomePageContent>
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
         labelPadding: EdgeInsets.zero,
-        tabs: _tabs.map((tab) => Tab(height: 30.h, text: tab)).toList(),
+        tabs: _tabs.map((tab) => Tab(height: 38.h, text: tab)).toList(),
       ),
     );
   }
@@ -561,122 +856,189 @@ class _HomePageContentState extends State<HomePageContent>
 
   Widget _buildEmptyState(
       BuildContext context, GuideProvider provider, bool isDark) {
-    // 如果有攻略但当前 Tab 为空
-    if (provider.guides.isNotEmpty) {
+    // 空状态分原因（规格第八节）：搜索无果给清除搜索，
+    // 筛选无果给看全部/新建，不用一句「暂无」打发。
+    final reason = homeEmptyReason(
+      totalGuides: provider.guides.length,
+      searchQuery: _searchQuery,
+    );
+    if (reason != EmptyReason.noData) {
+      final isSearch = reason == EmptyReason.searchNoResult;
       return Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 16.h),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isSearch
+                    ? CupertinoIcons.search
+                    : CupertinoIcons.line_horizontal_3_decrease_circle,
+                size: 44.sp,
+                color: context.tokens.inkHint,
+              ),
+              SizedBox(height: 16.h),
+              Text(
+                isSearch
+                    ? '没有找到「${_searchQuery.trim()}」相关攻略'
+                    : '「${_tabs[_tabController.index]}」分类暂无攻略',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w500,
+                  color: context.tokens.ink,
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                isSearch ? '换个关键词，或清除搜索看全部攻略' : '看看其他分类，或新建一份攻略',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: context.tokens.inkSecondary,
+                ),
+              ),
+              SizedBox(height: 20.h),
+              Wrap(
+                spacing: 10.w,
+                runSpacing: 10.h,
+                alignment: WrapAlignment.center,
+                children: [
+                  FilledButton(
+                    onPressed: () => setState(() {
+                      _searchQuery = '';
+                      _searchController.clear();
+                      _searching = false;
+                      _tabController.animateTo(0);
+                    }),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: context.tokens.buttonTintStrong,
+                      foregroundColor: context.tokens.buttonForeground,
+                      minimumSize: Size(0, 44.h),
+                    ),
+                    child: Text(isSearch ? '清除搜索' : '查看全部攻略'),
+                  ),
+                  if (!isSearch)
+                    OutlinedButton(
+                      onPressed: () async {
+                        final guide = await CreateGuideDialog.show(context);
+                        if (guide == null || !context.mounted) return;
+                        final p = context.read<GuideProvider>();
+                        final created = await p.createGuide(guide);
+                        if (!context.mounted) return;
+                        if (created?.objectId != null) {
+                          AppToast.success(context, message: '攻略创建成功');
+                          context.push('/guide/${created!.objectId}');
+                        } else {
+                          AppToast.error(context, message: '创建失败，请重试');
+                        }
+                      },
+                      style:
+                          OutlinedButton.styleFrom(minimumSize: Size(0, 44.h)),
+                      child: const Text('新建攻略'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // 完全没有攻略（小屏/大字体可滚动，不溢出）
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(vertical: 16.h),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            const RouteMotif(width: 180, height: 48),
+            SizedBox(height: 20.h),
             Icon(
-              CupertinoIcons.line_horizontal_3_decrease_circle,
-              size: 44.sp,
+              CupertinoIcons.map,
+              size: 52.sp,
               color: context.tokens.inkHint,
             ),
-            SizedBox(height: 16.h),
+            SizedBox(height: 24.h),
             Text(
-              _searchQuery.trim().isNotEmpty
-                  ? '没有找到「${_searchQuery.trim()}」相关攻略'
-                  : '当前分类暂无攻略',
+              '还没有攻略',
               style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w500,
+                fontSize: 20.sp,
+                fontWeight: FontWeight.w600,
                 color: context.tokens.ink,
               ),
             ),
             SizedBox(height: 8.h),
             Text(
-              _searchQuery.trim().isNotEmpty ? '换个关键词试试' : '试试其他分类吧',
+              provider.isLocalMode
+                  ? '游客模式也能创建，攻略只存在这台设备；\n也可以粘贴导入笔记，或先看看示例'
+                  : '点击下方按钮创建您的第一个旅行攻略，\n或粘贴导入笔记，或先看看示例',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14.sp,
+                fontSize: 15.sp,
                 color: context.tokens.inkSecondary,
               ),
             ),
+            SizedBox(height: 28.h),
+            GestureDetector(
+              onTap: () async {
+                final guide = await CreateGuideDialog.show(context);
+                if (guide != null && context.mounted) {
+                  final provider = context.read<GuideProvider>();
+                  final createdGuide = await provider.createGuide(guide);
+                  if (createdGuide != null && context.mounted) {
+                    AppToast.success(context, message: '攻略创建成功');
+                    // 创建成功后跳转到详情页
+                    context.push('/guide/${createdGuide.objectId}');
+                  } else if (context.mounted) {
+                    AppToast.error(context, message: '创建失败，请重试');
+                  }
+                }
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+                decoration: BoxDecoration(
+                  color: context.tokens.buttonTintStrong,
+                  borderRadius: BorderRadius.circular(24.r),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(CupertinoIcons.plus,
+                        color: context.tokens.buttonForeground, size: 20.sp),
+                    SizedBox(width: 8.w),
+                    Text(
+                      '创建攻略',
+                      style: TextStyle(
+                        color: context.tokens.buttonForeground,
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: 14.h),
+            OutlinedButton.icon(
+              onPressed: _generateExample,
+              icon: const Icon(CupertinoIcons.sparkles, size: 17),
+              label: const Text('生成示例行程，先看看长什么样'),
+              style: OutlinedButton.styleFrom(minimumSize: Size(0, 44.h)),
+            ),
+            SizedBox(height: 10.h),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PasteImportPage()),
+                );
+              },
+              icon: const Icon(CupertinoIcons.doc_text, size: 17),
+              label: const Text('粘贴笔记导入'),
+              style: TextButton.styleFrom(minimumSize: Size(0, 44.h)),
+            ),
           ],
         ),
-      );
-    }
-
-    // 完全没有攻略
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const RouteMotif(width: 180, height: 48),
-          SizedBox(height: 20.h),
-          Icon(
-            CupertinoIcons.map,
-            size: 52.sp,
-            color: context.tokens.inkHint,
-          ),
-          SizedBox(height: 24.h),
-          Text(
-            '还没有攻略',
-            style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.w600,
-              color: context.tokens.ink,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            provider.isLocalMode
-                ? '游客模式也能创建，攻略只存在这台设备；\n也可以粘贴导入笔记，或先看看示例'
-                : '点击下方按钮创建您的第一个旅行攻略，\n或粘贴导入笔记，或先看看示例',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 15.sp,
-              color: context.tokens.inkSecondary,
-            ),
-          ),
-          SizedBox(height: 28.h),
-          GestureDetector(
-            onTap: () async {
-              final guide = await CreateGuideDialog.show(context);
-              if (guide != null && context.mounted) {
-                final provider = context.read<GuideProvider>();
-                final createdGuide = await provider.createGuide(guide);
-                if (createdGuide != null && context.mounted) {
-                  AppToast.success(context, message: '攻略创建成功');
-                  // 创建成功后跳转到详情页
-                  context.push('/guide/${createdGuide.objectId}');
-                } else if (context.mounted) {
-                  AppToast.error(context, message: '创建失败，请重试');
-                }
-              }
-            },
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
-              decoration: BoxDecoration(
-                color: context.tokens.buttonTintStrong,
-                borderRadius: BorderRadius.circular(24.r),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(CupertinoIcons.plus,
-                      color: context.tokens.buttonForeground, size: 20.sp),
-                  SizedBox(width: 8.w),
-                  Text(
-                    '创建攻略',
-                    style: TextStyle(
-                      color: context.tokens.buttonForeground,
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: 14.h),
-          OutlinedButton.icon(
-            onPressed: _generateExample,
-            icon: const Icon(CupertinoIcons.sparkles, size: 17),
-            label: const Text('生成示例行程，先看看长什么样'),
-            style: OutlinedButton.styleFrom(
-                minimumSize: Size(0, 44.h)),
-          ),
-        ],
       ),
     );
   }

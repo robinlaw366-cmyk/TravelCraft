@@ -520,18 +520,13 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
       BuildContext context, ThemeProvider themeProvider, bool isDark) {
     final t = context.tokens;
     // muted 图标砖色板（iOS 设置式小砖，饱和度克制）。
-    const brickTeal = Color(0xFF2E7D6B);
-    const brickBlue = Color(0xFF4A7FA5);
-    const brickGray = Color(0xFF6E7B76);
-    const brickAmber = Color(0xFFB07E2E);
-    const brickIndigo = Color(0xFF5B6390);
     return IosGroupedCard(
       children: [
         IosListRow(
           icon: themeProvider.isDarkMode
               ? CupertinoIcons.moon_fill
               : CupertinoIcons.sun_max_fill,
-          brickColor: brickIndigo,
+          brickColor: context.tokens.brickIndigo,
           title: '深色模式',
           trailing: Switch(
             value: themeProvider.isDarkMode,
@@ -541,7 +536,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
         const IosRowDivider(),
         IosListRow(
           icon: CupertinoIcons.compass_fill,
-          brickColor: brickTeal,
+          brickColor: context.tokens.brickTeal,
           title: '足迹与回忆',
           showChevron: true,
           onTap: () {
@@ -553,7 +548,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
         const IosRowDivider(),
         IosListRow(
           icon: CupertinoIcons.sparkles,
-          brickColor: brickAmber,
+          brickColor: context.tokens.brickAmber,
           title: '生成示例行程',
           showChevron: true,
           onTap: () async {
@@ -572,7 +567,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
         const IosRowDivider(),
         IosListRow(
           icon: CupertinoIcons.arrow_down_circle_fill,
-          brickColor: brickBlue,
+          brickColor: context.tokens.brickBlue,
           title: '离线行程包',
           showChevron: true,
           onTap: () {
@@ -584,7 +579,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
         const IosRowDivider(),
         IosListRow(
           icon: CupertinoIcons.gear_solid,
-          brickColor: brickGray,
+          brickColor: context.tokens.brickGray,
           title: '设置',
           showChevron: true,
           onTap: () {
@@ -596,7 +591,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
         const IosRowDivider(),
         IosListRow(
           icon: CupertinoIcons.question_circle_fill,
-          brickColor: brickAmber,
+          brickColor: context.tokens.brickAmber,
           title: '帮助与反馈',
           showChevron: true,
           onTap: () {

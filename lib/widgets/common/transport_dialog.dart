@@ -194,9 +194,8 @@ class _TransportDialogState extends State<TransportDialog> {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
               decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : context.tokens.primary.withValues(alpha: 0.08),
+                color: context.tokens.primary
+                    .withValues(alpha: isDark ? 0.14 : 0.08),
                 borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
               ),
               child: Row(

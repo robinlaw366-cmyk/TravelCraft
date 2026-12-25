@@ -55,6 +55,10 @@ class AaStore {
     await _saveMap(_expensesKey, map);
   }
 
+  /// 整表替换账目（撤销删除时恢复快照用）。
+  Future<void> saveExpenses(String guideId, List<AaExpense> expenses) =>
+      _saveExpenses(guideId, expenses);
+
   Future<void> addExpense(String guideId, AaExpense expense) async {
     final list = await loadExpenses(guideId)
       ..insert(0, expense);

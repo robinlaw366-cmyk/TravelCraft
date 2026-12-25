@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
@@ -13,6 +14,10 @@ import '../../services/map_service.dart';
 import '../../utils/alignment_rules.dart';
 import '../../utils/paste_import.dart';
 import '../../widgets/common/app_toast.dart';
+import '../../widgets/common/modern_loading.dart';
+import '../../widgets/common/confirm_dialog.dart';
+import '../../widgets/common/undo_snack_bar.dart';
+import '../../utils/experience_rules.dart';
 
 /// 碎片收件箱：随手记下刷到的地点/灵感，之后一键转入某篇攻略生成卡片。
 ///
@@ -68,33 +73,95 @@ class _InboxPageState extends State<InboxPage> {
   }
 
   Future<void> _add() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty) {
+    final lines = splitFragmentLines(_controller.text);
+    if (lines.isEmpty) {
       AppToast.show(context, message: '先写点什么再添加吧');
       return;
     }
-    Fragment? fragment;
-    if (_injected) {
-      fragment = Fragment(
-        id: 'frag-${const Uuid().v4()}',
-        text: text,
-        createdAt: DateTime.now(),
-      );
-    } else {
-      fragment = await _store.add(text);
-    }
-    if (!mounted) return;
-    if (fragment == null) {
-      AppToast.show(context, message: '先写点什么再添加吧');
-      return;
-    }
-    setState(() => _fragments.insert(0, fragment!));
+    await _addLines(lines);
     _controller.clear();
   }
 
+  /// 多行拆多条（规格第八节）：一次粘贴/输入多行自动拆开记。
+  Future<void> _addLines(List<String> lines) async {
+    List<Fragment> created;
+    if (_injected) {
+      final now = DateTime.now();
+      created = [
+        for (var i = 0; i < lines.length; i++)
+          Fragment(
+            id: 'frag-${const Uuid().v4()}',
+            text: lines[i],
+            createdAt: now.add(Duration(milliseconds: lines.length - i)),
+          ),
+      ];
+    } else {
+      created = await _store.addMany(lines);
+    }
+    if (!mounted || created.isEmpty) return;
+    setState(() => _fragments.insertAll(0, created));
+    AppToast.success(context,
+        message: created.length == 1 ? '已记一条' : '已拆成 ${created.length} 条记下');
+  }
+
+  /// 剪贴板一键记：复制的地点/笔记直接进收件箱（多行自动拆）。
+  Future<void> _addFromClipboard() async {
+    String? text;
+    try {
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    } catch (_) {
+      if (mounted) AppToast.error(context, message: '读不到剪贴板，请手动粘贴');
+      return;
+    }
+    final lines = splitFragmentLines(text ?? '');
+    if (lines.isEmpty) {
+      if (mounted) {
+        AppToast.show(context, message: '剪贴板是空的，先复制想去的地方再来');
+      }
+      return;
+    }
+    await _addLines(lines);
+  }
+
+  /// 非危险删除立即生效 + 5 秒撤销，不弹窗（规格第八节）。
   Future<void> _remove(Fragment fragment) async {
+    final snapshot = [..._fragments];
     setState(() => _fragments.removeWhere((f) => f.id == fragment.id));
     if (!_injected) await _store.remove(fragment.id);
+    if (!mounted) return;
+    showUndoSnackBar(
+      context,
+      message: '已删除这条碎片',
+      onUndo: () async {
+        if (mounted) setState(() => _fragments = snapshot);
+        if (!_injected) await _store.replaceAll(snapshot);
+      },
+    );
+  }
+
+  /// 清空收件箱：清空保留确认，确认后仍可撤销恢复。
+  Future<void> _clearAll() async {
+    if (_fragments.isEmpty) return;
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: '清空收件箱',
+      content: '将删除全部 ${_fragments.length} 条碎片，清空后 5 秒内可撤销。',
+      confirmText: '清空',
+      confirmColor: context.tokens.error,
+    );
+    if (confirmed != true || !mounted) return;
+    final snapshot = [..._fragments];
+    setState(() => _fragments = []);
+    if (!_injected) await _store.replaceAll(const []);
+    if (!mounted) return;
+    showUndoSnackBar(
+      context,
+      message: '收件箱已清空',
+      onUndo: () async {
+        if (mounted) setState(() => _fragments = snapshot);
+        if (!_injected) await _store.replaceAll(snapshot);
+      },
+    );
   }
 
   /// 选攻略 → 生成卡片 → 成功后碎片从收件箱移除。
@@ -120,7 +187,8 @@ class _InboxPageState extends State<InboxPage> {
     }
 
     final recommendation = recommendGuide(fragment.text, provider.guides);
-    final guide = await _pickGuide(provider.guides, recommendation: recommendation);
+    final guide =
+        await _pickGuide(provider.guides, recommendation: recommendation);
     if (!mounted || guide == null) return;
 
     final guideId = guide.objectId;
@@ -129,11 +197,29 @@ class _InboxPageState extends State<InboxPage> {
       return;
     }
 
+    final ok = await _convertToGuide(provider, fragment, guide);
+    if (!mounted) return;
+    if (ok) {
+      final title = guide.title.trim().isEmpty ? '攻略' : guide.title.trim();
+      AppToast.success(context, message: '已转入「$title」');
+    } else {
+      AppToast.error(
+        context,
+        message: provider.errorMessage ?? '转入失败，请重试',
+      );
+    }
+  }
+
+  /// 单条转入核心（逐条与一键整理共用）：生成卡片成功后移除碎片。
+  Future<bool> _convertToGuide(
+      GuideProvider provider, Fragment fragment, Guide guide) async {
+    final guideId = guide.objectId;
+    if (guideId == null || guideId.isEmpty) return false;
     setState(() => _convertingIds.add(fragment.id));
     try {
       // addCard 依赖当前攻略上下文，先把详情加载进来。
       await provider.loadGuideDetail(guideId);
-      if (!mounted) return;
+      if (!mounted) return false;
 
       final parsed = extractPlaceDetails(fragment.text).firstOrNull;
       final type = parsed?.type ?? CardType.spot;
@@ -165,21 +251,144 @@ class _InboxPageState extends State<InboxPage> {
         estimatedCostAuto: fill.auto,
       );
       final ok = await provider.addCard(card);
-      if (!mounted) return;
       if (ok) {
-        await _remove(fragment);
-        if (!mounted) return;
-        final title = guide.title.trim().isEmpty ? '攻略' : guide.title.trim();
-        AppToast.success(context, message: '已转入「$title」');
-      } else {
-        AppToast.error(
-          context,
-          message: provider.errorMessage ?? '转入失败，请重试',
-        );
+        // 转入成功静默移除（不走删除撤销条，避免批量整理时刷屏）。
+        if (mounted) {
+          setState(() => _fragments.removeWhere((f) => f.id == fragment.id));
+        }
+        if (!_injected) await _store.remove(fragment.id);
       }
+      return ok;
     } finally {
       if (mounted) setState(() => _convertingIds.remove(fragment.id));
     }
+  }
+
+  /// 一键整理全部待处理：按推荐攻略分组，逐组勾选确认后批量转入
+  /// （批量操作分组确认，不盲转；规格第八节）。
+  Future<void> _organizeAll() async {
+    if (_fragments.isEmpty) return;
+    GuideProvider provider;
+    try {
+      provider = context.read<GuideProvider>();
+    } on ProviderNotFoundException {
+      AppToast.show(context, message: '还没有攻略，先创建一篇攻略吧');
+      return;
+    }
+    if (provider.guides.isEmpty) {
+      await provider.loadGuides();
+      if (!mounted) return;
+    }
+    if (provider.guides.isEmpty) {
+      AppToast.show(context, message: '还没有攻略，先创建一篇攻略吧');
+      return;
+    }
+    // 分组：推荐攻略 -> 碎片列表（保序）。
+    final groups = <String, ({Guide guide, List<Fragment> items})>{};
+    for (final fragment in _fragments) {
+      final rec = recommendGuide(fragment.text, provider.guides);
+      final guide = rec?.guide ?? provider.guides.first;
+      final key = guide.objectId ?? guide.title;
+      groups
+          .putIfAbsent(key, () => (guide: guide, items: []))
+          .items
+          .add(fragment);
+    }
+    final selectedKeys = groups.keys.toSet();
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: context.tokens.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 4.h),
+                child: Text('一键整理 ${_fragments.length} 条碎片',
+                    style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        color: context.tokens.ink)),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 8.h),
+                child: Text('已按推荐攻略分组，取消勾选的组不会转入',
+                    style: TextStyle(
+                        fontSize: 13.sp, color: context.tokens.inkSecondary)),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final entry in groups.entries)
+                      CheckboxListTile(
+                        value: selectedKeys.contains(entry.key),
+                        onChanged: (v) => setSheetState(() {
+                          if (v == true) {
+                            selectedKeys.add(entry.key);
+                          } else {
+                            selectedKeys.remove(entry.key);
+                          }
+                        }),
+                        title: Text(
+                            '「${entry.value.guide.title.trim().isEmpty ? '未命名攻略' : entry.value.guide.title.trim()}」'
+                            ' · ${entry.value.items.length} 条'),
+                        subtitle: Text(
+                          entry.value.items.map((f) => f.text).join('、'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        controlAffinity: ListTileControlAffinity.leading,
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
+                child: FilledButton(
+                  onPressed: selectedKeys.isEmpty
+                      ? null
+                      : () => Navigator.pop(sheetContext, true),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: context.tokens.buttonTintStrong,
+                    foregroundColor: context.tokens.buttonForeground,
+                    minimumSize: Size(double.infinity, 48.h),
+                  ),
+                  child: const Text('整理所选分组'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    var done = 0;
+    var failed = 0;
+    for (final entry in groups.entries) {
+      if (!selectedKeys.contains(entry.key)) continue;
+      for (final fragment in entry.value.items) {
+        final ok = await _convertToGuide(provider, fragment, entry.value.guide);
+        if (ok) {
+          done++;
+        } else {
+          failed++;
+        }
+        if (!mounted) return;
+      }
+    }
+    if (!mounted) return;
+    AppToast.success(
+      context,
+      message:
+          failed == 0 ? '已整理 $done 条碎片进攻略' : '整理了 $done 条，$failed 条没成功留在收件箱',
+    );
   }
 
   Future<Guide?> _pickGuide(List<Guide> guides,
@@ -217,8 +426,8 @@ class _InboxPageState extends State<InboxPage> {
                       ? guides
                       : [
                           recommendation.guide,
-                          ...guides.where(
-                              (g) => g.objectId != recommendation.guide.objectId),
+                          ...guides.where((g) =>
+                              g.objectId != recommendation.guide.objectId),
                         ];
                   final guide = ordered[index];
                   return ListTile(
@@ -317,11 +526,12 @@ class _InboxPageState extends State<InboxPage> {
                     Expanded(
                       child: TextField(
                         controller: _controller,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _add(),
+                        minLines: 1,
+                        maxLines: 3,
+                        textInputAction: TextInputAction.newline,
                         style: TextStyle(fontSize: 15.sp, color: tokens.ink),
                         decoration: InputDecoration(
-                          hintText: '随手记：想去的店、刷到的景点…',
+                          hintText: '随手记：想去的店、刷到的景点…（多行自动拆条）',
                           hintStyle: TextStyle(
                             fontSize: 14.sp,
                             color: tokens.inkHint,
@@ -368,6 +578,41 @@ class _InboxPageState extends State<InboxPage> {
                     ),
                   ],
                 ),
+                SizedBox(height: 10.h),
+                Wrap(
+                  spacing: 8.w,
+                  runSpacing: 8.h,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _addFromClipboard,
+                      icon:
+                          const Icon(CupertinoIcons.doc_on_clipboard, size: 16),
+                      label: const Text('从剪贴板记一条'),
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 44)),
+                    ),
+                    if (_fragments.isNotEmpty) ...[
+                      FilledButton.icon(
+                        onPressed: _organizeAll,
+                        icon: const Icon(CupertinoIcons.tray_arrow_down,
+                            size: 16),
+                        label: Text('一键整理全部（${_fragments.length}）'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: tokens.buttonTintStrong,
+                          foregroundColor: tokens.buttonForeground,
+                          minimumSize: const Size(0, 44),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _clearAll,
+                        style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            foregroundColor: tokens.error),
+                        child: const Text('清空'),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),
@@ -379,9 +624,7 @@ class _InboxPageState extends State<InboxPage> {
 
   Widget _buildBody(AppTokens tokens) {
     if (_loading) {
-      return Center(
-        child: CircularProgressIndicator(color: tokens.primary),
-      );
+      return const AppSkeletonList(itemCount: 3);
     }
     if (_fragments.isEmpty) {
       return Center(
@@ -420,6 +663,17 @@ class _InboxPageState extends State<InboxPage> {
                   fontSize: 13.sp,
                   height: 1.5,
                   color: tokens.inkSecondary,
+                ),
+              ),
+              SizedBox(height: 20.h),
+              FilledButton.icon(
+                onPressed: _addFromClipboard,
+                icon: const Icon(CupertinoIcons.doc_on_clipboard, size: 16),
+                label: const Text('从剪贴板记一条'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: tokens.buttonTintStrong,
+                  foregroundColor: tokens.buttonForeground,
+                  minimumSize: const Size(0, 44),
                 ),
               ),
             ],
@@ -500,6 +754,7 @@ class _InboxPageState extends State<InboxPage> {
                   ),
                 ),
               IconButton(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 onPressed: converting ? null : () => _remove(fragment),
                 icon: const Icon(CupertinoIcons.trash),
                 iconSize: 20.sp,

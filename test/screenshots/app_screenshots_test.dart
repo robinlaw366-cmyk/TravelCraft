@@ -53,6 +53,8 @@ import 'package:travelcraft/utils/aa_split.dart';
 import 'package:travelcraft/utils/memory_stats.dart';
 import 'package:travelcraft/widgets/guide/share_image_card.dart';
 import 'package:travelcraft/screens/profile/profile_page_content.dart';
+import 'package:travelcraft/screens/home/home_page_content.dart';
+import 'package:travelcraft/widgets/common/create_guide_dialog.dart';
 
 const _outDir = String.fromEnvironment('SCREENSHOT_DIR',
     defaultValue: '../goals/travelcraft/files');
@@ -309,6 +311,16 @@ ThemeData _screenshotTheme({bool dark = false}) {
       labelStyle:
           base.chipTheme.labelStyle?.copyWith(fontFamily: 'NotoSansCJK'),
       secondaryLabelStyle: base.chipTheme.secondaryLabelStyle
+          ?.copyWith(fontFamily: 'NotoSansCJK'),
+    ),
+    listTileTheme: base.listTileTheme.copyWith(
+      titleTextStyle: base.listTileTheme.titleTextStyle
+          ?.copyWith(fontFamily: 'NotoSansCJK'),
+      subtitleTextStyle: base.listTileTheme.subtitleTextStyle
+          ?.copyWith(fontFamily: 'NotoSansCJK'),
+    ),
+    snackBarTheme: base.snackBarTheme.copyWith(
+      contentTextStyle: base.snackBarTheme.contentTextStyle
           ?.copyWith(fontFamily: 'NotoSansCJK'),
     ),
     bottomNavigationBarTheme: base.bottomNavigationBarTheme.copyWith(
@@ -962,6 +974,120 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     while (tester.takeException() != null) {}
     await _capture(tester, key, '39-profile-dark.png');
+  });
+
+  // ---- 体验共享原则（规格第八节）核心页 ----
+  testWidgets('40 首页三步引导卡与底栏', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final key = await _pumpPage(
+      tester,
+      const MainPage(),
+      guideProvider: _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('三步开始'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '40-home-onboarding.png');
+  });
+
+  testWidgets('41 首页搜索无果空状态', (tester) async {
+    SharedPreferences.setMockInitialValues(
+        {'onboarding_card_dismissed_v1': true});
+    final key = await _pumpPage(
+      tester,
+      const Scaffold(body: HomePageContent()),
+      guideProvider: _FakeGuideProvider(_fakeGuides(), fakeCards: _fakeCards()),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('搜索'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byType(TextField).first, '不存在的地方xyz');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('清除搜索'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '41-home-search-empty.png');
+  });
+
+  testWidgets('42 碎片删除撤销条', (tester) async {
+    final now = DateTime.now();
+    final key = await _pumpPage(
+      tester,
+      InboxPage(initialFragments: [
+        Fragment(id: 'f1', text: '洱海边那家咖啡馆，下午去坐坐', createdAt: now),
+        Fragment(id: 'f2', text: '双廊日落观景台', createdAt: now),
+      ]),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('删除').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('撤销'), findsOneWidget);
+    final undoRect = tester.getRect(find.text('撤销'));
+    expect(undoRect.bottom, lessThanOrEqualTo(844));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '42-inbox-undo.png');
+  });
+
+  testWidgets('43 粘贴导入分日与汇总', (tester) async {
+    final key = await _pumpPage(
+      tester,
+      const PasteImportPage(
+        initialText: '大理之旅\n'
+            'Day1：9:30 洱海生态廊道、喜洲古镇\n'
+            '第二天：大理古城、崇圣寺三塔 门票75元\n'
+            'Day3：双廊古镇',
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.drag(find.byType(ListView), const Offset(0, -520));
+    await tester.pump(const Duration(milliseconds: 400));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '43-paste-day-summary.png');
+  });
+
+  testWidgets('44 天气失败重试（详情）', (tester) async {
+    WeatherService.clearCache();
+    final guides = _fakeGuides();
+    final key = await _pumpPage(
+      tester,
+      GuideDetailPage(
+        guideId: 'fake-1',
+        weatherService: WeatherService(
+            fetcher: (_) async =>
+                throw Exception('SocketException: Failed host lookup')),
+      ),
+      guideProvider: _FakeGuideProvider(guides, fakeCards: _fakeCards()),
+    );
+    await tester.pump(const Duration(milliseconds: 800));
+    // 地图瓦片连接 timer（10s）需过期，避免 pending timer 断言。
+    await tester.pump(const Duration(seconds: 11));
+    expect(find.textContaining('离线'), findsWidgets);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '44-detail-weather-retry.png');
+  });
+
+  testWidgets('45 创建攻略机器预填', (tester) async {
+    final key = await _pumpPage(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: FilledButton(
+              onPressed: () => CreateGuideDialog.show(context),
+              child: const Text('新建攻略'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('新建攻略'));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.enterText(find.byType(TextField).first, '大理');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('大理之旅'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '45-create-guide-prefill.png');
   });
 }
 

@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../theme/design_tokens.dart';
@@ -14,7 +13,7 @@ class HelpPage extends StatelessWidget {
   static const _faqs = <(String, String)>[
     (
       '怎么创建一份攻略？',
-      '在首页点中间的「+」按钮，填写标题、目的地和日期即可创建；'
+      '在攻略页点右上角「+」，填目的地后标题和日期会自动预填，确认即可创建；'
           '进入攻略详情后可以按天添加景点、住宿、美食等行程卡片。',
     ),
     (
@@ -87,17 +86,14 @@ class HelpPage extends StatelessWidget {
               title: const Text('意见反馈'),
               subtitle: const Text('复制反馈模板，粘贴到任意渠道发送给我们'),
               trailing: const Icon(CupertinoIcons.doc_on_doc),
-              onTap: () async {
-                await Clipboard.setData(const ClipboardData(
-                  text: '【TravelCraft 反馈】\n'
-                      '问题描述：\n'
-                      '出现页面：\n'
-                      '期望结果：\n',
-                ));
-                if (context.mounted) {
-                  AppToast.success(context, message: '反馈模板已复制');
-                }
-              },
+              onTap: () => AppToast.copy(
+                context,
+                text: '【TravelCraft 反馈】\n'
+                    '问题描述：\n'
+                    '出现页面：\n'
+                    '期望结果：\n',
+                successMessage: '反馈模板已复制',
+              ),
             ),
           ),
         ],

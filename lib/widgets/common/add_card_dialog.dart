@@ -6,6 +6,8 @@ import '../../theme/design_tokens.dart';
 import '../../utils/app_date_utils.dart';
 import '../../utils/alignment_rules.dart';
 import '../../utils/budget.dart';
+import '../../utils/experience_rules.dart';
+import '../../utils/paste_import.dart';
 import '../ui_v2/feature/hand_drawn/hand_drawn_icon.dart';
 import '../../screens/map/location_picker_page.dart';
 import 'app_toast.dart';
@@ -18,12 +20,16 @@ class AddCardDialog extends StatefulWidget {
   final DateTime endDate;
   final CardItem? existingCard;
 
+  /// 攻略已有站点：新站点日期选最空一天、时间顺排建议（规格第八节）。
+  final List<CardItem> existingCards;
+
   const AddCardDialog({
     super.key,
     required this.guideId,
     required this.startDate,
     required this.endDate,
     this.existingCard,
+    this.existingCards = const [],
   });
 
   static Future<CardItem?> show({
@@ -32,6 +38,7 @@ class AddCardDialog extends StatefulWidget {
     required DateTime startDate,
     required DateTime endDate,
     CardItem? existingCard,
+    List<CardItem> existingCards = const [],
   }) {
     return showModalBottomSheet<CardItem>(
       context: context,
@@ -42,6 +49,7 @@ class AddCardDialog extends StatefulWidget {
         startDate: startDate,
         endDate: endDate,
         existingCard: existingCard,
+        existingCards: existingCards,
       ),
     );
   }
@@ -59,6 +67,29 @@ class _AddCardDialogState extends State<AddCardDialog> {
   double? _latitude;
   double? _longitude;
 
+  // 机器预填的 dirty 标记：用户手改后不再覆盖（规格第八节）。
+  bool _typeDirty = false;
+  bool _timeDirty = false;
+  bool _dateDirty = false;
+
+  List<CardItem> get _dayCards => widget.existingCards
+      .where((c) =>
+          c.travelDate.year == _selectedDate.year &&
+          c.travelDate.month == _selectedDate.month &&
+          c.travelDate.day == _selectedDate.day)
+      .toList();
+
+  /// 名称变化时推断类型并顺排时间（未手改才生效）。
+  void _applyNamePrefill(String name) {
+    if (widget.existingCard != null) return;
+    setState(() {
+      if (!_typeDirty) _selectedType = inferPlaceType(name);
+      if (!_timeDirty) {
+        _selectedTime = suggestedTimeForDay(_dayCards, _selectedType);
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -73,7 +104,10 @@ class _AddCardDialogState extends State<AddCardDialog> {
       _longitude = widget.existingCard!.longitude;
     } else {
       _selectedType = CardType.spot;
-      _selectedDate = widget.startDate;
+      // 日期预填最空一天，时间顺排建议，用户改过不再覆盖。
+      _selectedDate =
+          emptiestDay(widget.startDate, widget.endDate, widget.existingCards);
+      _selectedTime = suggestedTimeForDay(_dayCards, _selectedType);
     }
   }
 
@@ -98,9 +132,16 @@ class _AddCardDialogState extends State<AddCardDialog> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
+            colorScheme: ColorScheme(
+              brightness: Theme.of(context).brightness,
               primary: context.tokens.primary,
-              onPrimary: Colors.white,
+              onPrimary: context.tokens.onPrimary,
+              secondary: context.tokens.accent,
+              onSecondary: context.tokens.onAccent,
+              error: context.tokens.error,
+              onError: context.tokens.onAccent,
+              surface: context.tokens.card,
+              onSurface: context.tokens.ink,
             ),
           ),
           child: child!,
@@ -110,6 +151,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
 
     if (picked != null) {
       setState(() {
+        _timeDirty = true;
         _selectedTime =
             '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
       });
@@ -133,6 +175,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
         _latitude = result.latitude;
         _longitude = result.longitude;
       });
+      _applyNamePrefill(result.name);
     }
   }
 
@@ -253,8 +296,12 @@ class _AddCardDialogState extends State<AddCardDialog> {
                 final isSelected = _selectedType == type;
                 final color = _getTypeColor(type);
                 return GestureDetector(
-                  onTap: () => setState(() => _selectedType = type),
+                  onTap: () => setState(() {
+                    _typeDirty = true;
+                    _selectedType = type;
+                  }),
                   child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
                     padding:
                         EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
                     decoration: BoxDecoration(
@@ -302,40 +349,42 @@ class _AddCardDialogState extends State<AddCardDialog> {
               ),
             ),
             SizedBox(height: 8.h),
-            GestureDetector(
-              onTap: _selectLocation,
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-                decoration: BoxDecoration(
-                  color: context.tokens.cardAlt,
+            // 地点：可手填名称（推断类型），也可点右侧选点补坐标；
+            // 定位被拒/搜不到时手填就是手动替代路径。
+            TextField(
+              controller: _locationController,
+              onChanged: _applyNamePrefill,
+              style: TextStyle(fontSize: 15.sp, color: context.tokens.ink),
+              decoration: InputDecoration(
+                hintText: '输入地点名，或点右侧在地图选点',
+                hintStyle:
+                    TextStyle(fontSize: 14.sp, color: context.tokens.inkHint),
+                filled: true,
+                fillColor: context.tokens.cardAlt,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
+                border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                  borderSide: BorderSide.none,
                 ),
-                child: Row(
-                  children: [
-                    Icon(CupertinoIcons.placemark,
-                        size: 20.sp, color: context.tokens.inkSecondary),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: Text(
-                        _locationController.text.isEmpty
-                            ? '请点击选择地点'
-                            : _locationController.text,
-                        style: TextStyle(
-                          fontSize: 15.sp,
-                          color: _locationController.text.isEmpty
-                              ? context.tokens.inkHint
-                              : context.tokens.ink,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Icon(CupertinoIcons.chevron_right,
-                        size: 20.sp, color: context.tokens.inkHint),
-                  ],
+                suffixIcon: IconButton(
+                  icon: Icon(CupertinoIcons.placemark,
+                      size: 20.sp, color: context.tokens.primary),
+                  tooltip: '在地图选点',
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
+                  onPressed: _selectLocation,
                 ),
               ),
             ),
+            if (!_dateDirty && widget.existingCard == null) ...[
+              SizedBox(height: 6.h),
+              Text(
+                '日期已选最空的一天、时间按顺序排好，都可改',
+                style: TextStyle(
+                    fontSize: 12.sp, color: context.tokens.inkSecondary),
+              ),
+            ],
             // 已选择的地点提示
             if (_locationController.text.isNotEmpty && _latitude != null) ...[
               SizedBox(height: 4.h),
@@ -393,7 +442,15 @@ class _AddCardDialogState extends State<AddCardDialog> {
                           }).toList(),
                           onChanged: (date) {
                             if (date != null) {
-                              setState(() => _selectedDate = date);
+                              setState(() {
+                                _dateDirty = true;
+                                _selectedDate = date;
+                                if (!_timeDirty &&
+                                    widget.existingCard == null) {
+                                  _selectedTime = suggestedTimeForDay(
+                                      _dayCards, _selectedType);
+                                }
+                              });
                             }
                           },
                         ),

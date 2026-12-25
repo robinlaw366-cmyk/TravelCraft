@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../theme/app_tokens.dart';
@@ -39,6 +40,24 @@ class AppToast {
   }) {
     _showToast(context,
         message: message, duration: duration, type: _ToastType.error);
+  }
+
+  /// 统一复制出口（规格第八节）：成功/失败都有反馈，复制失败不无声。
+  static Future<bool> copy(
+    BuildContext context, {
+    required String text,
+    required String successMessage,
+  }) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+    } catch (_) {
+      if (context.mounted) {
+        error(context, message: '复制失败，请长按内容手动复制');
+      }
+      return false;
+    }
+    if (context.mounted) success(context, message: successMessage);
+    return true;
   }
 
   static void _showToast(
@@ -129,13 +148,27 @@ class _ToastWidgetState extends State<_ToastWidget>
   }
 
   Color get _backgroundColor {
+    // 成功/错误/提示统一出口但颜色可区分（旧版三者同色）。
     switch (widget.type) {
       case _ToastType.success:
         return context.tokens.primary;
       case _ToastType.error:
-        return context.tokens.primary;
+        return context.tokens.error;
       case _ToastType.info:
-        return context.tokens.primary;
+        return context.tokens.ink;
+    }
+  }
+
+  Color get _foregroundColor {
+    final t = context.tokens;
+    switch (widget.type) {
+      case _ToastType.success:
+        return t.onPrimary;
+      case _ToastType.error:
+        // 深色 error 为浅珊瑚，配深红字；浅色 error 深红配白字。
+        return t.isDark ? t.errorContainer : t.onAccent;
+      case _ToastType.info:
+        return t.background;
     }
   }
 
@@ -175,7 +208,7 @@ class _ToastWidgetState extends State<_ToastWidget>
                   children: [
                     Icon(
                       _icon,
-                      color: Colors.white,
+                      color: _foregroundColor,
                       size: 18.sp,
                     ),
                     SizedBox(width: 8.w),
@@ -183,7 +216,7 @@ class _ToastWidgetState extends State<_ToastWidget>
                       child: Text(
                         widget.message,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: _foregroundColor,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w500,
                         ),

@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:io' show Platform;
 
@@ -176,12 +175,13 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
 
   Future<void> _copyCoordinates(CardItem card) async {
     if (!card.hasLocation) return;
-    await Clipboard.setData(ClipboardData(
+    await AppToast.copy(
+      context,
       text: '${card.locationName} '
           '${card.latitude!.toStringAsFixed(6)},'
           '${card.longitude!.toStringAsFixed(6)}',
-    ));
-    if (mounted) AppToast.success(context, message: '坐标已复制，可粘贴到导航 app');
+      successMessage: '坐标已复制，可粘贴到导航 app',
+    );
   }
 
   /// 一键导航：调起系统地图（规格：不复制坐标为默认路径）。
@@ -196,8 +196,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
         Uri.parse('https://maps.apple.com/?daddr=$lat,$lng&q=$name'),
       Uri.parse(
           'amapuri://route/plan/?dlat=$lat&dlon=$lng&dname=$name&dev=0&t=0'),
-      if (Platform.isAndroid)
-        Uri.parse('geo:$lat,$lng?q=$lat,$lng($name)'),
+      if (Platform.isAndroid) Uri.parse('geo:$lat,$lng?q=$lat,$lng($name)'),
       Uri.parse('https://maps.apple.com/?daddr=$lat,$lng&q=$name'),
     ];
     for (final uri in candidates) {

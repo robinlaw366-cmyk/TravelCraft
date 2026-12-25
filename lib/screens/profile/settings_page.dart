@@ -18,11 +18,6 @@ class SettingsPage extends StatelessWidget {
     final t = context.tokens;
 
     // muted 图标砖色板。
-    const brickGray = Color(0xFF6E7B76);
-    const brickAmber = Color(0xFFB07E2E);
-    const brickIndigo = Color(0xFF5B6390);
-    const brickTeal = Color(0xFF2E7D6B);
-    const brickBlue = Color(0xFF4A7FA5);
 
     return Scaffold(
       appBar: AppBar(
@@ -54,7 +49,7 @@ class SettingsPage extends StatelessWidget {
             children: [
               IosListRow(
                 icon: CupertinoIcons.circle_lefthalf_fill,
-                brickColor: brickGray,
+                brickColor: context.tokens.brickGray,
                 title: '跟随系统',
                 selected: themeProvider.themeMode == ThemeMode.system,
                 onTap: () => themeProvider.setThemeMode(ThemeMode.system),
@@ -62,7 +57,7 @@ class SettingsPage extends StatelessWidget {
               const IosRowDivider(),
               IosListRow(
                 icon: CupertinoIcons.sun_max_fill,
-                brickColor: brickAmber,
+                brickColor: context.tokens.brickAmber,
                 title: '浅色模式',
                 selected: themeProvider.themeMode == ThemeMode.light,
                 onTap: () => themeProvider.setThemeMode(ThemeMode.light),
@@ -70,7 +65,7 @@ class SettingsPage extends StatelessWidget {
               const IosRowDivider(),
               IosListRow(
                 icon: CupertinoIcons.moon_fill,
-                brickColor: brickIndigo,
+                brickColor: context.tokens.brickIndigo,
                 title: '深色模式',
                 selected: themeProvider.themeMode == ThemeMode.dark,
                 onTap: () => themeProvider.setThemeMode(ThemeMode.dark),
@@ -136,9 +131,9 @@ class SettingsPage extends StatelessWidget {
                     GlassMode.opaque => CupertinoIcons.rectangle_fill,
                   },
                   brickColor: switch (GlassMode.values[i]) {
-                    GlassMode.liquid => brickTeal,
-                    GlassMode.frosted => brickBlue,
-                    GlassMode.opaque => brickGray,
+                    GlassMode.liquid => context.tokens.brickTeal,
+                    GlassMode.frosted => context.tokens.brickBlue,
+                    GlassMode.opaque => context.tokens.brickGray,
                   },
                   title: GlassMode.values[i].displayName,
                   subtitle: GlassMode.values[i].description,

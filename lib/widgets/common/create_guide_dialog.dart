@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/guide.dart';
 import '../../theme/design_tokens.dart';
-import '../../utils/app_date_utils.dart';
 import '../../utils/budget.dart';
+import '../../utils/experience_rules.dart';
 import 'cover_picker.dart';
 import 'app_toast.dart';
 import '../../theme/app_tokens.dart';
@@ -31,8 +31,28 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
   final _titleController = TextEditingController();
   final _destinationController = TextEditingController();
   final _budgetController = TextEditingController();
-  DateTime? _startDate;
-  DateTime? _endDate;
+  // 机器预填（规格第八节）：默认一周后出发、3 天，用户改开始日
+  // 时结束日平移保持天数；标题由目的地自动生成，用户手改后不再覆盖。
+  late DateTime _startDate;
+  late DateTime _endDate;
+  bool _titleDirty = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _startDate =
+        DateTime(now.year, now.month, now.day).add(const Duration(days: 7));
+    _endDate = _startDate.add(const Duration(days: 2));
+  }
+
+  void _onDestinationChanged(String value) {
+    if (_titleDirty) return;
+    final generated = guideTitleFromDestination(value);
+    // setState 让标题输入框浮动标签正确上浮，不与预填值重叠。
+    setState(() => _titleController.text = generated ?? '');
+  }
+
   String? _coverUrl;
   String? _presetId;
   bool _isLoading = false;
@@ -45,22 +65,25 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
     super.dispose();
   }
 
-  Future<void> _selectDateRange() async {
+  Future<DateTime?> _pickDay(DateTime initial) {
     final now = DateTime.now();
-    final picked = await showDateRangePicker(
+    return showDatePicker(
       context: context,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
-      initialDateRange: _startDate != null && _endDate != null
-          ? DateTimeRange(start: _startDate!, end: _endDate!)
-          : null,
+      initialDate: initial,
+      firstDate: DateTime(now.year - 1),
+      lastDate: now.add(const Duration(days: 730)),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
+            colorScheme: ColorScheme(
+              brightness: Theme.of(context).brightness,
               primary: context.tokens.primary,
-              onPrimary: Colors.white,
-              surface: Colors.white,
+              onPrimary: context.tokens.onPrimary,
+              secondary: context.tokens.accent,
+              onSecondary: context.tokens.onAccent,
+              error: context.tokens.error,
+              onError: context.tokens.onAccent,
+              surface: context.tokens.card,
               onSurface: context.tokens.ink,
             ),
           ),
@@ -68,13 +91,27 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
         );
       },
     );
+  }
 
-    if (picked != null) {
-      setState(() {
-        _startDate = picked.start;
-        _endDate = picked.end;
-      });
+  /// 改开始日：结束日平移保持天数（机器代劳，用户不用重选结束日）。
+  Future<void> _selectStartDate() async {
+    final picked = await _pickDay(_startDate);
+    if (picked == null) return;
+    final shifted = shiftDateRangeKeepingDays(_startDate, _endDate, picked);
+    setState(() {
+      _startDate = shifted.start;
+      _endDate = shifted.end;
+    });
+  }
+
+  Future<void> _selectEndDate() async {
+    final picked = await _pickDay(_endDate);
+    if (picked == null) return;
+    if (picked.isBefore(_startDate)) {
+      AppToast.error(context, message: '结束日期不能早于开始日期');
+      return;
     }
+    setState(() => _endDate = picked);
   }
 
   void _selectCover() {
@@ -107,18 +144,13 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
       return;
     }
 
-    if (_startDate == null || _endDate == null) {
-      AppToast.error(context, message: '请选择行程日期');
-      return;
-    }
-
     setState(() => _isLoading = true);
 
     final guide = Guide(
       title: title,
       destination: destination,
-      startDate: _startDate!,
-      endDate: _endDate!,
+      startDate: _startDate,
+      endDate: _endDate,
       ownerId: '', // Will be set by service
       coverImageUrl: _coverUrl,
       coverPresetId: _presetId,
@@ -126,6 +158,50 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
     );
 
     Navigator.pop(context, guide);
+  }
+
+  Widget _dateField({
+    required String label,
+    required DateTime date,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: context.tokens.cardAlt,
+          borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label,
+                style: TextStyle(
+                    fontSize: 12.sp, color: context.tokens.inkSecondary)),
+            SizedBox(height: 2.h),
+            Row(
+              children: [
+                Icon(CupertinoIcons.calendar,
+                    size: 16.sp, color: context.tokens.inkSecondary),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: Text(
+                    '${date.year}年${date.month}月${date.day}日',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        TextStyle(fontSize: 15.sp, color: context.tokens.ink),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -205,13 +281,15 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
               ),
               SizedBox(height: 16.h),
 
-              // 标题输入
+              // 目的地输入（先填目的地，标题自动生成）
               TextField(
-                controller: _titleController,
+                controller: _destinationController,
+                onChanged: _onDestinationChanged,
                 style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
                 decoration: InputDecoration(
-                  labelText: '攻略标题',
-                  hintText: '例如：东京五日游',
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  labelText: '目的地',
+                  hintText: '例如：大理',
                   labelStyle: TextStyle(color: context.tokens.inkSecondary),
                   hintStyle: TextStyle(color: context.tokens.inkHint),
                   filled: true,
@@ -224,13 +302,15 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
               ),
               SizedBox(height: 12.h),
 
-              // 目的地输入
+              // 标题输入（目的地自动生成，手改后不再覆盖）
               TextField(
-                controller: _destinationController,
+                controller: _titleController,
+                onChanged: (_) => _titleDirty = true,
                 style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
                 decoration: InputDecoration(
-                  labelText: '目的地',
-                  hintText: '例如：日本·东京',
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  labelText: '攻略标题',
+                  hintText: '填目的地后自动生成，可改',
                   labelStyle: TextStyle(color: context.tokens.inkSecondary),
                   hintStyle: TextStyle(color: context.tokens.inkHint),
                   filled: true,
@@ -251,6 +331,7 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                     const TextInputType.numberWithOptions(decimal: true),
                 style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
                 decoration: InputDecoration(
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
                   labelText: '总预算（可选，元）',
                   hintText: '例如：5000，不填也可以',
                   labelStyle: TextStyle(color: context.tokens.inkSecondary),
@@ -264,36 +345,31 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                 ),
               ),
 
-              // 日期选择
-              GestureDetector(
-                onTap: _selectDateRange,
-                child: Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-                  decoration: BoxDecoration(
-                    color: context.tokens.cardAlt,
-                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+              // 日期选择：开始/结束分开选，改开始日保持天数平移
+              Row(
+                children: [
+                  Expanded(
+                    child: _dateField(
+                      label: '开始日期',
+                      date: _startDate,
+                      onTap: _selectStartDate,
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(CupertinoIcons.calendar,
-                          size: 20.sp, color: context.tokens.inkSecondary),
-                      SizedBox(width: 12.w),
-                      Text(
-                        _startDate != null && _endDate != null
-                            ? AppDateUtils.formatDateRange(
-                                _startDate!, _endDate!)
-                            : '选择行程日期',
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          color: _startDate != null
-                              ? context.tokens.ink
-                              : context.tokens.inkSecondary,
-                        ),
-                      ),
-                    ],
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: _dateField(
+                      label: '结束日期',
+                      date: _endDate,
+                      onTap: _selectEndDate,
+                    ),
                   ),
-                ),
+                ],
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                '共 ${_endDate.difference(_startDate).inDays + 1} 天 · 改开始日期，天数保持不变',
+                style: TextStyle(
+                    fontSize: 12.sp, color: context.tokens.inkSecondary),
               ),
               SizedBox(height: 24.h),
 
@@ -315,8 +391,9 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                       ? SizedBox(
                           width: 20.w,
                           height: 20.w,
-                          child: const CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: context.tokens.buttonForeground),
                         )
                       : Text('创建攻略',
                           style: TextStyle(

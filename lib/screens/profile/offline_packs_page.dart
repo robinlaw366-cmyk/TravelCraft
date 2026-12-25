@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -10,6 +9,8 @@ import '../../utils/app_date_utils.dart';
 import '../../utils/budget.dart';
 import '../../utils/offline_pack.dart';
 import '../../widgets/common/app_toast.dart';
+import '../../widgets/common/modern_loading.dart';
+import '../../widgets/common/undo_snack_bar.dart';
 import '../../theme/app_tokens.dart';
 
 /// 离线行程包列表：断网也能打开看行程。
@@ -98,7 +99,7 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppSkeletonList(itemCount: 2)
           : ListView(
               padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
               children: [
@@ -122,14 +123,25 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
                 if (_packs.isEmpty)
                   Padding(
                     padding: EdgeInsets.only(top: 48.h),
-                    child: Center(
-                      child: Text(
-                        '还没有离线包\n在攻略详情右上角菜单里「保存离线包」',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: context.tokens.inkSecondary,
+                    child: Column(
+                      children: [
+                        Text(
+                          '还没有离线包\n在攻略详情右上角菜单里「离线行程包」保存，断网也能看',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: context.tokens.inkSecondary,
+                          ),
                         ),
-                      ),
+                        SizedBox(height: 16.h),
+                        OutlinedButton.icon(
+                          onPressed: _importFromText,
+                          icon: const Icon(CupertinoIcons.arrow_down_doc,
+                              size: 16),
+                          label: const Text('导入离线包 JSON'),
+                          style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 44)),
+                        ),
+                      ],
                     ),
                   ),
                 for (final pack in _packs) _buildPackCard(pack, isDark),
@@ -163,9 +175,19 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
                 ),
               ),
               IconButton(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 onPressed: () async {
                   await _store.deletePack(guide.objectId);
                   await _load();
+                  if (!mounted) return;
+                  showUndoSnackBar(
+                    context,
+                    message: '已删除离线包「${guide.title}」',
+                    onUndo: () async {
+                      await _store.savePack(pack);
+                      await _load();
+                    },
+                  );
                 },
                 icon: Icon(CupertinoIcons.trash,
                     size: 20.sp,
@@ -206,12 +228,11 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
               ),
               SizedBox(width: 8.w),
               OutlinedButton(
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: pack.encode()));
-                  if (mounted) {
-                    AppToast.success(context, message: '离线包 JSON 已复制');
-                  }
-                },
+                onPressed: () => AppToast.copy(
+                  context,
+                  text: pack.encode(),
+                  successMessage: '离线包 JSON 已复制',
+                ),
                 child: const Text('复制 JSON'),
               ),
               SizedBox(width: 8.w),

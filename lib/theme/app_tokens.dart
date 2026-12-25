@@ -51,6 +51,11 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.transport,
     required this.hotel,
     required this.note,
+    required this.brickTeal,
+    required this.brickBlue,
+    required this.brickGray,
+    required this.brickAmber,
+    required this.brickIndigo,
   });
 
   final Brightness brightness;
@@ -105,6 +110,13 @@ class AppTokens extends ThemeExtension<AppTokens> {
 
   final Color shadow;
   final Color scrim;
+
+  /// 设置/我的页图标砖色（iOS 分组列表彩色砖，深色提亮）。
+  final Color brickTeal;
+  final Color brickBlue;
+  final Color brickGray;
+  final Color brickAmber;
+  final Color brickIndigo;
 
   /// 卡片类型色（标记点/时间线节点/类型标签）。
   final Color spot;
@@ -213,6 +225,11 @@ class AppTokens extends ThemeExtension<AppTokens> {
     transport: Color(0xFF2E7FA3),
     hotel: Color(0xFF7C5AA6),
     note: Color(0xFF57665F),
+    brickTeal: Color(0xFF2E7D6B),
+    brickBlue: Color(0xFF4A7FA5),
+    brickGray: Color(0xFF6E7B76),
+    brickAmber: Color(0xFFB07E2E),
+    brickIndigo: Color(0xFF5B6390),
   );
 
   static const AppTokens dark = AppTokens(
@@ -253,6 +270,11 @@ class AppTokens extends ThemeExtension<AppTokens> {
     transport: Color(0xFF6FC3E0),
     hotel: Color(0xFFC3A6E8),
     note: Color(0xFFA9B5AF),
+    brickTeal: Color(0xFF3FA68C),
+    brickBlue: Color(0xFF6FA8CC),
+    brickGray: Color(0xFF8A9790),
+    brickAmber: Color(0xFFD29A3F),
+    brickIndigo: Color(0xFF8B93C4),
   );
 
   @override
@@ -294,6 +316,11 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? transport,
     Color? hotel,
     Color? note,
+    Color? brickTeal,
+    Color? brickBlue,
+    Color? brickGray,
+    Color? brickAmber,
+    Color? brickIndigo,
   }) {
     return AppTokens(
       brightness: brightness ?? this.brightness,
@@ -333,6 +360,11 @@ class AppTokens extends ThemeExtension<AppTokens> {
       transport: transport ?? this.transport,
       hotel: hotel ?? this.hotel,
       note: note ?? this.note,
+      brickTeal: brickTeal ?? this.brickTeal,
+      brickBlue: brickBlue ?? this.brickBlue,
+      brickGray: brickGray ?? this.brickGray,
+      brickAmber: brickAmber ?? this.brickAmber,
+      brickIndigo: brickIndigo ?? this.brickIndigo,
     );
   }
 
@@ -378,6 +410,11 @@ class AppTokens extends ThemeExtension<AppTokens> {
       transport: c(transport, other.transport),
       hotel: c(hotel, other.hotel),
       note: c(note, other.note),
+      brickTeal: c(brickTeal, other.brickTeal),
+      brickBlue: c(brickBlue, other.brickBlue),
+      brickGray: c(brickGray, other.brickGray),
+      brickAmber: c(brickAmber, other.brickAmber),
+      brickIndigo: c(brickIndigo, other.brickIndigo),
     );
   }
 }

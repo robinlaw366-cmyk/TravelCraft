@@ -74,10 +74,15 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
+            colorScheme: ColorScheme(
+              brightness: Theme.of(context).brightness,
               primary: context.tokens.primary,
-              onPrimary: Colors.white,
-              surface: Colors.white,
+              onPrimary: context.tokens.onPrimary,
+              secondary: context.tokens.accent,
+              onSecondary: context.tokens.onAccent,
+              error: context.tokens.error,
+              onError: context.tokens.onAccent,
+              surface: context.tokens.card,
               onSurface: context.tokens.ink,
             ),
           ),
@@ -371,8 +376,9 @@ class _EditGuideDialogState extends State<EditGuideDialog> {
                     ? SizedBox(
                         width: 20.w,
                         height: 20.w,
-                        child: const CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: context.tokens.buttonForeground),
                       )
                     : Text('保存',
                         style: TextStyle(

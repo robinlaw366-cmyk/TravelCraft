@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:uuid/uuid.dart';
 
@@ -10,6 +10,8 @@ import '../../theme/app_tokens.dart';
 import '../../utils/aa_split.dart';
 import '../../utils/alignment_rules.dart';
 import '../../widgets/common/app_toast.dart';
+import '../../widgets/common/modern_loading.dart';
+import '../../widgets/common/undo_snack_bar.dart';
 
 /// AA 记账：按攻略记成员与共同支出，算每人应收/应付与最简转账方案。
 ///
@@ -126,12 +128,31 @@ class _AaPageState extends State<AaPage> {
   }
 
   Future<void> _removeMember(String name) async {
-    // 只移出成员名单，已有账目保留，余额仍会算上这个人。
+    // 只移出成员名单，已有账目保留；立即生效 + 5 秒撤销。
+    final snapshot = [..._members];
+    final participantSnapshot = {..._participants};
     setState(() {
       _members.remove(name);
       _syncSelection();
     });
     if (_persist) await _store.saveMembers(_guideId!, _members);
+    if (!mounted) return;
+    showUndoSnackBar(
+      context,
+      message: '已移除成员「$name」（账目保留）',
+      onUndo: () async {
+        if (mounted) {
+          setState(() {
+            _members = snapshot;
+            _participants
+              ..clear()
+              ..addAll(participantSnapshot);
+            _syncSelection();
+          });
+        }
+        if (_persist) await _store.saveMembers(_guideId!, snapshot);
+      },
+    );
   }
 
   Future<void> _addExpense() async {
@@ -215,20 +236,32 @@ class _AaPageState extends State<AaPage> {
   }
 
   Future<void> _copySettlement() async {
-    await Clipboard.setData(ClipboardData(
-        text: buildSettlementText(
-      guideTitle: widget.guide.title.trim().isEmpty
-          ? '这趟旅行'
-          : widget.guide.title.trim(),
-      members: _members,
-      expenses: _expenses,
-    )));
-    if (mounted) AppToast.success(context, message: '结算单已复制，可发群里');
+    await AppToast.copy(
+      context,
+      text: buildSettlementText(
+        guideTitle: widget.guide.title.trim().isEmpty
+            ? '这趟旅行'
+            : widget.guide.title.trim(),
+        members: _members,
+        expenses: _expenses,
+      ),
+      successMessage: '结算单已复制，可发群里',
+    );
   }
 
   Future<void> _removeExpense(AaExpense expense) async {
+    final snapshot = [..._expenses];
     setState(() => _expenses.removeWhere((e) => e.id == expense.id));
     if (_persist) await _store.removeExpense(_guideId!, expense.id);
+    if (!mounted) return;
+    showUndoSnackBar(
+      context,
+      message: '已删除这笔账目',
+      onUndo: () async {
+        if (mounted) setState(() => _expenses = snapshot);
+        if (_persist) await _store.saveExpenses(_guideId!, snapshot);
+      },
+    );
   }
 
   double get _total => _expenses.fold(0, (sum, e) => sum + e.amount);
@@ -248,7 +281,7 @@ class _AaPageState extends State<AaPage> {
         scrolledUnderElevation: 0,
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: tokens.primary))
+          ? const AppSkeletonList(itemCount: 3)
           : ListView(
               padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
               children: [
@@ -431,15 +464,32 @@ class _AaPageState extends State<AaPage> {
               runSpacing: 8.h,
               children: [
                 for (final name in _members)
-                  Chip(
-                    label: Text(name),
-                    labelStyle: TextStyle(fontSize: 14.sp, color: tokens.ink),
-                    backgroundColor: tokens.cardAlt,
-                    side: BorderSide(color: tokens.outlineSoft),
-                    shape: const StadiumBorder(),
-                    deleteIcon: Icon(CupertinoIcons.xmark, size: 16.sp),
-                    deleteIconColor: tokens.inkSecondary,
-                    onDeleted: () => _removeMember(name),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    decoration: BoxDecoration(
+                      color: tokens.cardAlt,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: tokens.outlineSoft),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(left: 14.w),
+                          child: Text(name,
+                              style: TextStyle(
+                                  fontSize: 14.sp, color: tokens.ink)),
+                        ),
+                        IconButton(
+                          icon: Icon(CupertinoIcons.xmark, size: 15.sp),
+                          color: tokens.inkSecondary,
+                          tooltip: '移除成员 $name',
+                          constraints:
+                              const BoxConstraints(minWidth: 44, minHeight: 44),
+                          onPressed: () => _removeMember(name),
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
@@ -477,8 +527,8 @@ class _AaPageState extends State<AaPage> {
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _parseLine(),
                   style: TextStyle(fontSize: 15.sp, color: tokens.ink),
-                  decoration: _inputDecoration(tokens,
-                      hint: '一句话记账：晚餐火锅 320 我付的'),
+                  decoration:
+                      _inputDecoration(tokens, hint: '一句话记账：晚餐火锅 320 我付的'),
                 ),
               ),
               SizedBox(width: 10.w),
@@ -677,7 +727,7 @@ class _AaPageState extends State<AaPage> {
           iconSize: 20.sp,
           color: tokens.inkSecondary,
           tooltip: '删除账目',
-          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         ),
       ],
     );

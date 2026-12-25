@@ -10,8 +10,9 @@ import 'map_service.dart' show CoordinateConverter, MapConfig;
 /// - 预报窗口约 16 天，过去日期查不到：调用方传行程日期范围，
 ///   本服务把范围夹到「今天 ~ 今天+15 天」，夹完为空直接返回 null；
 /// - 入参坐标是存储格式 GCJ-02，请求前转 WGS-84；
-/// - 任何失败（无网、超时、非 200、解析异常）都返回 null，
-///   UI 静默隐藏天气条，绝不阻塞行程本身；
+/// - 失败不阻塞行程本身；[WeatherService.fetchDailyResult] 暴露失败
+///   原因（离线/超时/请求失败/无数据/超出预报窗口），UI 给重试入口
+///   （规格第八节：失败原因与重试，离线/超时/无数据区分）；
 /// - 结果内存缓存（坐标取整到 0.01° + 日期范围），避免反复请求；
 /// - UI 展示时须注明「数据来源 Open-Meteo」。
 
@@ -115,6 +116,60 @@ Future<String> _defaultFetcher(Uri uri) async {
   return response.body;
 }
 
+/// 天气失败原因（规格第八节：离线/超时/无数据区分呈现）。
+enum WeatherFailure {
+  /// 无网络 / DNS 失败 / 连接被拒。
+  offline,
+
+  /// 请求超时。
+  timeout,
+
+  /// 服务端非 200 或其它请求错误。
+  requestFailed,
+
+  /// 请求成功但没有可用数据（解析为空）。
+  noData,
+
+  /// 行程日期完全落在预报窗口外（已结束或太远），重试也没用。
+  outOfWindow,
+}
+
+/// 天气查询结果：成功带 [data]，失败带 [failure] 原因。
+class WeatherResult {
+  final List<DailyWeather>? data;
+  final WeatherFailure? failure;
+  const WeatherResult.success(this.data) : failure = null;
+  const WeatherResult.failed(this.failure) : data = null;
+  bool get isSuccess => data != null && data!.isNotEmpty;
+}
+
+/// 异常 → 失败原因分类（纯函数）。不 import dart:io（保 Web 可编译），
+/// 按异常类型名/文案判离线与超时。
+WeatherFailure classifyWeatherError(Object error) {
+  final text = error.toString();
+  if (text.contains('TimeoutException') || text.contains('timed out')) {
+    return WeatherFailure.timeout;
+  }
+  if (text.contains('SocketException') ||
+      text.contains('Failed host lookup') ||
+      text.contains('Connection refused') ||
+      text.contains('Connection reset') ||
+      text.contains('Network is unreachable') ||
+      text.contains('ClientException')) {
+    return WeatherFailure.offline;
+  }
+  return WeatherFailure.requestFailed;
+}
+
+/// 失败原因 → 用户文案（UI 与单测共用）。
+String weatherFailureMessage(WeatherFailure failure) => switch (failure) {
+      WeatherFailure.offline => '当前离线，天气加载不了',
+      WeatherFailure.timeout => '天气请求超时了',
+      WeatherFailure.requestFailed => '天气服务暂时不可用',
+      WeatherFailure.noData => '这段时间还没有天气数据',
+      WeatherFailure.outOfWindow => '行程不在未来 16 天预报范围内',
+    };
+
 class WeatherService {
   final WeatherFetcher _fetcher;
 
@@ -193,12 +248,23 @@ class WeatherService {
   static double? _asDouble(dynamic v) =>
       v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
 
-  /// 查 [start]~[end]（含首尾）的逐日天气。
-  ///
-  /// 坐标为存储格式 GCJ-02。范围夹到预报窗口（今天起 16 天）；
-  /// 完全落在窗口外（如已结束的行程）或请求失败时返回 null。
-  /// [now] 可注入以便测试。
+  /// 查 [start]~[end]（含首尾）的逐日天气，失败返回 null（兼容旧调用）。
   Future<List<DailyWeather>?> fetchDaily({
+    required double gcjLat,
+    required double gcjLng,
+    required DateTime start,
+    required DateTime end,
+    DateTime? now,
+  }) async {
+    final result = await fetchDailyResult(
+        gcjLat: gcjLat, gcjLng: gcjLng, start: start, end: end, now: now);
+    return result.data;
+  }
+
+  /// 同 [fetchDaily]，但暴露失败原因供 UI 区分呈现与重试。
+  /// 坐标为存储格式 GCJ-02。范围夹到预报窗口（今天起 16 天）；
+  /// 完全落在窗口外返回 [WeatherFailure.outOfWindow]。[now] 可注入测试。
+  Future<WeatherResult> fetchDailyResult({
     required double gcjLat,
     required double gcjLng,
     required DateTime start,
@@ -209,25 +275,29 @@ class WeatherService {
     final windowEnd = today.add(const Duration(days: 15));
     final from = _day(start).isBefore(today) ? today : _day(start);
     final to = _day(end).isAfter(windowEnd) ? windowEnd : _day(end);
-    if (from.isAfter(to)) return null;
+    if (from.isAfter(to)) {
+      return const WeatherResult.failed(WeatherFailure.outOfWindow);
+    }
 
     final cacheKey =
         '${gcjLat.toStringAsFixed(2)},${gcjLng.toStringAsFixed(2)}|'
         '${from.toIso8601String()}|${to.toIso8601String()}';
     final cached = _cache[cacheKey];
-    if (cached != null) return cached;
+    if (cached != null) return WeatherResult.success(cached);
 
     try {
       final uri =
           buildUri(gcjLat: gcjLat, gcjLng: gcjLng, start: from, end: to);
       final body = await _fetcher(uri);
       final parsed = parseDaily(body);
-      if (parsed.isEmpty) return null;
+      if (parsed.isEmpty) {
+        return const WeatherResult.failed(WeatherFailure.noData);
+      }
       _cache[cacheKey] = parsed;
-      return parsed;
+      return WeatherResult.success(parsed);
     } catch (e) {
-      if (kDebugMode) debugPrint('天气获取失败（静默降级）: $e');
-      return null;
+      if (kDebugMode) debugPrint('天气获取失败: $e');
+      return WeatherResult.failed(classifyWeatherError(e));
     }
   }
 
