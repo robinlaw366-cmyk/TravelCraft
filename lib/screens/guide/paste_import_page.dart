@@ -215,7 +215,7 @@ class _PasteImportPageState extends State<PasteImportPage> {
             icon: const Icon(Icons.auto_fix_high_rounded),
             label: const Text('抽取地点'),
             style: FilledButton.styleFrom(
-              backgroundColor: context.tokens.primary,
+              backgroundColor: context.tokens.buttonTintStrong,
               minimumSize: Size(double.infinity, 48.h),
             ),
           ),
@@ -332,7 +332,7 @@ class _PasteImportPageState extends State<PasteImportPage> {
               icon: const Icon(Icons.check_rounded),
               label: Text('生成行程（${_selected.length} 个地点）'),
               style: FilledButton.styleFrom(
-                backgroundColor: context.tokens.primary,
+                backgroundColor: context.tokens.buttonTintStrong,
                 minimumSize: Size(double.infinity, 50.h),
               ),
             ),

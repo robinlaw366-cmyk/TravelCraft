@@ -304,8 +304,8 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: context.tokens.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.tokens.buttonTintStrong,
+                    foregroundColor: context.tokens.buttonForeground,
                     shape: RoundedRectangleBorder(
                       borderRadius:
                           BorderRadius.circular(DesignTokens.radiusMd),

@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:travelcraft/theme/design_tokens.dart';
 import 'package:travelcraft/widgets/ui_v2/base/secondary_button.dart';
 import 'package:travelcraft/widgets/ui_v2/base/primary_button.dart';
 
@@ -33,7 +32,7 @@ void main() {
       expect(find.text('Cancel'), findsOneWidget);
     });
 
-    testWidgets('has primary teal border', (tester) async {
+    testWidgets('has glass highlight border', (tester) async {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           SecondaryButton(
@@ -55,10 +54,10 @@ void main() {
       final decoration = container.decoration as BoxDecoration;
       expect(decoration.border, isA<BoxBorder>());
       final border = decoration.border as BoxBorder;
-      expect(border.top.color, equals(DesignTokens.oceanBlue)); // 主色青绿
+      expect(border.top.color.a, greaterThan(0.5)); // 玻璃高光边
     });
 
-    testWidgets('has transparent background', (tester) async {
+    testWidgets('has translucent tint background', (tester) async {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           SecondaryButton(
@@ -78,7 +77,7 @@ void main() {
       );
 
       final decoration = container.decoration as BoxDecoration;
-      expect(decoration.color, Colors.transparent);
+      expect(decoration.color!.a, inInclusiveRange(0.08, 0.18));
     });
 
     testWidgets('calls onPressed when tapped', (tester) async {

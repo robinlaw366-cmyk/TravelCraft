@@ -202,7 +202,7 @@ class _MainPageState extends State<MainPage> {
   }
 
   Widget _buildCreateButton() {
-    // FAB 角色：外层玻璃圆环 + 内层主色渐变圆（保品牌色与白图标对比度）。
+    // FAB 角色：外层玻璃圆环 + 内层透明 tint 圆（收敛实心青绿）。
     return Semantics(
       button: true,
       label: '新建攻略',
@@ -216,7 +216,7 @@ class _MainPageState extends State<MainPage> {
             width: 56.w,
             height: 56.w,
             decoration: BoxDecoration(
-              gradient: context.tokens.primaryGradient,
+              color: context.tokens.buttonTintStrong,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -229,7 +229,7 @@ class _MainPageState extends State<MainPage> {
             ),
             child: Icon(
               Icons.add_rounded,
-              color: Colors.white,
+              color: context.tokens.buttonForeground,
               size: 32.sp,
             ),
           ),

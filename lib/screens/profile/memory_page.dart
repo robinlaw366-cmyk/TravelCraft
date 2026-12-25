@@ -128,7 +128,7 @@ class _MemoryPageState extends State<MemoryPage> {
           Container(
             padding: EdgeInsets.all(20.r),
             decoration: BoxDecoration(
-              gradient: context.tokens.primaryGradient,
+              gradient: context.tokens.softGradient,
               borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
             ),
             child: Column(
@@ -139,7 +139,7 @@ class _MemoryPageState extends State<MemoryPage> {
                   style: TextStyle(
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: context.tokens.ink,
                   ),
                 ),
                 SizedBox(height: 16.h),
@@ -159,7 +159,7 @@ class _MemoryPageState extends State<MemoryPage> {
                       : '已经走过 ${stats.cities} 座城市，把回忆留下来吧。',
                   style: TextStyle(
                     fontSize: 13.sp,
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: context.tokens.inkSecondary,
                   ),
                 ),
               ],
@@ -325,7 +325,7 @@ class _MemoryPageState extends State<MemoryPage> {
                     icon: const Icon(Icons.bookmark_outline_rounded),
                     label: const Text('存好三句话'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: context.tokens.primary,
+                      backgroundColor: context.tokens.buttonTintStrong,
                       minimumSize: Size(0, 48.h),
                     ),
                   ),
@@ -375,7 +375,7 @@ class _MemoryPageState extends State<MemoryPage> {
           style: TextStyle(
             fontSize: 24.sp,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: context.tokens.ink,
           ),
         ),
         SizedBox(height: 2.h),
@@ -383,7 +383,7 @@ class _MemoryPageState extends State<MemoryPage> {
           label,
           style: TextStyle(
             fontSize: 12.sp,
-            color: Colors.white.withValues(alpha: 0.9),
+            color: context.tokens.inkSecondary,
           ),
         ),
       ],

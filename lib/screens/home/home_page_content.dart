@@ -160,7 +160,7 @@ class _HomePageContentState extends State<HomePageContent>
             width: 44.w,
             height: 44.w,
             decoration: BoxDecoration(
-              gradient: context.tokens.primaryGradient,
+              color: context.tokens.buttonTintStrong,
               borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
               boxShadow: [
                 BoxShadow(
@@ -173,7 +173,7 @@ class _HomePageContentState extends State<HomePageContent>
             ),
             child: Icon(
               Icons.flight_takeoff_rounded,
-              color: Colors.white,
+              color: context.tokens.buttonForeground,
               size: 24.sp,
             ),
           ),
@@ -305,7 +305,7 @@ class _HomePageContentState extends State<HomePageContent>
       child: TabBar(
         controller: _tabController,
         onTap: (index) => setState(() {}),
-        labelColor: Colors.white,
+        labelColor: context.tokens.buttonForeground,
         unselectedLabelColor: context.tokens.inkSecondary,
         labelStyle: TextStyle(
           fontSize: 13.sp,
@@ -316,7 +316,7 @@ class _HomePageContentState extends State<HomePageContent>
           fontWeight: FontWeight.w500,
         ),
         indicator: BoxDecoration(
-          gradient: context.tokens.primaryGradient,
+          color: context.tokens.buttonTintStrong,
           borderRadius: BorderRadius.circular(999),
           boxShadow: [
             BoxShadow(
@@ -511,7 +511,7 @@ class _HomePageContentState extends State<HomePageContent>
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
               decoration: BoxDecoration(
-                gradient: context.tokens.primaryGradient,
+                color: context.tokens.buttonTintStrong,
                 borderRadius: BorderRadius.circular(24.r),
                 boxShadow: [
                   BoxShadow(
@@ -525,12 +525,13 @@ class _HomePageContentState extends State<HomePageContent>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add_rounded, color: Colors.white, size: 20.sp),
+                  Icon(Icons.add_rounded,
+                      color: context.tokens.buttonForeground, size: 20.sp),
                   SizedBox(width: 8.w),
                   Text(
                     '创建攻略',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: context.tokens.buttonForeground,
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w600,
                     ),
@@ -808,7 +809,7 @@ class _GuideCardState extends State<_GuideCard> {
       width: 72.w,
       height: 72.w,
       decoration: BoxDecoration(
-        gradient: context.tokens.primaryGradient,
+        color: context.tokens.buttonTintStrong,
         borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
         boxShadow: [
           BoxShadow(
@@ -821,7 +822,7 @@ class _GuideCardState extends State<_GuideCard> {
       ),
       child: Icon(
         Icons.place_rounded,
-        color: Colors.white,
+        color: context.tokens.buttonForeground,
         size: 32.sp,
       ),
     );

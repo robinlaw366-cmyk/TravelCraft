@@ -65,7 +65,7 @@ class _SecondaryButtonState extends State<SecondaryButton>
   double get _height {
     switch (widget.size) {
       case ButtonSize.small:
-        return 40.h;
+        return 44.h;
       case ButtonSize.large:
         return 56.h;
       case ButtonSize.medium:
@@ -140,10 +140,10 @@ class _SecondaryButtonState extends State<SecondaryButton>
               height: _height,
               width: widget.width,
               decoration: BoxDecoration(
-                color: Colors.transparent,
+                color: context.tokens.buttonTint,
                 border: Border.all(
-                  color: context.tokens.primary,
-                  width: 2.0,
+                  color: context.tokens.buttonBorder,
+                  width: 1.0,
                 ),
                 borderRadius: BorderRadius.circular(999),
               ),
@@ -157,7 +157,7 @@ class _SecondaryButtonState extends State<SecondaryButton>
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              context.tokens.primary,
+                              context.tokens.buttonForeground,
                             ),
                           ),
                         )
@@ -167,7 +167,7 @@ class _SecondaryButtonState extends State<SecondaryButton>
                             if (widget.icon != null) ...[
                               Icon(
                                 widget.icon,
-                                color: context.tokens.primary,
+                                color: context.tokens.buttonForeground,
                                 size: _iconSize,
                               ),
                               const SizedBox(width: DesignTokens.spacingSm),
@@ -175,7 +175,7 @@ class _SecondaryButtonState extends State<SecondaryButton>
                             Text(
                               widget.text,
                               style: TextStyle(
-                                color: context.tokens.primary,
+                                color: context.tokens.buttonForeground,
                                 fontSize: _fontSize,
                                 fontWeight: FontWeight.w600,
                               ),

@@ -126,6 +126,28 @@ void main() {
     });
   });
 
+  group('透明按钮令牌', () {
+    test('按钮底为半透明 tint，非实心青绿', () {
+      for (final t in [AppTokens.light, AppTokens.dark]) {
+        expect(t.buttonTint.a, inInclusiveRange(0.08, 0.18));
+        expect(t.buttonTintStrong.a, inInclusiveRange(0.16, 0.30));
+        expect(t.buttonTintStrong.a, greaterThan(t.buttonTint.a));
+      }
+    });
+    test('按钮文字对 tint 合成底对比度 ≥4.5', () {
+      for (final t in [AppTokens.light, AppTokens.dark]) {
+        for (final base in [t.background, t.card]) {
+          for (final tint in [t.buttonTint, t.buttonTintStrong]) {
+            final composited = Color.alphaBlend(tint, base);
+            expect(contrast(t.buttonForeground, composited),
+                greaterThanOrEqualTo(4.5),
+                reason: '${t.buttonForeground} on $composited');
+          }
+        }
+      }
+    });
+  });
+
   group('阴影令牌（iOS 式柔影）', () {
     test('浅色阴影低透明大模糊负扩散，不垫硬色块', () {
       for (final shadows in [

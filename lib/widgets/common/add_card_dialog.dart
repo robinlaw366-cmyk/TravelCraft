@@ -472,8 +472,8 @@ class _AddCardDialogState extends State<AddCardDialog> {
               child: ElevatedButton(
                 onPressed: _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: context.tokens.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.tokens.buttonTintStrong,
+                  foregroundColor: context.tokens.buttonForeground,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                   ),

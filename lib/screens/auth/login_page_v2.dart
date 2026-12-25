@@ -133,7 +133,7 @@ class _LoginPageV2State extends State<LoginPageV2>
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: context.tokens.primaryGradient,
+          gradient: context.tokens.softGradient,
         ),
         child: SafeArea(
           child: FadeTransition(
@@ -152,12 +152,12 @@ class _LoginPageV2State extends State<LoginPageV2>
                 TextButton.icon(
                   onPressed: _enterGuest,
                   icon: Icon(Icons.explore_outlined,
-                      color: Colors.white, size: 20.sp),
+                      color: context.tokens.buttonForeground, size: 20.sp),
                   label: Text(
                     '先逛逛 · 游客模式（只存在这台设备）',
                     style: TextStyle(
                       fontSize: 15.sp,
-                      color: Colors.white,
+                      color: context.tokens.buttonForeground,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -203,7 +203,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           style: TextStyle(
             fontSize: 26.sp,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: context.tokens.ink,
             letterSpacing: 1.5,
           ),
         ),
@@ -212,7 +212,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           '发现世界，记录美好',
           style: TextStyle(
             fontSize: 14.sp,
-            color: Colors.white.withValues(alpha: 0.9),
+            color: context.tokens.inkSecondary,
           ),
         ),
         SizedBox(height: 12.h),
@@ -430,9 +430,8 @@ class _LoginPageV2State extends State<LoginPageV2>
               decoration: BoxDecoration(
                 color: _agreed ? context.tokens.primary : Colors.transparent,
                 border: Border.all(
-                  color: _agreed
-                      ? context.tokens.primary
-                      : Colors.white.withValues(alpha: 0.6),
+                  color:
+                      _agreed ? context.tokens.primary : context.tokens.outline,
                   width: 1.5,
                 ),
                 borderRadius: BorderRadius.circular(3.r),
@@ -450,14 +449,14 @@ class _LoginPageV2State extends State<LoginPageV2>
                 TextSpan(
                   style: TextStyle(
                     fontSize: 11.sp,
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: context.tokens.inkSecondary,
                   ),
                   children: [
                     const TextSpan(text: '我已阅读并同意'),
                     TextSpan(
                       text: '《用户协议》',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: context.tokens.buttonForeground,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -465,7 +464,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                     TextSpan(
                       text: '《隐私政策》',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: context.tokens.buttonForeground,
                         fontWeight: FontWeight.w500,
                       ),
                     ),

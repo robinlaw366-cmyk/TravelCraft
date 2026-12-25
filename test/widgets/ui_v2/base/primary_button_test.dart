@@ -62,7 +62,7 @@ void main() {
       expect(find.text('Submit'), findsNothing);
     });
 
-    testWidgets('has warm gradient background', (tester) async {
+    testWidgets('has transparent tint background', (tester) async {
       await tester.pumpWidget(
         wrapWithScreenUtil(
           PrimaryButton(
@@ -80,7 +80,8 @@ void main() {
       );
 
       final decoration = container.decoration as BoxDecoration;
-      expect(decoration.gradient, isA<LinearGradient>());
+      expect(decoration.gradient, isNull);
+      expect(decoration.color!.a, lessThan(0.3));
     });
 
     testWidgets('does not call onPressed when disabled (onPressed is null)', (tester) async {

@@ -234,14 +234,15 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                         ? () => _logout(context)
                         : () => context.go('/login'),
                     style: OutlinedButton.styleFrom(
+                      backgroundColor: context.tokens.buttonTint,
                       foregroundColor: auth.isLoggedIn
                           ? context.tokens.error
-                          : context.tokens.primary,
+                          : context.tokens.buttonForeground,
                       side: BorderSide(
                           color: auth.isLoggedIn
-                              ? context.tokens.error
-                              : context.tokens.primary,
-                          width: 1.5),
+                              ? context.tokens.error.withValues(alpha: 0.4)
+                              : context.tokens.buttonBorder,
+                          width: 1),
                       minimumSize: Size(double.infinity, 48.h),
                       shape: RoundedRectangleBorder(
                         borderRadius:
@@ -303,10 +304,10 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
       child: Container(
         padding: EdgeInsets.all(20.r),
         decoration: BoxDecoration(
-          gradient: context.tokens.primaryGradient,
+          gradient: context.tokens.softGradient,
           borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.3),
+            color: context.tokens.buttonBorder,
             width: 1.5,
           ),
           boxShadow: [
@@ -375,7 +376,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                     style: TextStyle(
                       fontSize: 20.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: context.tokens.ink,
                     ),
                   ),
                   SizedBox(height: 6.h),
@@ -383,7 +384,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                     padding:
                         EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
+                      color: context.tokens.buttonTint,
                       borderRadius: BorderRadius.circular(10.r),
                     ),
                     child: Row(
@@ -392,7 +393,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                         Icon(
                           Icons.phone_android_rounded,
                           size: 14.sp,
-                          color: Colors.white.withValues(alpha: 0.9),
+                          color: context.tokens.inkSecondary,
                         ),
                         SizedBox(width: 4.w),
                         Flexible(
@@ -402,7 +403,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12.sp,
-                              color: Colors.white.withValues(alpha: 0.9),
+                              color: context.tokens.inkSecondary,
                             ),
                           ),
                         ),
@@ -417,12 +418,12 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
               width: 40.w,
               height: 40.w,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: context.tokens.buttonTint,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.edit_outlined,
-                color: Colors.white,
+                color: context.tokens.ink,
                 size: 18.sp,
               ),
             ),

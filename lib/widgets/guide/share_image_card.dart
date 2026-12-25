@@ -543,8 +543,8 @@ Future<void> shareGuideImage(
                                     }
                                   },
                             style: FilledButton.styleFrom(
-                              backgroundColor: t.primary,
-                              foregroundColor: t.onPrimary,
+                              backgroundColor: t.buttonTintStrong,
+                              foregroundColor: t.buttonForeground,
                               shape: RoundedRectangleBorder(
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.pill.r),

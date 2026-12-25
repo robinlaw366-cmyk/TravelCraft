@@ -318,8 +318,8 @@ class _InboxPageState extends State<InboxPage> {
                     FilledButton(
                       onPressed: _add,
                       style: FilledButton.styleFrom(
-                        backgroundColor: tokens.primary,
-                        foregroundColor: tokens.onPrimary,
+                        backgroundColor: tokens.buttonTintStrong,
+                        foregroundColor: tokens.buttonForeground,
                         minimumSize: Size(72.w, 50.h),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.md.r),

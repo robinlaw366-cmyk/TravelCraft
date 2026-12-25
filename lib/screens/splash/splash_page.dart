@@ -95,7 +95,7 @@ class _SplashPageState extends State<SplashPage>
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: context.tokens.primaryGradient,
+          gradient: context.tokens.softGradient,
         ),
         child: SafeArea(
           child: Center(
@@ -154,7 +154,7 @@ class _SplashPageState extends State<SplashPage>
                           '发现世界，记录美好',
                           style: TextStyle(
                             fontSize: 15.sp,
-                            color: Colors.white.withValues(alpha: 0.9),
+                            color: context.tokens.inkSecondary,
                             letterSpacing: 1,
                           ),
                         ),

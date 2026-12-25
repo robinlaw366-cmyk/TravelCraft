@@ -238,7 +238,7 @@ class _PulsingLogoLoaderState extends State<PulsingLogoLoader>
               width: widget.size,
               height: widget.size,
               decoration: BoxDecoration(
-                gradient: context.tokens.primaryGradient,
+                gradient: context.tokens.softGradient,
                 borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
                 boxShadow: [
                   BoxShadow(
@@ -251,7 +251,7 @@ class _PulsingLogoLoaderState extends State<PulsingLogoLoader>
               child: Icon(
                 Icons.flight_takeoff_rounded,
                 size: widget.size * 0.5,
-                color: Colors.white,
+                color: context.tokens.buttonForeground,
               ),
             ),
           ),
@@ -299,7 +299,7 @@ class GuideDetailSkeleton extends StatelessWidget {
           SliverAppBar(
             expandedHeight: 200.h,
             pinned: true,
-            backgroundColor: context.tokens.primary,
+            backgroundColor: Colors.transparent,
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
                 decoration: BoxDecoration(
@@ -308,7 +308,10 @@ class GuideDetailSkeleton extends StatelessWidget {
                     end: Alignment.bottomRight,
                     colors: isDark
                         ? [context.tokens.card, context.tokens.cardAlt]
-                        : [context.tokens.primary, context.tokens.primaryDeep],
+                        : [
+                            context.tokens.mapLand,
+                            context.tokens.backgroundAlt
+                          ],
                   ),
                 ),
                 child: Container(
@@ -505,7 +508,7 @@ class ProfileSkeleton extends StatelessWidget {
                       EdgeInsets.symmetric(horizontal: DesignTokens.spacingMd),
                   padding: EdgeInsets.all(20.r),
                   decoration: BoxDecoration(
-                    gradient: context.tokens.primaryGradient,
+                    gradient: context.tokens.softGradient,
                     borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
                   ),
                   child: Row(

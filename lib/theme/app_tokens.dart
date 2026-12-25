@@ -125,6 +125,20 @@ class AppTokens extends ThemeExtension<AppTokens> {
   /// 路线母题色 = 珊瑚强调。
   Color get route => accent;
 
+  /// 透明按钮 tint：半透明青绿底，替代实心填充（用户反馈实心太突兀）。
+  Color get buttonTint => primary.withValues(alpha: isDark ? 0.16 : 0.12);
+
+  /// 主行动按钮 tint：稍强一档，仍不实心满色。
+  Color get buttonTintStrong => primary.withValues(alpha: isDark ? 0.22 : 0.20);
+
+  /// 透明按钮文字/图标色（对 tint 合成底 ≥4.5:1，单测守住）。
+  Color get buttonForeground => isDark ? primary : primaryDeep;
+
+  /// 透明按钮玻璃高光边。
+  Color get buttonBorder => isDark
+      ? Colors.white.withValues(alpha: 0.22)
+      : Colors.white.withValues(alpha: 0.80);
+
   /// 主渐变（青绿 → 深青绿），用于品牌区块/封面兜底，不用于正文卡。
   LinearGradient get primaryGradient => LinearGradient(
         begin: Alignment.topLeft,
@@ -176,6 +190,13 @@ class AppTokens extends ThemeExtension<AppTokens> {
           spreadRadius: -10,
         ),
       ];
+
+  /// 柔和氛围渐变（浅薄荷→地图陆地），替代大面积实心青绿渐变。
+  LinearGradient get softGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: isDark ? [background, backgroundAlt] : [background, mapLand],
+      );
 
   /// 地图氛围渐变（水蓝 → 公园绿 → 沙黄，低饱和），用于空状态/分享卡底。
   LinearGradient get mapGradient => LinearGradient(

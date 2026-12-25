@@ -65,7 +65,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
   double get _height {
     switch (widget.size) {
       case ButtonSize.small:
-        return 40.h;
+        return 44.h;
       case ButtonSize.large:
         return 56.h;
       case ButtonSize.medium:
@@ -140,8 +140,9 @@ class _PrimaryButtonState extends State<PrimaryButton>
               height: _height,
               width: widget.width,
               decoration: BoxDecoration(
-                gradient: context.tokens.primaryGradient,
+                color: context.tokens.buttonTintStrong,
                 borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: context.tokens.buttonBorder),
                 boxShadow: context.tokens.buttonShadow,
               ),
               child: Material(
@@ -151,10 +152,10 @@ class _PrimaryButtonState extends State<PrimaryButton>
                       ? SizedBox(
                           width: _loadingIndicatorSize,
                           height: _loadingIndicatorSize,
-                          child: const CircularProgressIndicator(
+                          child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                                context.tokens.buttonForeground),
                           ),
                         )
                       : Row(
@@ -163,7 +164,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
                             if (widget.icon != null) ...[
                               Icon(
                                 widget.icon,
-                                color: Colors.white,
+                                color: context.tokens.buttonForeground,
                                 size: _iconSize,
                               ),
                               const SizedBox(width: DesignTokens.spacingSm),
@@ -171,7 +172,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
                             Text(
                               widget.text,
                               style: TextStyle(
-                                color: Colors.white,
+                                color: context.tokens.buttonForeground,
                                 fontSize: _fontSize,
                                 fontWeight: FontWeight.w600,
                               ),

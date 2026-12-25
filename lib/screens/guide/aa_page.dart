@@ -336,8 +336,8 @@ class _AaPageState extends State<AaPage> {
               FilledButton(
                 onPressed: _addMember,
                 style: FilledButton.styleFrom(
-                  backgroundColor: tokens.primary,
-                  foregroundColor: tokens.onPrimary,
+                  backgroundColor: tokens.buttonTintStrong,
+                  foregroundColor: tokens.buttonForeground,
                   minimumSize: Size(72.w, 50.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md.r),
@@ -482,8 +482,8 @@ class _AaPageState extends State<AaPage> {
             icon: Icon(Icons.add, size: 18.sp),
             label: const Text('记一笔'),
             style: FilledButton.styleFrom(
-              backgroundColor: tokens.primary,
-              foregroundColor: tokens.onPrimary,
+              backgroundColor: tokens.buttonTintStrong,
+              foregroundColor: tokens.buttonForeground,
               minimumSize: Size(double.infinity, 48.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md.r),

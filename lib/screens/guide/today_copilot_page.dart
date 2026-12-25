@@ -269,7 +269,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
       margin: EdgeInsets.only(bottom: 16.h),
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
-        gradient: context.tokens.primaryGradient,
+        gradient: context.tokens.softGradient,
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: Column(
@@ -277,7 +277,8 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
         children: [
           Text(
             isToday ? '下一站' : '第一站',
-            style: TextStyle(fontSize: 12.sp, color: Colors.white70),
+            style:
+                TextStyle(fontSize: 12.sp, color: context.tokens.inkSecondary),
           ),
           SizedBox(height: 4.h),
           Text(
@@ -285,14 +286,15 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
             style: TextStyle(
               fontSize: 20.sp,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: context.tokens.ink,
             ),
           ),
           if (isToday) ...[
             SizedBox(height: 4.h),
             Text(
               nextStopCountdown(next, _now),
-              style: TextStyle(fontSize: 13.sp, color: Colors.white),
+              style: TextStyle(
+                  fontSize: 13.sp, color: context.tokens.inkSecondary),
             ),
           ],
           if (isToday) ...[
@@ -307,8 +309,8 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                   icon: const Icon(Icons.schedule_outlined, size: 16),
                   label: const Text('延误顺延'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54),
+                    foregroundColor: context.tokens.buttonForeground,
+                    side: BorderSide(color: context.tokens.buttonBorder),
                   ),
                 ),
                 OutlinedButton.icon(
@@ -316,8 +318,8 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                   icon: const Icon(Icons.skip_next_outlined, size: 16),
                   label: const Text('跳过本站'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54),
+                    foregroundColor: context.tokens.buttonForeground,
+                    side: BorderSide(color: context.tokens.buttonBorder),
                   ),
                 ),
                 if (next.hasLocation)
@@ -326,8 +328,8 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                     icon: const Icon(Icons.map_outlined, size: 16),
                     label: const Text('在地图看'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white54),
+                      foregroundColor: context.tokens.buttonForeground,
+                      side: BorderSide(color: context.tokens.buttonBorder),
                     ),
                   ),
                 if (next.hasLocation)
@@ -336,8 +338,8 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                     icon: const Icon(Icons.copy_outlined, size: 16),
                     label: const Text('复制坐标'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white54),
+                      foregroundColor: context.tokens.buttonForeground,
+                      side: BorderSide(color: context.tokens.buttonBorder),
                     ),
                   ),
               ],

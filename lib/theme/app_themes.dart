@@ -114,8 +114,9 @@ class AppThemes {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: t.primary,
-          foregroundColor: t.onPrimary,
+          backgroundColor: t.buttonTintStrong,
+          foregroundColor: t.buttonForeground,
+          side: BorderSide(color: t.buttonBorder),
           disabledBackgroundColor: t.backgroundAlt,
           disabledForegroundColor: t.inkHint,
           elevation: 0,
@@ -126,8 +127,9 @@ class AppThemes {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: t.primary,
-          foregroundColor: t.onPrimary,
+          backgroundColor: t.buttonTintStrong,
+          foregroundColor: t.buttonForeground,
+          side: BorderSide(color: t.buttonBorder),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: pillShape,
@@ -136,8 +138,9 @@ class AppThemes {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: t.primary,
-          side: BorderSide(color: t.primary),
+          backgroundColor: t.buttonTint,
+          foregroundColor: t.buttonForeground,
+          side: BorderSide(color: t.primary.withValues(alpha: 0.35)),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: pillShape,
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
@@ -145,7 +148,7 @@ class AppThemes {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: t.primary,
+          foregroundColor: t.buttonForeground,
           shape: pillShape,
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
@@ -199,13 +202,17 @@ class AppThemes {
           (s) => s.contains(WidgetState.selected) ? t.onPrimary : t.card,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? t.primary : t.outline,
+          (s) => s.contains(WidgetState.selected)
+              ? t.primary.withValues(alpha: 0.55)
+              : t.outline,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? t.primary : null,
+          (s) => s.contains(WidgetState.selected)
+              ? t.primary.withValues(alpha: 0.85)
+              : null,
         ),
         checkColor: WidgetStatePropertyAll(t.onPrimary),
         side: BorderSide(color: t.outline, width: 1.5),
@@ -258,8 +265,8 @@ class AppThemes {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: t.primary,
-        foregroundColor: t.onPrimary,
+        backgroundColor: t.buttonTintStrong,
+        foregroundColor: t.buttonForeground,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -323,7 +330,7 @@ class AppThemes {
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
             (s) =>
-                s.contains(WidgetState.selected) ? t.primaryContainer : t.card,
+                s.contains(WidgetState.selected) ? t.buttonTintStrong : t.card,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected)

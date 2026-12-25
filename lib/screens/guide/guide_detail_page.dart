@@ -703,7 +703,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
               width: 56.w,
               height: 56.w,
               decoration: BoxDecoration(
-                gradient: context.tokens.primaryGradient,
+                color: context.tokens.buttonTintStrong,
                 borderRadius: BorderRadius.circular(16.r),
                 boxShadow: [
                   BoxShadow(
@@ -724,7 +724,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                   child: Center(
                     child: Icon(
                       Icons.add,
-                      color: Colors.white,
+                      color: context.tokens.buttonForeground,
                       size: 28.sp,
                     ),
                   ),
