@@ -678,6 +678,8 @@ class MaterialsPage extends StatefulWidget {
 class _MaterialsPageState extends State<MaterialsPage> {
   List<Fragment> _fragments = [];
   String? _filterTag;
+  final _batchIds = <String>{};
+  bool get _batchMode => _batchIds.isNotEmpty;
   final _controller = TextEditingController();
 
   @override
@@ -704,7 +706,10 @@ class _MaterialsPageState extends State<MaterialsPage> {
   }
 
   /// 编入前选目标本与目标页（默认最近本最近页，一步确认）。
-  Future<void> _weaveIn(Fragment f) async {
+  Future<void> _weaveIn(Fragment f) => _weaveMany([f]);
+
+  /// 批量编入：多选素材一次选目标页，全部落页，不再逐件跳页。
+  Future<void> _weaveMany(List<Fragment> frags) async {
     final store = JournalBookStore();
     final books = await store.load();
     if (!mounted) return;
@@ -762,34 +767,37 @@ class _MaterialsPageState extends State<MaterialsPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    final tags = inferTags(f.text);
     final page = book.pages.isEmpty
         ? JournalPage(id: 'page-${_uuid.v4()}')
         : book.pages[pageIndex];
-    final elements = [
-      ...page.elements,
-      CanvasElement(
+    var z = page.elements.length + 1;
+    final elements = [...page.elements];
+    for (var fi = 0; fi < frags.length; fi++) {
+      final f = frags[fi];
+      elements.add(CanvasElement(
         id: 'el-${_uuid.v4()}',
         type: CanvasElementType.text,
         content: f.text,
         x: 0.5,
-        y: 0.62,
+        y: (0.30 + fi * 0.16).clamp(0.12, 0.82),
         width: 0.76,
-        z: page.elements.length + 1,
-      ),
-      for (var i = 0; i < tags.length; i++)
-        CanvasElement(
+        z: z++,
+      ));
+      final tags = inferTags(f.text);
+      for (var i = 0; i < tags.length; i++) {
+        elements.add(CanvasElement(
           id: 'el-${_uuid.v4()}',
           type: CanvasElementType.tag,
           content: tags[i],
           x: 0.3 + i * 0.24,
-          y: 0.80,
+          y: (0.38 + fi * 0.16).clamp(0.2, 0.92),
           width: 0.3,
           rotation: CollageGrammar.tiltRad(i + 1) * 0.7,
-          z: page.elements.length + 2 + i,
+          z: z++,
           colorSeed: i,
-        ),
-    ];
+        ));
+      }
+    }
     final pages = book.pages.isEmpty
         ? [page.copyWith(elements: elements)]
         : [
@@ -800,8 +808,10 @@ class _MaterialsPageState extends State<MaterialsPage> {
           ];
     await store.upsert(book.copyWith(pages: pages, updatedAt: DateTime.now()));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已编入《${book.title}》第 ${pageIndex + 1} 页')));
+    setState(() => _batchIds.clear());
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:
+            Text('${frags.length} 件素材已编入《${book.title}》第 ${pageIndex + 1} 页')));
   }
 
   @override
@@ -871,11 +881,38 @@ class _MaterialsPageState extends State<MaterialsPage> {
                         child: _MaterialNote(
                             fragment: shown[i],
                             index: i,
+                            selected: _batchIds.contains(shown[i].id),
+                            batchMode: _batchMode,
+                            onToggleSelect: () => setState(() =>
+                                _batchIds.contains(shown[i].id)
+                                    ? _batchIds.remove(shown[i].id)
+                                    : _batchIds.add(shown[i].id)),
                             onWeave: () => _weaveIn(shown[i]))),
                   ),
               ],
             ),
           ),
+          if (_batchMode)
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              color: p.paperDeep,
+              child: Row(children: [
+                Text('已选 ${_batchIds.length} 件',
+                    style: TextStyle(
+                        color: p.inkWarm, fontWeight: FontWeight.w700)),
+                const Spacer(),
+                TextButton(
+                    onPressed: () => setState(() => _batchIds.clear()),
+                    child: const Text('取消')),
+                FilledButton(
+                  onPressed: () => _weaveMany([
+                    for (final f in _fragments)
+                      if (_batchIds.contains(f.id)) f,
+                  ]),
+                  child: const Text('批量编入页'),
+                ),
+              ]),
+            ),
           // 底部 dock：随手记输入常驻拇指区，热区放大。
           Container(
             padding: EdgeInsets.fromLTRB(
@@ -954,8 +991,16 @@ class _MaterialNote extends StatelessWidget {
   final Fragment fragment;
   final int index;
   final VoidCallback onWeave;
+  final bool selected;
+  final bool batchMode;
+  final VoidCallback? onToggleSelect;
   const _MaterialNote(
-      {required this.fragment, required this.index, required this.onWeave});
+      {required this.fragment,
+      required this.index,
+      required this.onWeave,
+      this.selected = false,
+      this.batchMode = false,
+      this.onToggleSelect});
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
@@ -967,7 +1012,9 @@ class _MaterialNote extends StatelessWidget {
         decoration: BoxDecoration(
           color: noteColors[index % noteColors.length],
           borderRadius: BorderRadius.circular(PaperRadius.card),
-          border: Border.all(color: p.hairlineWarm, width: 0.8),
+          border: Border.all(
+              color: selected ? p.terracotta : p.hairlineWarm,
+              width: selected ? 1.6 : 0.8),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -989,11 +1036,23 @@ class _MaterialNote extends StatelessWidget {
               ],
             ]),
           ),
-          TextButton(
-            onPressed: onWeave,
-            style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-            child: const Text('编入页'),
-          ),
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(
+              tooltip: selected ? '取消选择' : '多选批量编入',
+              icon: Icon(
+                  selected
+                      ? CupertinoIcons.checkmark_circle_fill
+                      : CupertinoIcons.circle,
+                  color: selected ? p.terracotta : p.inkWarmSecondary),
+              onPressed: onToggleSelect,
+            ),
+            if (!batchMode)
+              TextButton(
+                onPressed: onWeave,
+                style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+                child: const Text('编入页'),
+              ),
+          ]),
         ]),
       ),
       Positioned(top: -8, left: 24, child: _Tape(seed: index, width: 52)),
@@ -1076,10 +1135,11 @@ class _JournalBookPageState extends State<JournalBookPage> {
 
   void _addElement(CanvasElementType type, String content,
       {double width = 0.42}) {
+    final id = 'el-${_uuid.v4()}';
     _setElements([
       ..._page.elements,
       CanvasElement(
-        id: 'el-${_uuid.v4()}',
+        id: id,
         type: type,
         content: content,
         x: 0.5,
@@ -1090,6 +1150,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
         colorSeed: _page.elements.length % 6,
       ),
     ], snapshot: true);
+    setState(() => _selectedId = id);
     _persist();
   }
 
@@ -1129,19 +1190,333 @@ class _JournalBookPageState extends State<JournalBookPage> {
     _persist();
   }
 
-  void _moveLayer(int delta) {
-    final id = _selectedId;
-    if (id == null) return;
+  CanvasElement? get _selected {
+    for (final e in _page.elements) {
+      if (e.id == _selectedId) return e;
+    }
+    return null;
+  }
+
+  void _undoOnce() {
+    final prev = _undo.undo(encodeElements(_page.elements));
+    if (prev != null) {
+      _setElements(decodeElements(prev));
+      _persist();
+    }
+  }
+
+  /// 主编辑（双击/工具条「编辑」）：tag/文字/票根/天气/地图改内容，
+  /// 照片换图，贴纸换一枚。tag 可编辑，不再删重建。
+  Future<void> _editElement(CanvasElement e) async {
+    if (e.type == CanvasElementType.photo) {
+      final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (picked == null) return;
+      _setElements([
+        for (final el in _page.elements)
+          el.id == e.id ? el.copyWith(content: picked.path) : el,
+      ], snapshot: true);
+      _persist();
+      return;
+    }
+    if (e.type == CanvasElementType.sticker) {
+      const names = ['star', 'heart', 'flower', 'sun', 'moon'];
+      final next = names[(names.indexOf(e.content) + 1) % names.length];
+      _setElements([
+        for (final el in _page.elements)
+          el.id == e.id ? el.copyWith(content: next) : el,
+      ], snapshot: true);
+      _persist();
+      return;
+    }
+    final controller = TextEditingController(text: e.content);
+    final title = switch (e.type) {
+      CanvasElementType.tag => '改这个 tag',
+      CanvasElementType.text => '改这句注脚',
+      CanvasElementType.ticket => '改票根文案',
+      CanvasElementType.weather => '改天气邮戳',
+      CanvasElementType.mapCard => '改地点名',
+      _ => '编辑',
+    };
+    final text = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c), child: const Text('取消')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, controller.text.trim()),
+              child: const Text('就这样')),
+        ],
+      ),
+    );
+    if (text == null || text.isEmpty || text == e.content) return;
     _setElements([
-      for (final e in _page.elements)
-        e.id == id ? e.copyWith(z: e.z + delta) : e,
+      for (final el in _page.elements)
+        el.id == e.id ? el.copyWith(content: text) : el,
     ], snapshot: true);
+    _persist();
+  }
+
+  /// 更多（长按/工具条）：低频动作收这里，工具条只留 ≤4。
+  Future<void> _moreSheet(CanvasElement e) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.paper.paperCard,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(CupertinoIcons.arrow_down),
+            title: const Text('置于最下'),
+            onTap: () {
+              Navigator.pop(c);
+              final minZ = _page.elements
+                  .map((el) => el.z)
+                  .reduce((a, b) => a < b ? a : b);
+              _setElements([
+                for (final el in _page.elements)
+                  el.id == e.id ? el.copyWith(z: minZ - 1) : el,
+              ], snapshot: true);
+              _persist();
+            },
+          ),
+          ListTile(
+            leading: const Icon(CupertinoIcons.doc_on_doc),
+            title: const Text('复制一份'),
+            onTap: () {
+              Navigator.pop(c);
+              final id = 'el-${_uuid.v4()}';
+              _setElements([
+                ..._page.elements,
+                CanvasElement(
+                    id: id,
+                    type: e.type,
+                    content: e.content,
+                    x: (e.x + 0.06).clamp(0.05, 0.95),
+                    y: (e.y + 0.06).clamp(0.05, 0.95),
+                    width: e.width,
+                    scale: e.scale,
+                    rotation: e.rotation,
+                    z: _page.elements.length + 1,
+                    colorSeed: e.colorSeed),
+              ], snapshot: true);
+              setState(() => _selectedId = id);
+              _persist();
+            },
+          ),
+          SwitchListTile(
+            title: const Text('吸附对齐'),
+            value: _snap,
+            onChanged: (v) {
+              setState(() => _snap = v);
+              Navigator.pop(c);
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// 模板：点预览即套，零确认，撤销兜底。
+  void _applyTemplate(JournalTemplate template) {
+    _setElements(applyTemplate(_page.elements, template), snapshot: true);
+    _persist();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('已套「${template.label}」版式'),
+      action: SnackBarAction(label: '撤销', onPressed: _undoOnce),
+    ));
+  }
+
+  /// 加东西半屏浮层：与画布同视口，点素材直接落页中心自动置顶并选中。
+  Future<void> _addSheet() async {
+    final p = context.paper;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.paperCard,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (c) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(c).height * 0.56,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            children: [
+              Center(
+                child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                        color: p.hairlineWarm,
+                        borderRadius: BorderRadius.circular(2))),
+              ),
+              const SizedBox(height: 14),
+              Text('加到这一页',
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: p.inkWarm)),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                _ToolButton(
+                    icon: CupertinoIcons.photo,
+                    label: '照片',
+                    onTap: () {
+                      Navigator.pop(c);
+                      _addPhoto();
+                    }),
+                _ToolButton(
+                    icon: CupertinoIcons.textformat,
+                    label: '文字',
+                    onTap: () {
+                      Navigator.pop(c);
+                      _addText();
+                    }),
+                for (final tag in ['糗事', '踩坑', '好吃', '想再去'])
+                  _ToolButton(
+                    icon: CupertinoIcons.tag,
+                    label: tag,
+                    onTap: () {
+                      Navigator.pop(c);
+                      _addElement(CanvasElementType.tag, tag, width: 0.32);
+                    },
+                  ),
+                _ToolButton(
+                    icon: CupertinoIcons.star,
+                    label: '贴纸',
+                    onTap: () {
+                      Navigator.pop(c);
+                      _addElement(CanvasElementType.sticker, 'star',
+                          width: 0.2);
+                    }),
+                _ToolButton(
+                    icon: CupertinoIcons.ticket,
+                    label: '票根',
+                    onTap: () {
+                      Navigator.pop(c);
+                      _addElement(CanvasElementType.ticket, '票根 · 留个纪念',
+                          width: 0.56);
+                    }),
+                _ToolButton(
+                    icon: CupertinoIcons.placemark,
+                    label: '地图',
+                    onTap: () {
+                      Navigator.pop(c);
+                      _addElement(CanvasElementType.mapCard,
+                          _book.destination.isEmpty ? '这里' : _book.destination,
+                          width: 0.62);
+                    }),
+                _ToolButton(
+                    icon: CupertinoIcons.sun_max,
+                    label: '天气',
+                    onTap: () {
+                      Navigator.pop(c);
+                      _addElement(CanvasElementType.weather, '晴 · 22°',
+                          width: 0.36);
+                    }),
+              ]),
+              const SizedBox(height: 20),
+              Text('版式 · 点一下就套，可撤销',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: p.inkWarm)),
+              const SizedBox(height: 10),
+              Row(children: [
+                for (final template in JournalTemplate.values) ...[
+                  Expanded(
+                    child: _Pressable(
+                      onTap: () {
+                        Navigator.pop(c);
+                        _applyTemplate(template);
+                      },
+                      child: Column(children: [
+                        JournalCanvas(
+                          page: _page.copyWith(
+                              elements:
+                                  applyTemplate(_page.elements, template)),
+                          style: _book.style,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(template.label,
+                            style: TextStyle(color: p.inkWarmSecondary)),
+                      ]),
+                    ),
+                  ),
+                  if (template != JournalTemplate.values.last)
+                    const SizedBox(width: 12),
+                ],
+              ]),
+              const SizedBox(height: 20),
+              Text('整本风格',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: p.inkWarm)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, children: [
+                for (final style in JournalBookStyle.values)
+                  ChoiceChip(
+                    label: Text(style.label),
+                    selected: _book.style == style,
+                    onSelected: (_) {
+                      setState(() => _book = _book.copyWith(style: style));
+                      _persist();
+                      Navigator.pop(c);
+                    },
+                  ),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 加页默认选图自动成页；空白页为次选。
+  Future<void> _addPageAuto() async {
+    final picked = await ImagePicker().pickMultiImage();
+    if (picked.isEmpty) return;
+    final elements = arrangeCollage([
+      for (var i = 0; i < picked.length; i++)
+        CanvasElement(
+          id: 'el-${_uuid.v4()}',
+          type: CanvasElementType.photo,
+          content: picked[i].path,
+          x: 0.5,
+          y: 0.5,
+          width: 0.66,
+          z: i + 1,
+          colorSeed: i % 6,
+        ),
+    ]);
+    setState(() {
+      _book = _book.copyWith(pages: [
+        ..._book.pages,
+        JournalPage(
+            id: 'page-${_uuid.v4()}', date: DateTime.now(), elements: elements),
+      ]);
+      _pageIndex = _book.pages.length - 1;
+      _selectedId = null;
+    });
+    _persist();
+  }
+
+  void _addBlankPage() {
+    setState(() {
+      _book = _book.copyWith(pages: [
+        ..._book.pages,
+        JournalPage(id: 'page-${_uuid.v4()}', date: DateTime.now()),
+      ]);
+      _pageIndex = _book.pages.length - 1;
+      _selectedId = null;
+    });
     _persist();
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final p = context.paper;
     return PopScope(
       canPop: false,
@@ -1169,8 +1544,14 @@ class _JournalBookPageState extends State<JournalBookPage> {
                     .copyWith(fontSize: 10, color: p.inkWarmSecondary)),
           ]),
           actions: [
+            if (_editing)
+              IconButton(
+                tooltip: '撤销',
+                icon: Icon(CupertinoIcons.arrow_uturn_left, color: p.inkWarm),
+                onPressed: _undo.canUndo ? _undoOnce : null,
+              ),
             IconButton(
-              tooltip: '长拼图分享',
+              tooltip: '分享长拼图',
               icon: Icon(CupertinoIcons.share, color: p.inkWarm),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => LongCollagePage(book: _book)),
@@ -1186,6 +1567,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
             ),
           ],
         ),
+        // B 中简化上下文单工具条：未选中只有「+」，选中 ≤4 动作。
         bottomNavigationBar: _editing
             ? Container(
                 padding: EdgeInsets.fromLTRB(
@@ -1195,57 +1577,51 @@ class _JournalBookPageState extends State<JournalBookPage> {
                   border: Border(
                       top: BorderSide(color: p.hairlineWarm, width: 0.8)),
                 ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(children: [
-                    _ToolButton(
-                        icon: CupertinoIcons.photo,
-                        label: '照片',
-                        onTap: _addPhoto),
-                    const SizedBox(width: 8),
-                    _ToolButton(
-                        icon: CupertinoIcons.textformat,
-                        label: '文字',
-                        onTap: _addText),
-                    const SizedBox(width: 8),
-                    _ToolButton(
-                        icon: CupertinoIcons.tag,
-                        label: '糗事',
-                        onTap: () => _addElement(CanvasElementType.tag, '糗事',
-                            width: 0.32)),
-                    const SizedBox(width: 8),
-                    _ToolButton(
-                        icon: CupertinoIcons.star,
-                        label: '贴纸',
-                        onTap: () => _addElement(
-                            CanvasElementType.sticker, 'star',
-                            width: 0.2)),
-                    const SizedBox(width: 8),
-                    _ToolButton(
-                        icon: CupertinoIcons.ticket,
-                        label: '票根',
-                        onTap: () => _addElement(
-                            CanvasElementType.ticket, '票根 · 留个纪念',
-                            width: 0.56)),
-                    const SizedBox(width: 8),
-                    _ToolButton(
-                        icon: CupertinoIcons.placemark,
-                        label: '地图',
-                        onTap: () => _addElement(
-                            CanvasElementType.mapCard,
-                            _book.destination.isEmpty
-                                ? '这里'
-                                : _book.destination,
-                            width: 0.62)),
-                    const SizedBox(width: 8),
-                    _ToolButton(
-                        icon: CupertinoIcons.sun_max,
-                        label: '天气',
-                        onTap: () => _addElement(
-                            CanvasElementType.weather, '晴 · 22°',
-                            width: 0.36)),
-                  ]),
-                ),
+                child: _selected == null
+                    ? SizedBox(
+                        height: 52,
+                        child: Center(
+                          child: FilledButton.icon(
+                            onPressed: _addSheet,
+                            icon: const Icon(CupertinoIcons.add, size: 20),
+                            label: const Text('加东西'),
+                            style: FilledButton.styleFrom(
+                                minimumSize: const Size(160, 52)),
+                          ),
+                        ),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _ToolButton(
+                              icon: CupertinoIcons.pencil,
+                              label: '编辑',
+                              onTap: () => _editElement(_selected!)),
+                          _ToolButton(
+                              icon: CupertinoIcons.arrow_up_to_line,
+                              label: '置顶',
+                              onTap: () {
+                                final maxZ = _page.elements
+                                    .map((e) => e.z)
+                                    .reduce((x, y) => x > y ? x : y);
+                                _setElements([
+                                  for (final e in _page.elements)
+                                    e.id == _selectedId
+                                        ? e.copyWith(z: maxZ + 1)
+                                        : e,
+                                ], snapshot: true);
+                                _persist();
+                              }),
+                          _ToolButton(
+                              icon: CupertinoIcons.trash,
+                              label: '删除',
+                              onTap: _deleteSelected),
+                          _ToolButton(
+                              icon: CupertinoIcons.ellipsis,
+                              label: '更多',
+                              onTap: () => _moreSheet(_selected!)),
+                        ],
+                      ),
               )
             : null,
         body: ListView(
@@ -1259,6 +1635,9 @@ class _JournalBookPageState extends State<JournalBookPage> {
               snapEnabled: _snap,
               onSelect: (id) => setState(() => _selectedId = id),
               onGestureStart: () => _undo.push(encodeElements(_page.elements)),
+              onDoubleTapElement: _editElement,
+              onLongPressElement: _moreSheet,
+              onTapBlank: () => setState(() => _selectedId = null),
               onChanged: (element) {
                 _setElements([
                   for (final e in _page.elements)
@@ -1289,159 +1668,22 @@ class _JournalBookPageState extends State<JournalBookPage> {
                     : null,
               ),
               TextButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _book = _book.copyWith(pages: [
-                      ..._book.pages,
-                      JournalPage(
-                          id: 'page-${_uuid.v4()}', date: DateTime.now()),
-                    ]);
-                    _pageIndex = _book.pages.length - 1;
-                  });
-                  _persist();
-                },
-                icon: const Icon(CupertinoIcons.add, size: 16),
+                onPressed: _addPageAuto,
+                icon: const Icon(CupertinoIcons.photo_on_rectangle, size: 16),
                 label: const Text('加一页'),
               ),
+              TextButton(
+                onPressed: _addBlankPage,
+                child: const Text('空白页'),
+              ),
             ]),
-            if (_editing) ...[
-              const SizedBox(height: 8),
-              // 可编辑模板打底 + 拼贴语法一键排布（之后全可拖）。
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final template in JournalTemplate.values)
-                  _ToolButton(
-                    icon: CupertinoIcons.rectangle_grid_2x2,
-                    label: '模板·${template.label}',
-                    onTap: () {
-                      _setElements(applyTemplate(_page.elements, template),
-                          snapshot: true);
-                      _persist();
-                    },
-                  ),
-                _ToolButton(
-                  icon: CupertinoIcons.wand_stars,
-                  label: '拼贴排布',
-                  onTap: () {
-                    _setElements(arrangeCollage(_page.elements),
-                        snapshot: true);
-                    _persist();
-                  },
-                ),
-              ]),
-              const SizedBox(height: 10),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final style in JournalBookStyle.values)
-                  ChoiceChip(
-                    label: Text(style.label),
-                    selected: _book.style == style,
-                    onSelected: (_) {
-                      setState(() => _book = _book.copyWith(style: style));
-                      _persist();
-                    },
-                  ),
-                FilterChip(
-                  label: const Text('吸附'),
-                  selected: _snap,
-                  onSelected: (v) => setState(() => _snap = v),
-                ),
-              ]),
-              const SizedBox(height: 12),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                _ToolButton(
-                    icon: CupertinoIcons.photo, label: '照片', onTap: _addPhoto),
-                _ToolButton(
-                    icon: CupertinoIcons.textformat,
-                    label: '文字',
-                    onTap: _addText),
-                for (final tag in ['糗事', '踩坑', '好吃', '想再去'])
-                  _ToolButton(
-                    icon: CupertinoIcons.tag,
-                    label: tag,
-                    onTap: () =>
-                        _addElement(CanvasElementType.tag, tag, width: 0.32),
-                  ),
-                for (final (name, icon) in [
-                  ('star', CupertinoIcons.star),
-                  ('heart', CupertinoIcons.heart),
-                  ('flower', CupertinoIcons.sparkles),
-                ])
-                  _ToolButton(
-                    icon: icon,
-                    label: '贴纸',
-                    onTap: () => _addElement(CanvasElementType.sticker, name,
-                        width: 0.2),
-                  ),
-                _ToolButton(
-                  icon: CupertinoIcons.ticket,
-                  label: '票根',
-                  onTap: () => _addElement(
-                      CanvasElementType.ticket, '票根 · 留个纪念',
-                      width: 0.56),
-                ),
-                _ToolButton(
-                  icon: CupertinoIcons.placemark,
-                  label: '地图',
-                  onTap: () => _addElement(CanvasElementType.mapCard,
-                      _book.destination.isEmpty ? '这里' : _book.destination,
-                      width: 0.62),
-                ),
-                _ToolButton(
-                  icon: CupertinoIcons.sun_max,
-                  label: '天气',
-                  onTap: () => _addElement(CanvasElementType.weather, '晴 · 22°',
-                      width: 0.36),
-                ),
-              ]),
-              const SizedBox(height: 12),
-              Row(children: [
-                IconButton(
-                  tooltip: '撤销',
-                  icon: const Icon(CupertinoIcons.arrow_uturn_left),
-                  onPressed: _undo.canUndo
-                      ? () {
-                          final prev =
-                              _undo.undo(encodeElements(_page.elements));
-                          if (prev != null) {
-                            _setElements(decodeElements(prev));
-                            _persist();
-                          }
-                        }
-                      : null,
-                ),
-                IconButton(
-                  tooltip: '重做',
-                  icon: const Icon(CupertinoIcons.arrow_uturn_right),
-                  onPressed: _undo.canRedo
-                      ? () {
-                          final next =
-                              _undo.redo(encodeElements(_page.elements));
-                          if (next != null) {
-                            _setElements(decodeElements(next));
-                            _persist();
-                          }
-                        }
-                      : null,
-                ),
-                IconButton(
-                  tooltip: '上移一层',
-                  icon: const Icon(CupertinoIcons.arrow_up),
-                  onPressed: _selectedId == null ? null : () => _moveLayer(1),
-                ),
-                IconButton(
-                  tooltip: '下移一层',
-                  icon: const Icon(CupertinoIcons.arrow_down),
-                  onPressed: _selectedId == null ? null : () => _moveLayer(-1),
-                ),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: _selectedId == null ? null : _deleteSelected,
-                  icon: const Icon(CupertinoIcons.trash, size: 18),
-                  label: const Text('删掉选中'),
-                ),
-              ]),
-              Text('拖动移动，双指缩放旋转；删错了撤销就能回来。',
-                  style: TextStyle(color: t.inkHint, fontSize: 13)),
-            ],
+            if (_editing)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('拖动移动 · 双指缩放旋转 · 双击编辑 · 长按更多 · 点空白取消',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: p.inkWarmSecondary, fontSize: 13)),
+              ),
           ],
         ),
       ),
@@ -1519,7 +1761,7 @@ class _LongCollagePageState extends State<LongCollagePage> {
       appBar: AppBar(
         backgroundColor: p.paper,
         elevation: 0,
-        title: Text('长拼图',
+        title: Text('分享长拼图',
             style: TextStyle(color: p.inkWarm, fontWeight: FontWeight.w700)),
         actions: [
           TextButton(

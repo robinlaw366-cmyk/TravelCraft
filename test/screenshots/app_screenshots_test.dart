@@ -1110,9 +1110,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('编排'));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('照片'), findsOneWidget);
+    // B 中简化：未选中只有「+ 加东西」单工具条。
+    expect(find.text('加东西'), findsOneWidget);
+    expect(find.text('照片'), findsNothing);
     while (tester.takeException() != null) {}
     await _capture(tester, key, '47-journal-editor.png');
+    await tester.tap(find.text('加东西'));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('加到这一页'), findsOneWidget);
+    expect(find.text('版式 · 点一下就套，可撤销'), findsOneWidget);
+    while (tester.takeException() != null) {}
   });
 
   testWidgets('49 手账素材盘', (tester) async {
@@ -1134,7 +1141,7 @@ void main() {
     final book = JournalBookStore.bookFromGuide(_fakeGuides().first, 'fake-1');
     final key = await _pumpPage(tester, LongCollagePage(book: book));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('长拼图'), findsWidgets);
+    expect(find.text('分享长拼图'), findsWidgets);
     while (tester.takeException() != null) {}
     await _capture(tester, key, '48-journal-long-collage.png');
   });

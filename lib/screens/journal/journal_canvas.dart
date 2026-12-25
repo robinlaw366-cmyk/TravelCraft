@@ -94,6 +94,10 @@ class JournalCanvas extends StatelessWidget {
   final void Function(String id)? onSelect;
   final void Function(CanvasElement element)? onChanged;
   final VoidCallback? onGestureStart;
+  // B 中简化统一手势：双击=主编辑、长按=更多、点空白=取消选中。
+  final void Function(CanvasElement element)? onDoubleTapElement;
+  final void Function(CanvasElement element)? onLongPressElement;
+  final VoidCallback? onTapBlank;
 
   const JournalCanvas({
     super.key,
@@ -106,6 +110,9 @@ class JournalCanvas extends StatelessWidget {
     this.onSelect,
     this.onChanged,
     this.onGestureStart,
+    this.onDoubleTapElement,
+    this.onLongPressElement,
+    this.onTapBlank,
   });
 
   @override
@@ -126,6 +133,13 @@ class JournalCanvas extends StatelessWidget {
             final h = constraints.maxHeight;
             return Stack(
               children: [
+                if (editing)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onTapBlank,
+                    ),
+                  ),
                 // 编辑器纸面：点阵与吸附同格（18px），杂志风只留页边框。
                 if (style != JournalBookStyle.magazine)
                   Positioned.fill(
@@ -165,6 +179,8 @@ class JournalCanvas extends StatelessWidget {
                       onSelect: onSelect,
                       onChanged: onChanged,
                       onGestureStart: onGestureStart,
+                      onDoubleTapElement: onDoubleTapElement,
+                      onLongPressElement: onLongPressElement,
                     ),
               ],
             );
@@ -234,6 +250,8 @@ class _ElementView extends StatefulWidget {
   final void Function(String id)? onSelect;
   final void Function(CanvasElement element)? onChanged;
   final VoidCallback? onGestureStart;
+  final void Function(CanvasElement element)? onDoubleTapElement;
+  final void Function(CanvasElement element)? onLongPressElement;
 
   const _ElementView({
     required this.element,
@@ -246,6 +264,8 @@ class _ElementView extends StatefulWidget {
     this.onSelect,
     this.onChanged,
     this.onGestureStart,
+    this.onDoubleTapElement,
+    this.onLongPressElement,
   });
 
   @override
@@ -312,6 +332,14 @@ class _ElementViewState extends State<_ElementView> {
           ? GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => widget.onSelect?.call(e.id),
+              onDoubleTap: () {
+                widget.onSelect?.call(e.id);
+                widget.onDoubleTapElement?.call(e);
+              },
+              onLongPress: () {
+                widget.onSelect?.call(e.id);
+                widget.onLongPressElement?.call(e);
+              },
               onScaleStart: (d) {
                 _start = e;
                 _focalStart = d.focalPoint;
