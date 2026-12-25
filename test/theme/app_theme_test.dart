@@ -9,18 +9,18 @@ void main() {
       final theme = AppTheme.lightTheme;
       expect(theme.colorScheme.primary, const Color(0xFF0C7563));
       expect(theme.colorScheme.secondary, const Color(0xFFD94F26));
-      expect(theme.colorScheme.surface, Colors.white);
-      expect(theme.colorScheme.onSurface, const Color(0xFF161C1A));
+      expect(theme.colorScheme.surface, const Color(0xFFFBF6EC));
+      expect(theme.colorScheme.onSurface, const Color(0xFF2D2620));
       expect(theme.scaffoldBackgroundColor, Colors.transparent);
       expect(theme.extension<AppTokens>(), AppTokens.light);
     });
 
-    test('深色：深底 / 亮青绿 / 亮珊瑚', () {
+    test('深色：深纸底 / 亮青绿 / 亮珊瑚', () {
       final theme = AppTheme.darkTheme;
       expect(theme.brightness, Brightness.dark);
       expect(theme.colorScheme.primary, const Color(0xFF3EC9AB));
       expect(theme.colorScheme.secondary, const Color(0xFFFF8A63));
-      expect(theme.extension<AppTokens>()!.background, const Color(0xFF000000));
+      expect(theme.extension<AppTokens>()!.background, const Color(0xFF211B15));
       expect(theme.extension<AppTokens>(), AppTokens.dark);
     });
 
@@ -30,9 +30,9 @@ void main() {
       expect(theme.textTheme.bodySmall?.color, AppTokens.light.inkSecondary);
     });
 
-    test('card theme：白色分组卡 + 16 圆角 + 无描边（底色差分层）', () {
+    test('card theme：纸卡 + 16 圆角 + 无描边（底色差分层）', () {
       final theme = AppTheme.lightTheme;
-      expect(theme.cardTheme.color, Colors.white);
+      expect(theme.cardTheme.color, const Color(0xFFFBF6EC));
       final shape = theme.cardTheme.shape as RoundedRectangleBorder;
       expect(shape.borderRadius, BorderRadius.circular(16));
       expect(shape.side, BorderSide.none);

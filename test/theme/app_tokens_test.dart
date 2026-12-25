@@ -23,20 +23,20 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  group('AppTokens 浅色令牌（iOS 中性分组）', () {
+  group('AppTokens 浅色令牌（暖纸体系）', () {
     const t = AppTokens.light;
     test('核心色值', () {
       expect(t.primary, const Color(0xFF0C7563));
       expect(t.primaryDeep, const Color(0xFF08594B));
       expect(t.accent, const Color(0xFFD94F26));
       expect(t.warning, const Color(0xFFB97A08));
-      expect(t.background, const Color(0xFFEEF2F0));
-      expect(t.backgroundAlt, const Color(0xFFE3E9E6));
-      expect(t.card, const Color(0xFFFFFFFF));
-      expect(t.cardAlt, const Color(0xFFEDF1EF));
-      expect(t.ink, const Color(0xFF161C1A));
-      expect(t.inkSecondary, const Color(0xFF57665F));
-      expect(t.outline, const Color(0xFFCBD5D0));
+      expect(t.background, const Color(0xFFF7F2E9));
+      expect(t.backgroundAlt, const Color(0xFFEFE6D6));
+      expect(t.card, const Color(0xFFFBF6EC));
+      expect(t.cardAlt, const Color(0xFFF3EAD9));
+      expect(t.ink, const Color(0xFF2D2620));
+      expect(t.inkSecondary, const Color(0xFF6F6252));
+      expect(t.outline, const Color(0xFFD8C9AE));
     });
 
     test('地图层色', () {
@@ -51,7 +51,7 @@ void main() {
   group('AppTokens 深色令牌', () {
     const t = AppTokens.dark;
     test('核心色值', () {
-      expect(t.background, const Color(0xFF000000));
+      expect(t.background, const Color(0xFF211B15));
       expect(t.primary, const Color(0xFF3EC9AB));
       expect(t.accent, const Color(0xFFFF8A63));
       expect(t.warning, const Color(0xFFE8B64C));

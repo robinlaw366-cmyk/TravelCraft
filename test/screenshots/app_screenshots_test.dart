@@ -1115,6 +1115,21 @@ void main() {
     await _capture(tester, key, '47-journal-editor.png');
   });
 
+  testWidgets('49 手账素材盘', (tester) async {
+    final now = DateTime.now();
+    final key = await _pumpPage(
+        tester,
+        MaterialsPage(initialFragments: [
+          Fragment(id: 'f1', text: '喜洲粑粑好吃绝了', createdAt: now),
+          Fragment(id: 'f2', text: '在双廊迷路，糗大了', createdAt: now),
+          Fragment(id: 'f3', text: '洱海日落，想再去', createdAt: now),
+        ]));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('素材盘'), findsWidgets);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '49-journal-materials.png');
+  });
+
   testWidgets('48 手账长拼图分享', (tester) async {
     final book = JournalBookStore.bookFromGuide(_fakeGuides().first, 'fake-1');
     final key = await _pumpPage(tester, LongCollagePage(book: book));

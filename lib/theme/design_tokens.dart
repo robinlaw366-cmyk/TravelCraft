@@ -26,12 +26,12 @@ class DesignTokens {
   static const Color lightGreen = Color(0xFFBEDCC4);
 
   /// 辅助色系
-  static const Color warmGray = Color(0xFFEEF2F0);
-  static const Color warmGrayDark = Color(0xFF57665F);
-  static const Color creamWhite = Color(0xFFFFFFFF);
+  static const Color warmGray = Color(0xFFF7F2E9);
+  static const Color warmGrayDark = Color(0xFF6F6252);
+  static const Color creamWhite = Color(0xFFFBF6EC);
   static const Color deepGreen = Color(0xFF08594B);
-  static const Color textPrimary = Color(0xFF161C1A);
-  static const Color textSecondary = Color(0xFF57665F);
+  static const Color textPrimary = Color(0xFF2D2620);
+  static const Color textSecondary = Color(0xFF6F6252);
 
   /// 卡片类型色
   static const Color spotCard = Color(0xFF0C7563);
@@ -41,9 +41,9 @@ class DesignTokens {
   static const Color noteCard = Color(0xFF57665F);
 
   /// 旧新拟态名 → 浅薄荷分层（不再做新拟态，保留名字兼容）。
-  static const Color neuBackground = Color(0xFFEEF2F0);
-  static const Color neuLight = Color(0xFFFFFFFF);
-  static const Color neuDark = Color(0xFFE3E9E6);
+  static const Color neuBackground = Color(0xFFF7F2E9);
+  static const Color neuLight = Color(0xFFFBF6EC);
+  static const Color neuDark = Color(0xFFEFE6D6);
 
   // ==================== Gradients ====================
 

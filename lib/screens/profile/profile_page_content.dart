@@ -546,6 +546,12 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
           },
         ),
         const IosRowDivider(),
+        // 旧工具退幕后：不占首屏，需要时展开找。
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text('幕后工具 · 旧攻略功能都在这里',
+              style: TextStyle(fontSize: 12, color: t.inkHint)),
+        ),
         IosListRow(
           icon: CupertinoIcons.sparkles,
           brickColor: context.tokens.brickAmber,

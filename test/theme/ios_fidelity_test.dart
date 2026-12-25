@@ -13,20 +13,20 @@ double _saturation(Color c) {
 }
 
 void main() {
-  group('色彩：中性分组底，青绿只点缀', () {
-    test('浅色分组底低饱和、卡片纯白靠底色差分层', () {
+  group('色彩：暖纸体系，青绿只点缀', () {
+    test('浅色暖纸底低饱和、纸卡靠底色差分层', () {
       const t = AppTokens.light;
-      expect(t.background, const Color(0xFFEEF2F0));
-      expect(_saturation(t.background), lessThan(0.03),
-          reason: '全屏薄荷染色清退：底色通道差须极小');
-      expect(t.card, Colors.white);
+      expect(t.background, const Color(0xFFF7F2E9));
+      expect(_saturation(t.background), lessThan(0.09),
+          reason: '暖纸低饱和：底色通道差须克制');
+      expect(t.card, const Color(0xFFFBF6EC));
       expect(t.cardShadow, isEmpty, reason: '分组卡零外阴影');
     });
-    test('深色纯黑底 + 深灰分组卡', () {
+    test('深色深纸底 + 深纸卡', () {
       const t = AppTokens.dark;
-      expect(t.background, const Color(0xFF000000));
-      expect(t.card, const Color(0xFF1C1C1E));
-      expect(t.cardAlt, const Color(0xFF2C2C2E));
+      expect(t.background, const Color(0xFF211B15));
+      expect(t.card, const Color(0xFF2A231B));
+      expect(t.cardAlt, const Color(0xFF332A20));
     });
     test('卡片圆角收至 16', () {
       expect(AppRadius.card, 16);

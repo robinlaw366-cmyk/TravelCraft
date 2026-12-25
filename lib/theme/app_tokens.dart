@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 /// TravelCraft 设计令牌（第五轮 A：按调研报告页预想图重构）。
 ///
-/// 视觉语言（iOS 贴切度再设计）：中性分组底（浅 #EEF2F0 / 深纯黑）
+/// 视觉语言（iOS 贴切度再设计）：暖纸体系（浅 #F7F2E9 / 深 #211B15 深纸夜灯）
 /// + 白色/深灰分组卡靠底色差分层，青绿只作文字/图标/选中点缀，
 /// 氛围色只进顶部景深层与空状态；玻璃只用于导航层，卡片圆角 16。
 ///
@@ -205,15 +205,15 @@ class AppTokens extends ThemeExtension<AppTokens> {
     errorContainer: Color(0xFFF9DEDC),
     success: Color(0xFF1E7A46),
     successContainer: Color(0xFFD9EEDF),
-    background: Color(0xFFEEF2F0),
-    backgroundAlt: Color(0xFFE3E9E6),
-    card: Color(0xFFFFFFFF),
-    cardAlt: Color(0xFFEDF1EF),
-    ink: Color(0xFF161C1A),
-    inkSecondary: Color(0xFF57665F),
-    inkHint: Color(0xFF7C8F87),
-    outline: Color(0xFFCBD5D0),
-    outlineSoft: Color(0xFFE2E8E4),
+    background: Color(0xFFF7F2E9),
+    backgroundAlt: Color(0xFFEFE6D6),
+    card: Color(0xFFFBF6EC),
+    cardAlt: Color(0xFFF3EAD9),
+    ink: Color(0xFF2D2620),
+    inkSecondary: Color(0xFF6F6252),
+    inkHint: Color(0xFF8A7B66),
+    outline: Color(0xFFD8C9AE),
+    outlineSoft: Color(0xFFE7DCC8),
     mapLand: Color(0xFFD9E6DC),
     mapPark: Color(0xFFBEDCC4),
     mapWater: Color(0xFFB4D6E4),
@@ -250,15 +250,15 @@ class AppTokens extends ThemeExtension<AppTokens> {
     errorContainer: Color(0xFF4A1D18),
     success: Color(0xFF5FD68B),
     successContainer: Color(0xFF14382A),
-    background: Color(0xFF000000),
-    backgroundAlt: Color(0xFF1C1C1E),
-    card: Color(0xFF1C1C1E),
-    cardAlt: Color(0xFF2C2C2E),
-    ink: Color(0xFFF2F5F3),
-    inkSecondary: Color(0xFFA9B5AF),
-    inkHint: Color(0xFF7E948A),
-    outline: Color(0xFF3A3F3C),
-    outlineSoft: Color(0xFF2B2F2D),
+    background: Color(0xFF211B15),
+    backgroundAlt: Color(0xFF191410),
+    card: Color(0xFF2A231B),
+    cardAlt: Color(0xFF332A20),
+    ink: Color(0xFFF0E7D8),
+    inkSecondary: Color(0xFFB3A48E),
+    inkHint: Color(0xFF9A8B76),
+    outline: Color(0xFF453A2C),
+    outlineSoft: Color(0xFF3A3126),
     mapLand: Color(0xFF1B2B25),
     mapPark: Color(0xFF213D2C),
     mapWater: Color(0xFF1B3A46),
