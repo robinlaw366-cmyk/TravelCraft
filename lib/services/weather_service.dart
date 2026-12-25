@@ -233,3 +233,34 @@ class WeatherService {
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 }
+
+/// 穿衣/出行建议文案（纯函数）：温度区间 + 降水 + 温差。
+String clothingAdvice(DailyWeather weather) {
+  final parts = <String>[];
+  final max = weather.tempMax;
+  final min = weather.tempMin;
+  if (max >= 30) {
+    parts.add('炎热，短袖短裤，注意防晒补水');
+  } else if (max >= 24) {
+    parts.add('温暖，短袖加薄外套');
+  } else if (max >= 17) {
+    parts.add('舒适，长袖或薄外套');
+  } else if (max >= 10) {
+    parts.add('微凉，毛衣加外套');
+  } else if (max >= 3) {
+    parts.add('寒冷，厚外套加保暖内搭');
+  } else {
+    parts.add('严寒，羽绒服加帽子手套');
+  }
+  if (max - min >= 10) parts.add('温差大，洋葱式穿搭方便增减');
+  final prob = weather.precipitationProbability ?? 0;
+  if (isRainyCode(weather.code) || prob >= 60) {
+    parts.add('记得带伞，鞋子选防水的');
+  } else if (prob >= 30) {
+    parts.add('可能下雨，包里塞把折叠伞');
+  }
+  if (weather.code == 45 || weather.code == 48) {
+    parts.add('有雾，能见度低注意交通');
+  }
+  return parts.join('；');
+}

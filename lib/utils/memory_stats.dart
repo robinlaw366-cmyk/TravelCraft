@@ -98,3 +98,75 @@ String buildGuideShareText(
   buffer.writeln('\n—— 来自旅记 TravelCraft');
   return buffer.toString();
 }
+
+/// 已完成攻略的城市列表（去重、保序），城市墙点亮用。
+List<String> completedCities(List<Guide> guides) {
+  final seen = <String>{};
+  final result = <String>[];
+  for (final g in guides.where((g) => g.status == 'completed')) {
+    final city = _cityOf(g.destination);
+    if (city.isNotEmpty && seen.add(city)) result.add(city);
+  }
+  return result;
+}
+
+class Achievement {
+  final String id;
+  final String title;
+  final String description;
+  final int progress;
+  final int target;
+  const Achievement({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.progress,
+    required this.target,
+  });
+  bool get unlocked => progress >= target;
+}
+
+/// 成就徽章（基于足迹统计 + 三句话记录数）。
+List<Achievement> computeAchievements(
+  FootprintStats stats, {
+  int nightlyNotesWritten = 0,
+}) {
+  return [
+    Achievement(
+        id: 'first_trip',
+        title: '首次出发',
+        description: '完成第一次旅行',
+        progress: stats.completedGuides,
+        target: 1),
+    Achievement(
+        id: 'trips_3',
+        title: '旅行常客',
+        description: '完成 3 次旅行',
+        progress: stats.completedGuides,
+        target: 3),
+    Achievement(
+        id: 'cities_5',
+        title: '五城足迹',
+        description: '点亮 5 座城市',
+        progress: stats.cities,
+        target: 5),
+    Achievement(
+        id: 'cities_10',
+        title: '十城足迹',
+        description: '点亮 10 座城市',
+        progress: stats.cities,
+        target: 10),
+    Achievement(
+        id: 'days_7',
+        title: '一周在路上',
+        description: '累计旅行 7 天',
+        progress: stats.travelDays,
+        target: 7),
+    Achievement(
+        id: 'nightly',
+        title: '留住回忆',
+        description: '写下每晚三句话',
+        progress: nightlyNotesWritten,
+        target: 1),
+  ];
+}

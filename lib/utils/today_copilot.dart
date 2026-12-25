@@ -88,10 +88,13 @@ CopilotDay pickCopilotDay(Guide guide, List<CardItem> cards, DateTime now) {
 CardItem? nextStop(
   List<CardItem> dayCards,
   DateTime now,
-  Set<String> checkedIds,
-) {
-  final unchecked =
-      dayCards.where((c) => !checkedIds.contains(c.objectId)).toList();
+  Set<String> checkedIds, {
+  Set<String> skippedIds = const {},
+}) {
+  final unchecked = dayCards
+      .where((c) =>
+          !checkedIds.contains(c.objectId) && !skippedIds.contains(c.objectId))
+      .toList();
   if (unchecked.isEmpty) return null;
   final nowMinutes = now.hour * 60 + now.minute;
   for (final card in unchecked) {
@@ -155,4 +158,47 @@ LegEstimate? estimateLeg(CardItem from, CardItem to) {
   final roadKm = straight * detour;
   final minutes = (roadKm / speedKmh * 60).ceil().clamp(1, 24 * 60);
   return LegEstimate(distanceKm: roadKm, durationMinutes: minutes);
+}
+
+/// 延误顺延预览项：某站原时间 → 新时间。
+class ShiftedStop {
+  final CardItem card;
+  final String oldTime;
+  final String newTime;
+
+  /// 顺延跨午夜被封顶到 23:59（日期不变，界面须标注）。
+  final bool capped;
+  const ShiftedStop({
+    required this.card,
+    required this.oldTime,
+    required this.newTime,
+    required this.capped,
+  });
+}
+
+/// 从 [fromCardId] 起（含）后续有时间的站点整体顺延 [delayMinutes] 分钟。
+/// 无时间的站点不动；找不到起始站返回空。纯函数，确认后由调用方落库。
+List<ShiftedStop> shiftStopTimes(
+  List<CardItem> dayCards, {
+  required String fromCardId,
+  required int delayMinutes,
+}) {
+  final startIndex = dayCards.indexWhere((c) => c.objectId == fromCardId);
+  if (startIndex == -1 || delayMinutes <= 0) return const [];
+  final result = <ShiftedStop>[];
+  for (final card in dayCards.sublist(startIndex)) {
+    final minutes = parseTimeMinutes(card.time);
+    if (minutes == null) continue;
+    final shifted = minutes + delayMinutes;
+    final capped = shifted > 23 * 60 + 59;
+    final target = capped ? 23 * 60 + 59 : shifted;
+    result.add(ShiftedStop(
+      card: card,
+      oldTime: card.time!,
+      newTime:
+          '${(target ~/ 60).toString().padLeft(2, '0')}:${(target % 60).toString().padLeft(2, '0')}',
+      capped: capped,
+    ));
+  }
+  return result;
 }

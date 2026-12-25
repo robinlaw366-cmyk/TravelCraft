@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
 
 import '../../models/card_item.dart';
 import '../../models/guide.dart';
+import '../../providers/guide_provider.dart';
 import '../../services/local_guide_store.dart';
 import '../../services/weather_service.dart';
 import '../../widgets/guide/weather_strip.dart';
@@ -41,12 +43,15 @@ class TodayCopilotPage extends StatefulWidget {
 class _TodayCopilotPageState extends State<TodayCopilotPage> {
   final LocalGuideStore _store = LocalGuideStore();
   Set<String> _checked = {};
+  Set<String> _skipped = {};
+  late List<CardItem> _cards;
 
   DateTime get _now => widget.nowOverride ?? DateTime.now();
 
   @override
   void initState() {
     super.initState();
+    _cards = List.of(widget.cards);
     _loadChecked();
   }
 
@@ -54,7 +59,13 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
     final id = widget.guide.objectId;
     if (id == null) return;
     final checked = await _store.loadCheckedStops(id);
-    if (mounted) setState(() => _checked = checked);
+    final skipped = await _store.loadSkippedStops(id);
+    if (mounted) {
+      setState(() {
+        _checked = checked;
+        _skipped = skipped;
+      });
+    }
   }
 
   Future<void> _toggleChecked(CardItem card) async {
@@ -66,6 +77,97 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
     final guideId = widget.guide.objectId;
     if (guideId != null) {
       await _store.saveCheckedStops(guideId, _checked);
+    }
+  }
+
+  Future<void> _toggleSkipped(CardItem card) async {
+    final id = card.objectId;
+    if (id == null) return;
+    setState(() {
+      if (!_skipped.remove(id)) _skipped.add(id);
+    });
+    final guideId = widget.guide.objectId;
+    if (guideId != null) await _store.saveSkippedStops(guideId, _skipped);
+    if (mounted) {
+      AppToast.show(context,
+          message: _skipped.contains(id) ? '已跳过本站，可随时恢复' : '已恢复本站');
+    }
+  }
+
+  Future<void> _delayNextStop(CardItem next, List<CardItem> dayCards) async {
+    var delay = 30;
+    List<ShiftedStop> preview() => shiftStopTimes(dayCards,
+        fromCardId: next.objectId ?? '', delayMinutes: delay);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final shifted = preview();
+          return AlertDialog(
+            title: const Text('延误顺延'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final minutes in [15, 30, 60])
+                      ChoiceChip(
+                        label: Text('$minutes 分钟'),
+                        selected: delay == minutes,
+                        onSelected: (_) =>
+                            setDialogState(() => delay = minutes),
+                      ),
+                  ],
+                ),
+                SizedBox(height: 12.h),
+                if (shifted.isEmpty)
+                  const Text('后续站点没有填时间，无需顺延')
+                else
+                  for (final item in shifted)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 4.h),
+                      child: Text(
+                        '${item.card.locationName}：${item.oldTime} → ${item.newTime}'
+                        '${item.capped ? '（封顶）' : ''}',
+                        style: TextStyle(fontSize: 13.sp),
+                      ),
+                    ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: shifted.isEmpty
+                    ? null
+                    : () => Navigator.pop(dialogContext, true),
+                child: const Text('确认顺延'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final shifted = preview();
+    final updated = [
+      for (final item in shifted) item.card.copyWith(time: item.newTime)
+    ];
+    final provider = context.read<GuideProvider>();
+    final ok = await provider.updateCards(updated);
+    if (!mounted) return;
+    if (ok) {
+      setState(() {
+        final byId = {for (final c in updated) c.objectId: c};
+        _cards = [for (final c in _cards) byId[c.objectId] ?? c];
+      });
+      AppToast.success(context, message: '已顺延 $delay 分钟');
+    } else {
+      AppToast.error(context, message: '顺延失败，请重试');
     }
   }
 
@@ -95,9 +197,9 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final copilot = pickCopilotDay(widget.guide, widget.cards, _now);
+    final copilot = pickCopilotDay(widget.guide, _cards, _now);
     final next = copilot.isToday
-        ? nextStop(copilot.cards, _now, _checked)
+        ? nextStop(copilot.cards, _now, _checked, skippedIds: _skipped)
         : (copilot.cards.isEmpty ? null : copilot.cards.first);
     final doneCount =
         copilot.cards.where((c) => _checked.contains(c.objectId)).length;
@@ -130,7 +232,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
           ),
           // 当天天气（失败静默隐藏）
           WeatherStrip(
-            cards: copilot.cards.isEmpty ? widget.cards : copilot.cards,
+            cards: copilot.cards.isEmpty ? _cards : copilot.cards,
             startDate: widget.guide.startDate,
             endDate: widget.guide.endDate,
             onlyDay: copilot.day,
@@ -193,30 +295,51 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
               style: TextStyle(fontSize: 13.sp, color: Colors.white),
             ),
           ],
-          if (next.hasLocation) ...[
+          if (isToday) ...[
             SizedBox(height: 12.h),
             Wrap(
               spacing: 8.w,
               runSpacing: 8.h,
               children: [
                 OutlinedButton.icon(
-                  onPressed: () => _openMap(next),
-                  icon: const Icon(Icons.map_outlined, size: 16),
-                  label: const Text('在地图看'),
+                  onPressed: () => _delayNextStop(
+                      next, pickCopilotDay(widget.guide, _cards, _now).cards),
+                  icon: const Icon(Icons.schedule_outlined, size: 16),
+                  label: const Text('延误顺延'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white54),
                   ),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => _copyCoordinates(next),
-                  icon: const Icon(Icons.copy_outlined, size: 16),
-                  label: const Text('复制坐标'),
+                  onPressed: () => _toggleSkipped(next),
+                  icon: const Icon(Icons.skip_next_outlined, size: 16),
+                  label: const Text('跳过本站'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white54),
                   ),
                 ),
+                if (next.hasLocation)
+                  OutlinedButton.icon(
+                    onPressed: () => _openMap(next),
+                    icon: const Icon(Icons.map_outlined, size: 16),
+                    label: const Text('在地图看'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white54),
+                    ),
+                  ),
+                if (next.hasLocation)
+                  OutlinedButton.icon(
+                    onPressed: () => _copyCoordinates(next),
+                    icon: const Icon(Icons.copy_outlined, size: 16),
+                    label: const Text('复制坐标'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white54),
+                    ),
+                  ),
               ],
             ),
           ],
@@ -228,6 +351,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
   Widget _buildStopRow(CardItem card,
       {required bool isNext, required bool isDark}) {
     final checked = _checked.contains(card.objectId);
+    final skipped = _skipped.contains(card.objectId);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
@@ -256,9 +380,12 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: isNext ? FontWeight.bold : FontWeight.normal,
-                    color:
-                        checked ? context.tokens.inkHint : context.tokens.ink,
-                    decoration: checked ? TextDecoration.lineThrough : null,
+                    color: (checked || skipped)
+                        ? context.tokens.inkHint
+                        : context.tokens.ink,
+                    decoration: (checked || skipped)
+                        ? TextDecoration.lineThrough
+                        : null,
                   ),
                 ),
                 Text(
@@ -268,6 +395,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                     if (card.estimatedCost != null)
                       '预计 ${formatMoney(card.estimatedCost!)}',
                     if (!card.hasLocation) '无坐标',
+                    if (skipped) '已跳过',
                   ].join(' · '),
                   style: TextStyle(
                     fontSize: 12.sp,
@@ -277,6 +405,11 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
               ],
             ),
           ),
+          if (skipped)
+            TextButton(
+              onPressed: () => _toggleSkipped(card),
+              child: const Text('恢复'),
+            ),
           if (card.hasLocation)
             IconButton(
               onPressed: () => _copyCoordinates(card),
