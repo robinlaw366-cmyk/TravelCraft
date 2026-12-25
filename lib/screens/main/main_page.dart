@@ -218,14 +218,6 @@ class _MainPageState extends State<MainPage> {
             decoration: BoxDecoration(
               color: context.tokens.buttonTintStrong,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: context.tokens.primary.withValues(alpha: 0.13),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                  spreadRadius: -6,
-                ),
-              ],
             ),
             child: Icon(
               Icons.add_rounded,

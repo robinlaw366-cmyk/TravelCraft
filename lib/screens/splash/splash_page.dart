@@ -114,14 +114,7 @@ class _SplashPageState extends State<SplashPage>
                         borderRadius:
                             BorderRadius.circular(DesignTokens.radiusLg),
                         color: context.tokens.card,
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                context.tokens.shadow.withValues(alpha: 0.15),
-                            blurRadius: 30,
-                            offset: const Offset(0, 12),
-                          ),
-                        ],
+                        boxShadow: context.tokens.cardShadow,
                       ),
                       child: Icon(
                         Icons.flight_takeoff_rounded,

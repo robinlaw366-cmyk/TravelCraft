@@ -149,15 +149,7 @@ class _WebConstrainedContainer extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: kMaxWebWidth),
             child: Container(
-              decoration: BoxDecoration(
-                boxShadow: [
-                  BoxShadow(
-                    color: context.tokens.shadow.withValues(alpha: 0.08),
-                    blurRadius: 40,
-                    spreadRadius: -12,
-                  ),
-                ],
-              ),
+              decoration: BoxDecoration(),
               child: child,
             ),
           ),

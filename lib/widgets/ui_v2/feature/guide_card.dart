@@ -127,14 +127,6 @@ class GuideCard extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: context.tokens.primaryGradient,
                 borderRadius: BorderRadius.circular(12.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 20,
-                    offset: const Offset(0, 2),
-                    spreadRadius: -6,
-                  ),
-                ],
               ),
               child: Text(
                 '${guide.days}天',

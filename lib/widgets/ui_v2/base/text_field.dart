@@ -106,18 +106,7 @@ class _TravelTextFieldState extends State<TravelTextField> {
     return context.tokens.card;
   }
 
-  List<BoxShadow> get _boxShadow {
-    if (_hasFocus) {
-      return [
-        BoxShadow(
-          color: context.tokens.primary.withValues(alpha: 0.2),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ];
-    }
-    return context.tokens.cardShadow;
-  }
+  List<BoxShadow> get _boxShadow => context.tokens.cardShadow;
 
   @override
   Widget build(BuildContext context) {

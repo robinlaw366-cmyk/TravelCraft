@@ -91,18 +91,7 @@ class _BaseCardState extends State<BaseCard>
     });
   }
 
-  List<BoxShadow> get _boxShadow {
-    if (_isLongPress) {
-      return [
-        BoxShadow(
-          color: context.tokens.ink.withValues(alpha: 0.15),
-          blurRadius: 20,
-          offset: const Offset(0, 8),
-        ),
-      ];
-    }
-    return context.tokens.cardShadow;
-  }
+  List<BoxShadow> get _boxShadow => context.tokens.cardShadow;
 
   @override
   Widget build(BuildContext context) {

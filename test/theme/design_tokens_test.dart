@@ -58,14 +58,18 @@ void main() {
       expect(DesignTokens.animationSlow, const Duration(milliseconds: 500));
     });
 
-    test('shadows are defined with correct properties', () {
-      expect(DesignTokens.shadowSm.length, 1);
-      expect(DesignTokens.shadowSm.first.blurRadius, 16);
-      expect(DesignTokens.shadowSm.first.offset, const Offset(0, 4));
-      expect(DesignTokens.shadowSm.first.spreadRadius, lessThan(0));
-      expect(DesignTokens.shadowMd.first.blurRadius, 24);
-      expect(DesignTokens.shadowLg.first.blurRadius, 36);
-      expect(DesignTokens.shadowLg.first.color.a, closeTo(0.08, 0.01));
+    test('legacy shadows obey the no-button-shadow rule', () {
+      expect(DesignTokens.shadowSm, isEmpty);
+      expect(DesignTokens.shadowGlass, isEmpty);
+      for (final shadows in [DesignTokens.shadowMd, DesignTokens.shadowLg]) {
+        expect(shadows.length, lessThanOrEqualTo(1));
+        for (final s in shadows) {
+          expect(s.color.a, lessThanOrEqualTo(0.035));
+          expect(s.offset.dy, inInclusiveRange(0, 6));
+          expect(s.blurRadius, greaterThanOrEqualTo(16));
+          expect(s.spreadRadius, lessThanOrEqualTo(-8));
+        }
+      }
     });
   });
 }

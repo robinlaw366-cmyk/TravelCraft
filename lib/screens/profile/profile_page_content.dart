@@ -310,14 +310,6 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
             color: context.tokens.buttonBorder,
             width: 1.5,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: context.tokens.primary.withValues(alpha: 0.13),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-              spreadRadius: -6,
-            ),
-          ],
         ),
         child: Row(
           children: [
@@ -344,14 +336,6 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                context.tokens.shadow.withValues(alpha: 0.10),
-                            blurRadius: 10,
-                            spreadRadius: -2,
-                          ),
-                        ],
                       ),
                       child: Icon(
                         Icons.edit,
@@ -528,7 +512,6 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
       decoration: BoxDecoration(
         color: context.tokens.card,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        boxShadow: context.tokens.cardShadow,
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -609,7 +592,6 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
       decoration: BoxDecoration(
         color: context.tokens.card,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        boxShadow: context.tokens.cardShadow,
       ),
       child: Column(
         children: [

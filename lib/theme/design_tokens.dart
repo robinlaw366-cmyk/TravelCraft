@@ -108,74 +108,35 @@ class DesignTokens {
   static const Duration animationSlow = Duration(milliseconds: 500);
 
   // ==================== Shadows ====================
-  // 阴影带墨绿调（#12211D），与新色板同源。
+  // 与 AppTokens 同一规范（docs/design/shadows.md）：按钮/玻璃零外阴影，
+  // 卡片/浮层极轻中性环境影，禁止彩色投影与小模糊硬影。
 
-  static List<BoxShadow> get shadowSm => [
-        BoxShadow(
-          color: textPrimary.withValues(alpha: 0.04),
-          blurRadius: 16,
-          offset: const Offset(0, 4),
-          spreadRadius: -6,
-        ),
-      ];
+  static List<BoxShadow> get shadowSm => const [];
 
   static List<BoxShadow> get shadowMd => [
         BoxShadow(
-          color: textPrimary.withValues(alpha: 0.06),
-          blurRadius: 24,
-          offset: const Offset(0, 8),
-          spreadRadius: -8,
+          color: textPrimary.withValues(alpha: 0.025),
+          blurRadius: 20,
+          offset: const Offset(0, 3),
+          spreadRadius: -10,
         ),
       ];
 
   static List<BoxShadow> get shadowLg => [
         BoxShadow(
-          color: textPrimary.withValues(alpha: 0.08),
-          blurRadius: 36,
-          offset: const Offset(0, 14),
+          color: textPrimary.withValues(alpha: 0.035),
+          blurRadius: 24,
+          offset: const Offset(0, 6),
           spreadRadius: -12,
         ),
       ];
 
-  static List<BoxShadow> get shadowGlass => [
-        BoxShadow(
-          color: textPrimary.withValues(alpha: 0.07),
-          blurRadius: 36,
-          offset: const Offset(0, 14),
-          spreadRadius: -12,
-        ),
-      ];
+  static List<BoxShadow> get shadowGlass => const [];
 
-  /// 旧新拟态阴影名 → 普通柔和阴影（兼容保留）。
-  static List<BoxShadow> get neuRaised => shadowSm;
-  static List<BoxShadow> get neuPressed => shadowSm;
-  static List<BoxShadow> get neuInward => shadowSm;
-
-  static List<BoxShadow> get neuRaisedDark => [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.5),
-          blurRadius: 8,
-          offset: const Offset(4, 4),
-        ),
-        BoxShadow(
-          color: Colors.white.withValues(alpha: 0.1),
-          blurRadius: 8,
-          offset: const Offset(-4, -4),
-        ),
-      ];
-
-  static List<BoxShadow> get neuInwardDark => [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.5),
-          blurRadius: 4,
-          offset: const Offset(2, 2),
-          spreadRadius: -2,
-        ),
-        BoxShadow(
-          color: Colors.white.withValues(alpha: 0.08),
-          blurRadius: 4,
-          offset: const Offset(-2, -2),
-          spreadRadius: -2,
-        ),
-      ];
+  /// 旧新拟态阴影名：已废弃，恒为空，避免双向硬影回潮。
+  static List<BoxShadow> get neuRaised => const [];
+  static List<BoxShadow> get neuPressed => const [];
+  static List<BoxShadow> get neuInward => const [];
+  static List<BoxShadow> get neuRaisedDark => const [];
+  static List<BoxShadow> get neuInwardDark => const [];
 }

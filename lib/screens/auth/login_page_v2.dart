@@ -182,14 +182,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           decoration: BoxDecoration(
             color: context.tokens.card,
             borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-            boxShadow: [
-              BoxShadow(
-                color: context.tokens.shadow.withValues(alpha: 0.07),
-                blurRadius: 32,
-                offset: const Offset(0, 8),
-                spreadRadius: -6,
-              ),
-            ],
+            boxShadow: context.tokens.cardShadow,
           ),
           child: Icon(
             Icons.flight_takeoff_rounded,
@@ -230,14 +223,7 @@ class _LoginPageV2State extends State<LoginPageV2>
       decoration: BoxDecoration(
         color: context.tokens.card,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        boxShadow: [
-          BoxShadow(
-            color: context.tokens.shadow.withValues(alpha: 0.06),
-            blurRadius: 32,
-            offset: const Offset(0, 10),
-            spreadRadius: -6,
-          ),
-        ],
+        boxShadow: context.tokens.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

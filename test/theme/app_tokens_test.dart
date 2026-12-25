@@ -148,25 +148,28 @@ void main() {
     });
   });
 
-  group('阴影令牌（iOS 式柔影）', () {
-    test('浅色阴影低透明大模糊负扩散，不垫硬色块', () {
-      for (final shadows in [
-        AppTokens.light.cardShadow,
-        AppTokens.light.buttonShadow,
-        AppTokens.light.glassShadow,
-        AppTokens.light.raisedShadow,
-      ]) {
-        for (final s in shadows) {
-          expect(s.color.a, lessThanOrEqualTo(0.14));
-          expect(s.blurRadius, greaterThanOrEqualTo(20));
-          expect(s.spreadRadius, lessThan(0));
-        }
+  group('阴影令牌（iOS 式分层）', () {
+    test('按钮与玻璃控件零外阴影', () {
+      for (final t in [AppTokens.light, AppTokens.dark]) {
+        expect(t.buttonShadow, isEmpty);
+        expect(t.glassShadow, isEmpty);
       }
     });
-    test('深色阴影不发灰（纯黑低透明）', () {
-      for (final s in AppTokens.dark.glassShadow) {
-        expect(s.color.r, 0);
-        expect(s.color.a, lessThanOrEqualTo(0.4));
+    test('卡片与浮层只保留极轻中性环境影', () {
+      for (final t in [AppTokens.light, AppTokens.dark]) {
+        for (final shadows in [t.cardShadow, t.raisedShadow]) {
+          expect(shadows.length, lessThanOrEqualTo(1));
+          for (final s in shadows) {
+            expect(s.color.a, lessThanOrEqualTo(t.isDark ? 0.18 : 0.035));
+            expect(s.offset.dy, inInclusiveRange(0, 6));
+            expect(s.offset.dx, 0);
+            expect(s.blurRadius, greaterThanOrEqualTo(16));
+            expect(s.spreadRadius, lessThanOrEqualTo(-8));
+            // 中性影：RGB 三通道接近，禁止青绿/彩色投影。
+            final channels = [s.color.r, s.color.g, s.color.b]..sort();
+            expect(channels.last - channels.first, lessThanOrEqualTo(0.08));
+          }
+        }
       }
     });
   });

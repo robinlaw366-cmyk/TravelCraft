@@ -705,14 +705,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
               decoration: BoxDecoration(
                 color: context.tokens.buttonTintStrong,
                 borderRadius: BorderRadius.circular(16.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.tokens.primary.withValues(alpha: 0.13),
-                    blurRadius: 20,
-                    offset: const Offset(0, 6),
-                    spreadRadius: -6,
-                  ),
-                ],
               ),
               child: Material(
                 color: Colors.transparent,
@@ -831,7 +823,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
               border: isSelected
                   ? Border.all(color: tokens.primary, width: 2)
                   : Border.all(color: tokens.outlineSoft),
-              boxShadow: tokens.cardShadow,
             ),
             child: IntrinsicHeight(
               child: Row(

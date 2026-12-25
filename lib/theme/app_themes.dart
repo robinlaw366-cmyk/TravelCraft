@@ -344,8 +344,8 @@ class AppThemes {
       popupMenuTheme: PopupMenuThemeData(
         color: t.card,
         surfaceTintColor: Colors.transparent,
-        elevation: 2,
-        shadowColor: t.shadow.withValues(alpha: t.isDark ? 0.4 : 0.12),
+        elevation: 0,
+        shadowColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
@@ -368,21 +368,7 @@ class DarkModeTokens {
   static const Color neuLight = Color(0xFF2C4239);
   static const Color neuDark = Color(0xFF050A08);
 
-  static List<BoxShadow> get neuRaised => [
-        const BoxShadow(color: neuDark, blurRadius: 8, offset: Offset(4, 4)),
-        const BoxShadow(color: neuLight, blurRadius: 8, offset: Offset(-4, -4)),
-      ];
-
-  static List<BoxShadow> get neuInward => [
-        const BoxShadow(
-            color: neuDark,
-            blurRadius: 4,
-            offset: Offset(2, 2),
-            spreadRadius: -2),
-        const BoxShadow(
-            color: neuLight,
-            blurRadius: 4,
-            offset: Offset(-2, -2),
-            spreadRadius: -2),
-      ];
+  /// 旧新拟态阴影：已废弃，恒为空（见 docs/design/shadows.md）。
+  static List<BoxShadow> get neuRaised => const [];
+  static List<BoxShadow> get neuInward => const [];
 }

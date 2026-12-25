@@ -104,7 +104,6 @@ class ModernGuideCardSkeleton extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.tokens.background,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        boxShadow: DesignTokens.neuRaised,
       ),
       child: Row(
         children: [
@@ -240,18 +239,11 @@ class _PulsingLogoLoaderState extends State<PulsingLogoLoader>
               decoration: BoxDecoration(
                 gradient: context.tokens.softGradient,
                 borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.14),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
               ),
               child: Icon(
                 Icons.flight_takeoff_rounded,
                 size: widget.size * 0.5,
-                color: context.tokens.buttonForeground,
+                color: color,
               ),
             ),
           ),
@@ -405,15 +397,6 @@ class GuideDetailSkeleton extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.tokens.card,
         borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: context.tokens.shadow.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
       ),
       child: Row(
         children: [
@@ -563,16 +546,6 @@ class ProfileSkeleton extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: context.tokens.card,
                     borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-                    boxShadow: isDark
-                        ? null
-                        : [
-                            BoxShadow(
-                              color:
-                                  context.tokens.shadow.withValues(alpha: 0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -592,16 +565,6 @@ class ProfileSkeleton extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: context.tokens.card,
                     borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-                    boxShadow: isDark
-                        ? null
-                        : [
-                            BoxShadow(
-                              color:
-                                  context.tokens.shadow.withValues(alpha: 0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
                   ),
                   child: Column(
                     children: List.generate(

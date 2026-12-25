@@ -97,14 +97,6 @@ class AvatarPicker extends StatelessWidget {
                                 color: context.tokens.primary, width: 3)
                             : Border.all(
                                 color: context.tokens.backgroundAlt, width: 1),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                context.tokens.shadow.withValues(alpha: 0.05),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
                       ),
                       child: PixelAvatar(
                         avatarId: avatar.id,

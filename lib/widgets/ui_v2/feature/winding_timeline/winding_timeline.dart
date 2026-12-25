@@ -198,14 +198,6 @@ class _WindingTimelineState extends State<WindingTimeline>
                 ],
               ),
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: context.tokens.primary.withValues(alpha: 0.13),
-                  blurRadius: 20,
-                  offset: const Offset(0, 3),
-                  spreadRadius: -6,
-                ),
-              ],
             ),
             child: Center(
               child: Text(
@@ -513,12 +505,6 @@ class _WindingTimelineState extends State<WindingTimeline>
                         typeColor.withValues(alpha: 0.16 + pulseValue * 0.10),
                     blurRadius: 8 + pulseValue * 6,
                     spreadRadius: 1 + pulseValue * 2,
-                  ),
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                    spreadRadius: -6,
                   ),
                 ],
               ),

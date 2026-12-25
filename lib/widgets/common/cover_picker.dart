@@ -92,15 +92,6 @@ class CoverPicker extends StatelessWidget {
                     border: isSelected
                         ? Border.all(color: context.tokens.primary, width: 3)
                         : null,
-                    boxShadow: [
-                      BoxShadow(
-                        color:
-                            cover.gradientColors.first.withValues(alpha: 0.13),
-                        blurRadius: 20,
-                        offset: const Offset(0, 4),
-                        spreadRadius: -6,
-                      ),
-                    ],
                   ),
                   child: Stack(
                     children: [

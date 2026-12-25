@@ -162,14 +162,6 @@ class _HomePageContentState extends State<HomePageContent>
             decoration: BoxDecoration(
               color: context.tokens.buttonTintStrong,
               borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-              boxShadow: [
-                BoxShadow(
-                  color: context.tokens.primary.withValues(alpha: 0.13),
-                  blurRadius: 20,
-                  offset: const Offset(0, 4),
-                  spreadRadius: -6,
-                ),
-              ],
             ),
             child: Icon(
               Icons.flight_takeoff_rounded,
@@ -318,14 +310,6 @@ class _HomePageContentState extends State<HomePageContent>
         indicator: BoxDecoration(
           color: context.tokens.buttonTintStrong,
           borderRadius: BorderRadius.circular(999),
-          boxShadow: [
-            BoxShadow(
-              color: context.tokens.primary.withValues(alpha: 0.13),
-              blurRadius: 20,
-              offset: const Offset(0, 2),
-              spreadRadius: -6,
-            ),
-          ],
         ),
         indicatorSize: TabBarIndicatorSize.tab,
         indicatorPadding: EdgeInsets.all(4.r),
@@ -513,14 +497,6 @@ class _HomePageContentState extends State<HomePageContent>
               decoration: BoxDecoration(
                 color: context.tokens.buttonTintStrong,
                 borderRadius: BorderRadius.circular(24.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.tokens.primary.withValues(alpha: 0.13),
-                    blurRadius: 20,
-                    offset: const Offset(0, 4),
-                    spreadRadius: -6,
-                  ),
-                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -751,14 +727,6 @@ class _GuideCardState extends State<_GuideCard> {
         decoration: BoxDecoration(
           gradient: preset.gradient,
           borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-          boxShadow: [
-            BoxShadow(
-              color: preset.gradientColors.first.withValues(alpha: 0.13),
-              blurRadius: 20,
-              offset: const Offset(0, 3),
-              spreadRadius: -6,
-            ),
-          ],
         ),
         child: Icon(
           preset.icon,
@@ -811,14 +779,6 @@ class _GuideCardState extends State<_GuideCard> {
       decoration: BoxDecoration(
         color: context.tokens.buttonTintStrong,
         borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-        boxShadow: [
-          BoxShadow(
-            color: context.tokens.primary.withValues(alpha: 0.13),
-            blurRadius: 20,
-            offset: const Offset(0, 3),
-            spreadRadius: -6,
-          ),
-        ],
       ),
       child: Icon(
         Icons.place_rounded,

@@ -149,45 +149,32 @@ class AppTokens extends ThemeExtension<AppTokens> {
             : [primary, primaryDeep],
       );
 
-  /// 阴影分档（iOS 式：极轻、柔和、大模糊、负扩散收边，
-  /// 避免小模糊高透明彩色阴影在按钮下方形成硬色块）。
-  /// 卡片：几乎只靠描边分层，阴影仅作环境光遮蔽。
+  /// 阴影分档（iOS 式分层）：按钮与玻璃控件零外阴影，靠材质、描边
+  /// 与高光分层；卡片/浮层只保留极轻中性环境影。禁止彩色投影：
+  /// 透明按钮下方的青绿影会被看成一块脏色板（2026-12-25 用户反馈）。
   List<BoxShadow> get cardShadow => [
         BoxShadow(
-          color: shadow.withValues(alpha: isDark ? 0.28 : 0.04),
+          color: shadow.withValues(alpha: isDark ? 0.16 : 0.025),
           blurRadius: 20,
-          offset: const Offset(0, 5),
-          spreadRadius: -8,
+          offset: const Offset(0, 3),
+          spreadRadius: -10,
         ),
       ];
 
-  /// 主按钮/FAB：主色环境光，低透明大模糊，不垫硬色块。
-  List<BoxShadow> get buttonShadow => [
-        BoxShadow(
-          color: primary.withValues(alpha: isDark ? 0.22 : 0.13),
-          blurRadius: 20,
-          offset: const Offset(0, 6),
-          spreadRadius: -6,
-        ),
-      ];
+  /// 按钮零外阴影（令牌保留兼容旧调用）。
+  List<BoxShadow> get buttonShadow => const [];
 
-  /// 玻璃浮层（底栏/顶栏/弹窗）：贴近 iOS 的悬浮柔影。
-  List<BoxShadow> get glassShadow => [
-        BoxShadow(
-          color: shadow.withValues(alpha: isDark ? 0.36 : 0.07),
-          blurRadius: 36,
-          offset: const Offset(0, 14),
-          spreadRadius: -12,
-        ),
-      ];
+  /// 玻璃控件零外阴影：玻璃面在 ClipPath 内绘制，偏移阴影会被裁成
+  /// 底边暗带；分层靠边缘高光与描边（令牌保留兼容旧调用）。
+  List<BoxShadow> get glassShadow => const [];
 
-  /// 浮起元素阴影（地图控件/弹窗）。
+  /// 浮层（地图控件/弹窗）：极轻中性环境影，上限由单测守住。
   List<BoxShadow> get raisedShadow => [
         BoxShadow(
-          color: shadow.withValues(alpha: isDark ? 0.38 : 0.08),
-          blurRadius: 32,
-          offset: const Offset(0, 12),
-          spreadRadius: -10,
+          color: shadow.withValues(alpha: isDark ? 0.18 : 0.035),
+          blurRadius: 24,
+          offset: const Offset(0, 6),
+          spreadRadius: -12,
         ),
       ];
 
@@ -240,7 +227,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     glass: Color(0x85FFFFFF),
     glassBorder: Color(0xB3FFFFFF),
     glassHighlight: Color(0xE6FFFFFF),
-    shadow: Color(0xFF12211D),
+    shadow: Color(0xFF101613),
     scrim: Color(0xFF0B1412),
     spot: Color(0xFF0C7563),
     food: Color(0xFFD94F26),

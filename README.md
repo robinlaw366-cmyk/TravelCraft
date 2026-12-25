@@ -40,7 +40,9 @@
   BackdropFilter.grouped + BackdropGroup 共享一次 backdrop
   采样（Flutter 3.50）。真折射 shader 因无公开 backdrop shader
   API 本轮不做，取舍见
-  docs/superpowers/2026-12-25-liquid-glass-design.md。
+  docs/superpowers/2026-12-25-liquid-glass-design.md。阴影规范见
+  [docs/design/shadows.md](docs/design/shadows.md)：按钮与玻璃控件
+  零外阴影，卡片只保留极轻中性环境影，禁止彩色投影与内联阴影。
 
 ### 旅途副驾与离线（四轮）
 
