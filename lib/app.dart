@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
-import 'providers/auth_provider.dart';
-import 'providers/guide_provider.dart';
 import 'providers/theme_provider.dart';
 import 'router.dart';
 import 'theme/app_themes.dart';
@@ -28,8 +26,6 @@ class TravelCraftApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()..loadThemeMode()),
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => GuideProvider()),
       ],
       child: kIsWeb ? const _WebApp() : const _MobileApp(),
     );

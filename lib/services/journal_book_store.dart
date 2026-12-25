@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
-import '../models/guide.dart';
 import '../models/journal_book.dart';
 
-/// 手账本存储 + 旧攻略迁移：旧数据原样保留，只生成关联手账本。
+/// 手账本存储 + 旧攻略迁移。旧版工具已删除，迁移直读本地旧攻略
+/// JSON（local_guides_v1）生成手账本，旧数据不修改、不删除，手账不丢。
 class JournalBookStore {
   static const _key = 'journal_books_v1';
   static const _uuid = Uuid();
@@ -42,16 +42,17 @@ class JournalBookStore {
     await saveAll(books);
   }
 
-  /// 迁移：每份旧攻略生成一本手账（封面页+日期页骨架），已迁移跳过。
-  /// 返回全部手账本。旧攻略数据不修改、不删除。
-  Future<List<JournalBook>> loadOrMigrate(List<Guide> guides) async {
+  /// 迁移：每份本地旧攻略生成一本手账（封面页+日期页骨架），已迁移跳过。
+  /// 返回全部手账本。只读旧 JSON，不依赖已删除的旧攻略模型/云端。
+  Future<List<JournalBook>> loadOrMigrate() async {
     final books = await load();
     final migratedIds = books.map((b) => b.guideId).whereType<String>().toSet();
     var changed = false;
-    for (final g in guides) {
-      final gid = g.objectId ?? '${g.title}-${g.startDate}';
+    for (final g in await _legacyGuides()) {
+      final gid = _str(g['objectId'] ?? g['_id']) ??
+          '${_str(g['title']) ?? ''}-${_str(g['startDate']) ?? ''}';
       if (migratedIds.contains(gid)) continue;
-      books.add(bookFromGuide(g, gid));
+      books.add(bookFromGuideMap(g, gid));
       changed = true;
     }
     if (changed) await saveAll(books);
@@ -59,21 +60,49 @@ class JournalBookStore {
     return books;
   }
 
-  static JournalBook bookFromGuide(Guide g, String guideId) {
-    final title = g.title.isEmpty ? '${g.destination}之旅' : g.title;
+  Future<List<Map<String, dynamic>>> _legacyGuides() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('local_guides_v1');
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      return [
+        for (final g in (jsonDecode(raw) as List))
+          if (g is Map<String, dynamic>) g,
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static String? _str(dynamic v) => v?.toString();
+
+  static DateTime _date(dynamic v) {
+    if (v is String) return DateTime.tryParse(v) ?? DateTime.now();
+    if (v is int) return DateTime.fromMillisecondsSinceEpoch(v);
+    return DateTime.now();
+  }
+
+  static JournalBook bookFromGuideMap(Map<String, dynamic> g, String guideId) {
+    final destination = _str(g['destination']) ?? '';
+    final rawTitle = _str(g['title']) ?? '';
+    final title = rawTitle.isEmpty ? '$destination之旅' : rawTitle;
+    final startDate = _date(g['startDate']);
+    final endDate = _date(g['endDate']);
+    final days = endDate.difference(startDate).inDays + 1;
+    final cover = _str(g['coverImageUrl']) ?? '';
     return JournalBook(
       id: 'book-${_uuid.v4()}',
       title: title,
-      destination: g.destination,
+      destination: destination,
       guideId: guideId,
-      updatedAt: g.updatedAt ?? g.startDate,
+      updatedAt: g['updatedAt'] != null ? _date(g['updatedAt']) : startDate,
       coverSeed: title.hashCode.abs() % 6,
       pages: [
-        JournalPage(id: 'page-${_uuid.v4()}', date: g.startDate, elements: [
+        JournalPage(id: 'page-${_uuid.v4()}', date: startDate, elements: [
           CanvasElement(
             id: 'el-${_uuid.v4()}',
             type: CanvasElementType.photo,
-            content: g.coverImageUrl ?? '',
+            content: cover,
             x: 0.5,
             y: 0.30,
             width: 0.78,
@@ -93,7 +122,7 @@ class JournalBookStore {
           CanvasElement(
             id: 'el-${_uuid.v4()}',
             type: CanvasElementType.tag,
-            content: g.destination.isEmpty ? '旅行' : g.destination,
+            content: destination.isEmpty ? '旅行' : destination,
             x: 0.3,
             y: 0.8,
             width: 0.34,
@@ -103,18 +132,18 @@ class JournalBookStore {
           CanvasElement(
             id: 'el-${_uuid.v4()}',
             type: CanvasElementType.weather,
-            content: '${g.days} 天',
+            content: '$days 天',
             x: 0.74,
             y: 0.8,
             width: 0.3,
             z: 3,
           ),
         ]),
-        JournalPage(id: 'page-${_uuid.v4()}', date: g.startDate, elements: [
+        JournalPage(id: 'page-${_uuid.v4()}', date: startDate, elements: [
           CanvasElement(
             id: 'el-${_uuid.v4()}',
             type: CanvasElementType.mapCard,
-            content: g.destination,
+            content: destination,
             x: 0.5,
             y: 0.3,
             width: 0.8,

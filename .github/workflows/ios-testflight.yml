@@ -54,15 +54,11 @@ jobs:
 
       - name: 构建 IPA
         env:
-          CLOUDBASE_ENV_ID: ${{ secrets.CLOUDBASE_ENV_ID }}
-          CLOUDBASE_ACCESS_TOKEN: ${{ secrets.CLOUDBASE_ACCESS_TOKEN }}
           INPUT_BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           BUILD_NUMBER="${INPUT_BUILD_NUMBER:-$GITHUB_RUN_NUMBER}"
           flutter build ipa --release \
-            --build-number="$BUILD_NUMBER" \
-            --dart-define=CLOUDBASE_ENV_ID="$CLOUDBASE_ENV_ID" \
-            --dart-define=CLOUDBASE_ACCESS_TOKEN="$CLOUDBASE_ACCESS_TOKEN"
+            --build-number="$BUILD_NUMBER"
 
       - name: 上传 TestFlight（App Store Connect API Key）
         env:

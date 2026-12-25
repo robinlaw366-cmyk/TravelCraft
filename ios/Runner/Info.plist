@@ -45,18 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<!-- 定位权限描述 -->
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>旅记需要访问您的位置，以便在地图上标记和查看您的旅行地点</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>旅记需要访问您的相册，以便选择头像和攻略封面图片</string>
+	<string>旅记需要访问您的相册，以便把照片编进手账页</string>
 	<key>NSCameraUsageDescription</key>
-	<string>旅记需要使用相机，以便拍摄头像照片</string>
+	<string>旅记需要使用相机，以便拍下素材编进手账</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>amapuri</string>
-	</array>
 </dict>
 </plist>

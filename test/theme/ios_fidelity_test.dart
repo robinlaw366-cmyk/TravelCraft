@@ -105,12 +105,8 @@ void main() {
 
     test('核心页无 FontWeight.bold 到处加粗（大标题用 w700）', () {
       const core = [
-        'lib/screens/home/home_page_content.dart',
-        'lib/screens/guide/guide_detail_page.dart',
-        'lib/screens/guide/today_copilot_page.dart',
         'lib/screens/profile/profile_page_content.dart',
         'lib/screens/profile/settings_page.dart',
-        'lib/screens/auth/login_page_v2.dart',
         'lib/screens/main/main_page.dart',
       ];
       for (final path in core) {

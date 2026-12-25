@@ -5,12 +5,10 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/journal_book.dart';
-import '../../providers/guide_provider.dart';
 import '../../services/fragment_store.dart';
 import '../../services/journal_book_store.dart';
 import '../../theme/app_tokens.dart';
@@ -47,8 +45,7 @@ class _BookshelfPageState extends State<BookshelfPage> {
       });
       return;
     }
-    final guides = context.read<GuideProvider>().guides;
-    final books = await JournalBookStore().loadOrMigrate(guides);
+    final books = await JournalBookStore().loadOrMigrate();
     if (!mounted) return;
     setState(() {
       _books = books;

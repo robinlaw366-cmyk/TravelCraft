@@ -2,9 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
-import '../../providers/auth_provider.dart';
 import '../../theme/design_tokens.dart';
 import '../../widgets/common/modern_loading.dart';
 import '../../theme/app_tokens.dart';
@@ -67,25 +65,8 @@ class _SplashPageState extends State<SplashPage>
   }
 
   void _startNavigation() {
-    Future.delayed(const Duration(milliseconds: 1500), () async {
-      if (!mounted) return;
-
-      try {
-        final authProvider = context.read<AuthProvider>();
-        await authProvider.checkLoginStatus();
-
-        if (!mounted) return;
-
-        if (authProvider.isLoggedIn || authProvider.isGuest) {
-          context.go('/main');
-        } else {
-          context.go('/login');
-        }
-      } catch (e) {
-        if (mounted) {
-          context.go('/login');
-        }
-      }
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (mounted) context.go('/main');
     });
   }
 
@@ -145,7 +126,7 @@ class _SplashPageState extends State<SplashPage>
                         ),
                         SizedBox(height: 10.h),
                         Text(
-                          '发现世界，记录美好',
+                          '一本手账，记下这一路',
                           style: TextStyle(
                             fontSize: 15.sp,
                             color: context.tokens.inkSecondary,

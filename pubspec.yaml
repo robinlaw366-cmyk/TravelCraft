@@ -1,5 +1,5 @@
 name: travelcraft
-description: "TravelCraft - A travel guide app"
+description: "旅记 - 一本旅行手账"
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -24,30 +24,14 @@ dependencies:
   # Utils
   intl: ^0.20.2
   shared_preferences: ^2.2.2
-  path: ^1.8.3
-  http: ^1.1.0
-  flutter_dotenv: ^5.1.0
   share_plus: ^10.0.0
   uuid: ^4.4.0
   image_picker: ^1.0.7
 
-  # Image Caching
-  cached_network_image: ^3.3.1
-
-  # Typography
-  google_fonts: ^6.1.0
-
-  # Tencent CloudBase SDK (新版)
-  cloudbase_flutter: ^1.0.7
-
-  # 开源地图：flutter_map + OpenStreetMap 瓦片（无需 key）
-  flutter_map: ^7.0.2
-  latlong2: ^0.9.1
+  # 液态玻璃（iOS 原生/shader，见 docs/design/liquid-glass-package.md）
   adaptive_liquid_glass: ^0.11.0
   material_ui: ^1.11.1
   cupertino_ui: ^1.1.7
-  url_launcher: ^6.3.3
-  geolocator: ^14.0.2
 
 dev_dependencies:
   flutter_test:

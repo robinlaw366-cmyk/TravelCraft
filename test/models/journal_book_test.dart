@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:travelcraft/models/guide.dart';
+import 'dart:convert';
 import 'package:travelcraft/models/journal_book.dart';
 import 'package:travelcraft/services/journal_book_store.dart';
 
@@ -39,22 +39,28 @@ void main() {
   });
 
   test('旧攻略迁移生成手账且不重复', () async {
-    SharedPreferences.setMockInitialValues({});
-    final guide = Guide(
-      objectId: 'g1',
-      title: '大理三日',
-      destination: '大理',
-      startDate: DateTime(2026, 12, 20),
-      endDate: DateTime(2026, 12, 22),
-      ownerId: 'me',
-    );
+    SharedPreferences.setMockInitialValues({
+      'local_guides_v1': jsonEncode([
+        {
+          'objectId': 'g1',
+          'title': '大理三日',
+          'destination': '大理',
+          'startDate': '2026-12-20T00:00:00.000',
+          'endDate': '2026-12-22T00:00:00.000',
+          'ownerId': 'me',
+        }
+      ]),
+    });
     final store = JournalBookStore();
-    final first = await store.loadOrMigrate([guide]);
+    final first = await store.loadOrMigrate();
     expect(first.length, 1);
     expect(first.single.guideId, 'g1');
     expect(first.single.pages.length, 2);
     expect(first.single.allTags, contains('大理'));
-    final second = await store.loadOrMigrate([guide]);
+    final second = await store.loadOrMigrate();
     expect(second.length, 1);
+    // 旧数据原样保留，不被迁移删除。
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('local_guides_v1'), contains('大理三日'));
   });
 }
