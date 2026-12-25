@@ -174,7 +174,7 @@ class _MainPageState extends State<MainPage> {
           children: [
             GlassNavBar(
               height: 64.h,
-              centerGapWidth: 64.w,
+              centerGapWidth: 56.w,
               currentIndex: _currentIndex,
               onTap: _onTabChanged,
               tabs: const [
@@ -200,24 +200,64 @@ class _MainPageState extends State<MainPage> {
   }
 
   Widget _buildCreateButton() {
-    // 中央创建钮融入胶囊：48 小圆 tint 钮，不凸出胶囊轮廓。
+    return _CreateButton(onTap: _onCreateTap);
+  }
+}
+
+/// 中央创建钮：视觉 36 圆（与胶囊内 25 图标协调，不再 48 大圆抢眼），
+/// 命中区 48×48（≥44），按压缩小 + tint 加深作反馈，尊重 reduce motion。
+class _CreateButton extends StatefulWidget {
+  const _CreateButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  State<_CreateButton> createState() => _CreateButtonState();
+}
+
+class _CreateButtonState extends State<_CreateButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: true,
       label: '新建攻略',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _onCreateTap,
-        child: Container(
+        onTap: widget.onTap,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        child: SizedBox(
           width: 48.w,
           height: 48.w,
-          decoration: BoxDecoration(
-            color: context.tokens.buttonTintStrong,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            CupertinoIcons.plus,
-            color: context.tokens.buttonForeground,
-            size: 24.sp,
+          child: Center(
+            child: AnimatedScale(
+              scale: _pressed && !disableAnimations ? 0.9 : 1,
+              duration: disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 120),
+              curve: Curves.easeOut,
+              child: AnimatedContainer(
+                duration: disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 120),
+                width: 36.w,
+                height: 36.w,
+                decoration: BoxDecoration(
+                  color: _pressed ? t.buttonTintStrong : t.buttonTint,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  CupertinoIcons.plus,
+                  color: t.buttonForeground,
+                  size: 19.sp,
+                ),
+              ),
+            ),
           ),
         ),
       ),

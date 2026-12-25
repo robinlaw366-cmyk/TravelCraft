@@ -196,7 +196,7 @@ class _HomePageContentState extends State<HomePageContent>
           ),
           SizedBox(width: 10.w),
           GlassIconButton(
-            icon: CupertinoIcons.doc_on_clipboard,
+            icon: CupertinoIcons.doc_text,
             size: 40,
             backdrop: GlassBackdrop.plain,
             tooltip: '粘贴导入',
@@ -225,28 +225,97 @@ class _HomePageContentState extends State<HomePageContent>
   }
 
   Widget _buildLocalModeBanner(bool isDark) {
+    // iOS 式提示卡：图标砖 + 主文案一行 + 副文案一行 + 右侧行动，
+    // 不再一句话硬折行（旧版末字「步」孤行）；整卡可点去登录。
+    // 大字体下副文案自然换行、行动文案收缩省略，不溢出。
+    final t = context.tokens;
     return Container(
-      margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+      margin: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 12.h),
       decoration: BoxDecoration(
-        color: context.tokens.card,
-        borderRadius: BorderRadius.circular(12),
+        color: t.card,
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
-        children: [
-          Icon(CupertinoIcons.device_phone_portrait,
-              size: 16.sp, color: context.tokens.inkSecondary),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: Text(
-              '游客模式：攻略只存在这台设备，登录后可云端同步',
-              style: TextStyle(
-                fontSize: 13.sp,
-                color: context.tokens.inkSecondary,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.go('/login'),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 56.h),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32.w,
+                    height: 32.w,
+                    decoration: BoxDecoration(
+                      color: t.buttonTint,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      CupertinoIcons.device_phone_portrait,
+                      size: 18.sp,
+                      color: t.buttonForeground,
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // 标题行带行动，副文案独占整行不被行动挤折行。
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '游客模式',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.25,
+                                  color: t.ink,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Text(
+                              '登录',
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w600,
+                                color: t.primary,
+                              ),
+                            ),
+                            SizedBox(width: 2.w),
+                            Icon(
+                              CupertinoIcons.chevron_forward,
+                              size: 14.sp,
+                              color: t.inkHint,
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 1.h),
+                        Text(
+                          '攻略只存在这台设备，登录后云端同步',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            height: 1.3,
+                            color: t.inkSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
