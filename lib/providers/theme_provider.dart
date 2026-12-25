@@ -9,10 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// - 跟随系统
 /// - 强制浅色
 /// - 强制深色
-/// 导航层玻璃质感三档：
-/// - [liquid] 液态玻璃：强模糊 + 饱和度提升 + 高光描边（最接近 iOS）
-/// - [frosted] 毛玻璃：中模糊、更不透明，低端机更稳
-/// - [opaque] 不透明：无模糊，省电/可读性优先
+/// 导航层玻璃质感三档（材质全部 adaptive_liquid_glass 包内实现，
+/// 映射见 GlassSurface.adaptiveSpecFor）：
+/// - [liquid] 液态玻璃：包 Glass.regular，iOS 26+ 原生 GlassEffect
+/// - [frosted] 毛玻璃：包 Glass.frosted + 表面色 tint，奶白磨砂
+/// - [opaque] 不透明：包 material 实色表面，省电/可读性优先
 enum GlassMode {
   liquid,
   frosted,
@@ -25,8 +26,8 @@ enum GlassMode {
       };
 
   String get description => switch (this) {
-        GlassMode.liquid => '透明通透，带高光与饱和度，效果最接近 iOS',
-        GlassMode.frosted => '柔和磨砂，更易读，性能更稳',
+        GlassMode.liquid => 'iOS 原生液态玻璃，透明通透带折射',
+        GlassMode.frosted => '奶白磨砂玻璃，更易读',
         GlassMode.opaque => '纯色导航栏，最省电、可读性最好',
       };
 }

@@ -186,7 +186,6 @@ class _HomePageContentState extends State<HomePageContent>
           GlassIconButton(
             icon: CupertinoIcons.tray,
             size: 40,
-            backdrop: GlassBackdrop.plain,
             tooltip: '碎片收件箱',
             onTap: () {
               Navigator.of(context).push(
@@ -198,7 +197,6 @@ class _HomePageContentState extends State<HomePageContent>
           GlassIconButton(
             icon: CupertinoIcons.doc_text,
             size: 40,
-            backdrop: GlassBackdrop.plain,
             tooltip: '粘贴导入',
             onTap: () {
               Navigator.of(context).push(
@@ -210,7 +208,6 @@ class _HomePageContentState extends State<HomePageContent>
           GlassIconButton(
             icon: _searching ? CupertinoIcons.xmark : CupertinoIcons.search,
             size: 40,
-            backdrop: GlassBackdrop.plain,
             tooltip: '搜索',
             onTap: () {
               setState(() {

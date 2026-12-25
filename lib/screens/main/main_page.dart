@@ -163,38 +163,36 @@ class _MainPageState extends State<MainPage> {
 
   Widget _buildGlassNavigationBar() {
     // 悬浮玻璃胶囊：左右内缩 20、底部悬空（贴合安全区），全圆角；
-    // 与中央创建钮同属一个 BackdropGroup，共享一次 backdrop 采样。
+    // 材质由 adaptive_liquid_glass 绘制（见 glass_surface.dart）。
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return BackdropGroup(
-      child: Container(
-        height: 64.h,
-        margin: EdgeInsets.fromLTRB(
-            20.w, 0, 20.w, bottomInset > 0 ? bottomInset + 2 : 14.h),
-        child: Stack(
-          children: [
-            GlassNavBar(
-              height: 64.h,
-              centerGapWidth: 56.w,
-              currentIndex: _currentIndex,
-              onTap: _onTabChanged,
-              tabs: const [
-                GlassNavTab(
-                  icon: CupertinoIcons.map,
-                  activeIcon: CupertinoIcons.map_fill,
-                  label: '首页',
-                ),
-                GlassNavTab(
-                  icon: CupertinoIcons.person,
-                  activeIcon: CupertinoIcons.person_fill,
-                  label: '我的',
-                ),
-              ],
-            ),
-            Positioned.fill(
-              child: Center(child: _buildCreateButton()),
-            ),
-          ],
-        ),
+    return Container(
+      height: 64.h,
+      margin: EdgeInsets.fromLTRB(
+          20.w, 0, 20.w, bottomInset > 0 ? bottomInset + 2 : 14.h),
+      child: Stack(
+        children: [
+          GlassNavBar(
+            height: 64.h,
+            centerGapWidth: 56.w,
+            currentIndex: _currentIndex,
+            onTap: _onTabChanged,
+            tabs: const [
+              GlassNavTab(
+                icon: CupertinoIcons.map,
+                activeIcon: CupertinoIcons.map_fill,
+                label: '首页',
+              ),
+              GlassNavTab(
+                icon: CupertinoIcons.person,
+                activeIcon: CupertinoIcons.person_fill,
+                label: '我的',
+              ),
+            ],
+          ),
+          Positioned.fill(
+            child: Center(child: _buildCreateButton()),
+          ),
+        ],
       ),
     );
   }

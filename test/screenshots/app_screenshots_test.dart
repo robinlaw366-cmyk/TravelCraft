@@ -409,7 +409,6 @@ void main() {
   setUpAll(() async {
     // 截图走 adaptive_liquid_glass 的 iOS 18 shader 路径（shader 在
     // flutter test 不加载，实际为降级模糊；iOS 26 原生效果需真机）。
-    GlassSurface.debugForceAdaptiveGlass = true;
     GlassTesting.setUp(platform: TargetPlatform.iOS, iosMajorVersion: 18);
     SharedPreferences.setMockInitialValues({});
     HttpOverrides.global = _RealHttpOverrides();
@@ -879,7 +878,7 @@ void main() {
     while (tester.takeException() != null) {}
     await _capture(tester, key, '29-share-image.png');
   });
-  // ---- 液态玻璃质感增强（30–35）：繁忙彩色底衬托透明感 ----
+  // ---- 包内玻璃（30–35）：繁忙彩色底衬托透明感 ----
 
   testWidgets('30 新材质底栏（繁忙底）', (tester) async {
     final key = await _pumpPage(tester, const _GlassScene30());
@@ -913,10 +912,10 @@ void main() {
     await _capture(tester, key, '34-liquid-glass-settings.png');
   });
 
-  testWidgets('35 新旧材质对比', (tester) async {
+  testWidgets('35 包内三档玻璃对比', (tester) async {
     final key = await _pumpPage(tester, const _GlassScene35());
     while (tester.takeException() != null) {}
-    await _capture(tester, key, '35-liquid-glass-compare.png');
+    await _capture(tester, key, '35-glass-tiers.png');
   });
 
   testWidgets('36 个人中心', (tester) async {
@@ -1085,7 +1084,6 @@ class _GlassScene30 extends StatelessWidget {
                     child: Center(
                       child: GlassSurface(
                         borderRadius: BorderRadius.circular(999),
-                        backdrop: GlassBackdrop.map,
                         padding: const EdgeInsets.all(5),
                         child: Container(
                           width: 56,
@@ -1127,7 +1125,6 @@ class _GlassScene31 extends StatelessWidget {
               child: GlassSurface(
                 borderRadius:
                     const BorderRadius.vertical(bottom: Radius.circular(20)),
-                backdrop: GlassBackdrop.map,
                 child: SafeArea(
                   bottom: false,
                   child: SizedBox(
@@ -1158,7 +1155,6 @@ class _GlassScene31 extends StatelessWidget {
               top: 130,
               child: GlassSurface(
                 borderRadius: BorderRadius.circular(999),
-                backdrop: GlassBackdrop.map,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: SizedBox(
                   height: 52,
@@ -1222,7 +1218,6 @@ class _GlassScene32 extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 28),
               child: GlassSurface(
                 borderRadius: BorderRadius.circular(28),
-                density: 0.5,
                 padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1259,7 +1254,6 @@ class _GlassScene32 extends StatelessWidget {
             bottom: 12,
             child: GlassSurface(
               borderRadius: BorderRadius.circular(28),
-              density: 0.45,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1313,16 +1307,24 @@ class _GlassScene35 extends StatelessWidget {
                     fontSize: 15, fontWeight: FontWeight.w700, color: t.ink)),
           ),
         );
-    Widget barContent(String text) => SizedBox(
-          height: 56,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              Icon(Icons.map, color: t.primary),
-              Text(text,
-                  style: TextStyle(fontWeight: FontWeight.w600, color: t.ink)),
-              Icon(Icons.person_outline, color: t.ink),
-            ],
+    Widget bar(GlassMode mode, String text) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: GlassSurface(
+            mode: mode,
+            borderRadius: BorderRadius.circular(999),
+            child: SizedBox(
+              height: 56,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  Icon(Icons.map, color: t.primary),
+                  Text(text,
+                      style:
+                          TextStyle(fontWeight: FontWeight.w600, color: t.ink)),
+                  Icon(Icons.person_outline, color: t.ink),
+                ],
+              ),
+            ),
           ),
         );
     return Scaffold(
@@ -1333,55 +1335,30 @@ class _GlassScene35 extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                label('旧材质：blur 16 + 固定 alpha + 1px 高光线'),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: BackdropFilter(
-                      filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.52),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.7)),
-                        ),
-                        child: barContent('旧材质'),
-                      ),
-                    ),
-                  ),
-                ),
-                label('新材质：折射亮线 + 镜面带 + squircle'),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: GlassSurface(
-                    borderRadius: BorderRadius.circular(24),
-                    backdrop: GlassBackdrop.map,
-                    child: barContent('液态玻璃'),
-                  ),
-                ),
-                label('毛玻璃档 / 不透明档'),
+                label('液态：Glass.regular + auto（iOS 原生/shader）'),
+                bar(GlassMode.liquid, '液态玻璃'),
+                label('毛玻璃：Glass.frosted + 表面 tint'),
+                bar(GlassMode.frosted, '毛玻璃'),
+                label('不透明：clear.materialSurface + material'),
+                bar(GlassMode.opaque, '不透明'),
+                label('圆形玻璃按钮（三档）'),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
-                      Expanded(
-                        child: GlassSurface(
-                          mode: GlassMode.frosted,
-                          borderRadius: BorderRadius.circular(24),
-                          backdrop: GlassBackdrop.map,
-                          child: barContent('毛玻璃'),
+                      for (final mode in GlassMode.values) ...[
+                        GlassSurface(
+                          mode: mode,
+                          borderRadius: BorderRadius.circular(999),
+                          child: SizedBox(
+                            width: 52,
+                            height: 52,
+                            child:
+                                Icon(Icons.my_location_rounded, color: t.ink),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: GlassSurface(
-                          mode: GlassMode.opaque,
-                          borderRadius: BorderRadius.circular(24),
-                          child: barContent('不透明'),
-                        ),
-                      ),
+                        const SizedBox(width: 16),
+                      ],
                     ],
                   ),
                 ),

@@ -51,7 +51,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
   final ScrollController _scrollController = ScrollController();
 
   /// 顶栏玻璃浓度：随滚动加浓（变化量 >0.02 才 setState）。
-  double _glassDensity = 0;
 
   /// 每张卡片的定位 key，点地图标记时滚动到对应卡片。
   final Map<String, GlobalKey> _cardKeys = {};
@@ -62,17 +61,8 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     return _cardKeys.putIfAbsent(id, () => GlobalKey());
   }
 
-  void _onScrollDensity() {
-    if (!_scrollController.hasClients) return;
-    final density = glassDensityForOffset(_scrollController.offset);
-    if ((density - _glassDensity).abs() > 0.02 && mounted) {
-      setState(() => _glassDensity = density);
-    }
-  }
-
   @override
   void dispose() {
-    _scrollController.removeListener(_onScrollDensity);
     _scrollController.dispose();
     super.dispose();
   }
@@ -138,7 +128,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScrollDensity);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
     });
@@ -431,7 +420,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                     borderRadius: const BorderRadius.vertical(
                       bottom: Radius.circular(20),
                     ),
-                    density: _glassDensity,
                     child: const SizedBox.expand(),
                   ),
                   leading: IconButton(
@@ -444,7 +432,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                     PopupMenuButton<String>(
                       icon: GlassSurface(
                         borderRadius: BorderRadius.circular(999),
-                        backdrop: GlassBackdrop.plain,
                         child: SizedBox(
                           width: 36,
                           height: 36,
@@ -727,7 +714,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
               onTap: _addCard,
               child: GlassSurface(
                 borderRadius: BorderRadius.circular(999),
-                backdrop: GlassBackdrop.map,
                 child: SizedBox(
                   width: 52.w,
                   height: 52.w,

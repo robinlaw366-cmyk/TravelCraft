@@ -160,8 +160,9 @@ class _WebConstrainedContainer extends StatelessWidget {
 
 /// 玻璃包桥接：app 仍在 flutter/material.dart 上，用
 /// GlassMaterialBridge 把主题/本地化桥给包的 Material 降级路径
-/// （小步接入，不做 material_ui 全量迁移）。Android 不开启
-/// shader 玻璃（supportLiquidGlassOnAndroid 保持 false，理由见
+/// （不做 material_ui 全量迁移）。三档玻璃材质全部走包内实现，
+/// Android 按包默认 Material 3 表面，不开启 shader 玻璃
+/// （supportLiquidGlassOnAndroid 保持 false，理由见
 /// docs/design/liquid-glass-package.md）；batchImplicitGroups 让
 /// iOS 26 原生玻璃共享 platform view，避免多组创建卡顿。
 Widget _glassBuilder(BuildContext context, Widget? child) {

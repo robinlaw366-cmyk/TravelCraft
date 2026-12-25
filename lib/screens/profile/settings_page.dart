@@ -98,7 +98,6 @@ class SettingsPage extends StatelessWidget {
                         padding: EdgeInsets.symmetric(horizontal: 24.w),
                         child: GlassSurface(
                           borderRadius: BorderRadius.circular(999),
-                          backdrop: GlassBackdrop.map,
                           child: SizedBox(
                             height: 52.h,
                             child: Row(

@@ -40,11 +40,6 @@ class DesignTokens {
   static const Color hotelCard = Color(0xFF7C5AA6);
   static const Color noteCard = Color(0xFF57665F);
 
-  /// 玻璃导航层专用色：rgba(255,255,255,.52) + 高光边。
-  static const Color glassWhite = Color(0x85FFFFFF);
-  static const Color glassBorder = Color(0xB3FFFFFF);
-  static const Color glassHighlight = Color(0xE6FFFFFF);
-
   /// 旧新拟态名 → 浅薄荷分层（不再做新拟态，保留名字兼容）。
   static const Color neuBackground = Color(0xFFEEF2F0);
   static const Color neuLight = Color(0xFFFFFFFF);
@@ -69,13 +64,6 @@ class DesignTokens {
   /// 深青绿渐变。
   static const LinearGradient earthGradient = LinearGradient(
     colors: [deepOcean, textSecondary],
-  );
-
-  /// 玻璃渐变。
-  static const LinearGradient glassGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [glassWhite, glassHighlight],
   );
 
   // 兼容旧代码的别名（coralPink 现为真珊瑚强调色）

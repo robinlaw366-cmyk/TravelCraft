@@ -39,14 +39,11 @@ void main() {
       expect(t.outline, const Color(0xFFCBD5D0));
     });
 
-    test('地图层色与玻璃', () {
+    test('地图层色', () {
       expect(t.mapLand, const Color(0xFFD9E6DC));
       expect(t.mapPark, const Color(0xFFBEDCC4));
       expect(t.mapWater, const Color(0xFFB4D6E4));
       expect(t.mapSand, const Color(0xFFEBD9AC));
-      // rgba(255,255,255,.52)
-      expect(t.glass.a, closeTo(0.52, 0.01));
-      expect(t.glass.r, 1.0);
       expect(t.route, t.accent);
     });
   });
@@ -149,10 +146,9 @@ void main() {
   });
 
   group('阴影令牌（iOS 式分层）', () {
-    test('按钮与玻璃控件零外阴影', () {
+    test('按钮零外阴影（玻璃材质全委托包，见 liquid-glass-package.md）', () {
       for (final t in [AppTokens.light, AppTokens.dark]) {
         expect(t.buttonShadow, isEmpty);
-        expect(t.glassShadow, isEmpty);
       }
     });
     test('卡片与浮层只保留极轻中性环境影', () {

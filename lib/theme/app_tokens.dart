@@ -44,9 +44,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.mapPark,
     required this.mapWater,
     required this.mapSand,
-    required this.glass,
-    required this.glassBorder,
-    required this.glassHighlight,
     required this.shadow,
     required this.scrim,
     required this.spot,
@@ -106,11 +103,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color mapWater;
   final Color mapSand;
 
-  /// 玻璃导航层：底色（含 alpha）/ 高光边 / 内高光。
-  final Color glass;
-  final Color glassBorder;
-  final Color glassHighlight;
-
   final Color shadow;
   final Color scrim;
 
@@ -158,10 +150,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
 
   /// 按钮零外阴影（令牌保留兼容旧调用）。
   List<BoxShadow> get buttonShadow => const [];
-
-  /// 玻璃控件零外阴影：玻璃面在 ClipPath 内绘制，偏移阴影会被裁成
-  /// 底边暗带；分层靠边缘高光与描边（令牌保留兼容旧调用）。
-  List<BoxShadow> get glassShadow => const [];
 
   /// 浮层（地图控件/弹窗）：极轻中性环境影，上限由单测守住。
   List<BoxShadow> get raisedShadow => [
@@ -218,10 +206,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
     mapPark: Color(0xFFBEDCC4),
     mapWater: Color(0xFFB4D6E4),
     mapSand: Color(0xFFEBD9AC),
-    // rgba(255,255,255,.52) + blur 16 + saturate 170%（见 GlassSurface）。
-    glass: Color(0x85FFFFFF),
-    glassBorder: Color(0xB3FFFFFF),
-    glassHighlight: Color(0xE6FFFFFF),
     shadow: Color(0xFF101613),
     scrim: Color(0xFF0B1412),
     spot: Color(0xFF0C7563),
@@ -262,9 +246,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
     mapPark: Color(0xFF213D2C),
     mapWater: Color(0xFF1B3A46),
     mapSand: Color(0xFF42361E),
-    glass: Color(0x8C1C1C1E),
-    glassBorder: Color(0x59FFFFFF),
-    glassHighlight: Color(0x99FFFFFF),
     shadow: Color(0xFF000000),
     scrim: Color(0xFF000000),
     spot: Color(0xFF3EC9AB),
@@ -306,9 +287,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? mapPark,
     Color? mapWater,
     Color? mapSand,
-    Color? glass,
-    Color? glassBorder,
-    Color? glassHighlight,
     Color? shadow,
     Color? scrim,
     Color? spot,
@@ -348,9 +326,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
       mapPark: mapPark ?? this.mapPark,
       mapWater: mapWater ?? this.mapWater,
       mapSand: mapSand ?? this.mapSand,
-      glass: glass ?? this.glass,
-      glassBorder: glassBorder ?? this.glassBorder,
-      glassHighlight: glassHighlight ?? this.glassHighlight,
       shadow: shadow ?? this.shadow,
       scrim: scrim ?? this.scrim,
       spot: spot ?? this.spot,
@@ -396,9 +371,6 @@ class AppTokens extends ThemeExtension<AppTokens> {
       mapPark: c(mapPark, other.mapPark),
       mapWater: c(mapWater, other.mapWater),
       mapSand: c(mapSand, other.mapSand),
-      glass: c(glass, other.glass),
-      glassBorder: c(glassBorder, other.glassBorder),
-      glassHighlight: c(glassHighlight, other.glassHighlight),
       shadow: c(shadow, other.shadow),
       scrim: c(scrim, other.scrim),
       spot: c(spot, other.spot),

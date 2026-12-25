@@ -135,7 +135,6 @@ class _CreateGuideDialogState extends State<CreateGuideDialog> {
           12.w, 0, 12.w, MediaQuery.of(context).viewInsets.bottom + 12.h),
       child: GlassSurface(
         borderRadius: BorderRadius.circular(20.r),
-        density: 0.55,
         padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 16.h),
         child: SingleChildScrollView(
           child: Column(

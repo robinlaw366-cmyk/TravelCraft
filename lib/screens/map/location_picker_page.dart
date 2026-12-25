@@ -130,68 +130,65 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 顶栏与搜索框同组共享 backdrop 采样。
-    return BackdropGroup(
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('选择位置'),
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          flexibleSpace: const GlassSurface(
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
-            backdrop: GlassBackdrop.map,
-            child: SizedBox.expand(),
+    // 顶栏/搜索框玻璃材质由 adaptive_liquid_glass 绘制。
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('选择位置'),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: const GlassSurface(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+          child: SizedBox.expand(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _selectedPosition != null ? _confirmSelection : null,
+            child: Text(
+              '确定',
+              style: TextStyle(
+                fontSize: 16.sp,
+                color: _selectedPosition != null
+                    ? context.tokens.primary
+                    : context.tokens.inkHint,
+              ),
+            ),
           ),
-          actions: [
-            TextButton(
-              onPressed: _selectedPosition != null ? _confirmSelection : null,
-              child: Text(
-                '确定',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  color: _selectedPosition != null
-                      ? context.tokens.primary
-                      : context.tokens.inkHint,
-                ),
-              ),
-            ),
-          ],
-        ),
-        body: Stack(
-          children: [
-            Positioned.fill(child: _buildMap()),
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(CupertinoIcons.placemark_fill,
-                      size: 40.sp, color: context.tokens.accent),
-                  Container(
-                    width: 10.w,
-                    height: 10.w,
-                    decoration: BoxDecoration(
-                      color: context.tokens.accent.withValues(alpha: 0.3),
-                      shape: BoxShape.circle,
-                    ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(child: _buildMap()),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(CupertinoIcons.placemark_fill,
+                    size: 40.sp, color: context.tokens.accent),
+                Container(
+                  width: 10.w,
+                  height: 10.w,
+                  decoration: BoxDecoration(
+                    color: context.tokens.accent.withValues(alpha: 0.3),
+                    shape: BoxShape.circle,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            // 悬浮玻璃搜索框（导航层）
-            Positioned(
-              left: 16.w,
-              right: 16.w,
-              top: 12.h,
-              child: _buildSearchBar(),
-            ),
-            Positioned(
-              left: 16.w,
-              right: 16.w,
-              bottom: 16.h,
-              child: _buildInfoCard(),
-            ),
-          ],
-        ),
+          ),
+          // 悬浮玻璃搜索框（导航层）
+          Positioned(
+            left: 16.w,
+            right: 16.w,
+            top: 12.h,
+            child: _buildSearchBar(),
+          ),
+          Positioned(
+            left: 16.w,
+            right: 16.w,
+            bottom: 16.h,
+            child: _buildInfoCard(),
+          ),
+        ],
       ),
     );
   }
@@ -199,7 +196,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   Widget _buildSearchBar() {
     return GlassSurface(
       borderRadius: BorderRadius.circular(999),
-      backdrop: GlassBackdrop.map,
       padding: EdgeInsets.all(8.r),
       child: Column(
         children: [

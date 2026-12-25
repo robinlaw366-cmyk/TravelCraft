@@ -9,9 +9,12 @@
 1. **按钮零外阴影**：主/次/图标按钮、FAB、Tab 选中胶囊、chips、
    封面缩略图、头像编辑钮等一律无 `boxShadow`，Material
    `elevation` 恒为 0。分层靠 tint 底、高光描边与文字色。
-2. **玻璃控件零外阴影**：`GlassSurface` 默认无影。玻璃面在
-   `ClipPath` 内绘制，偏移阴影会被裁成底边暗带，看起来像脏边；
-   分层靠边缘高光、镜面带与描边。
+2. **玻璃控件零外阴影**：`GlassSurface` 不叠加任何自有阴影，材质
+   全委托 adaptive_liquid_glass。包的原生/shader 玻璃自带系统级
+   边缘光与极轻环境影（与 SwiftUI 一致，不可关、非彩色）；包的
+   Material 路径 regular 变体硬编码 elevation 1 且无配置项，故
+   非 iOS 与不透明档改用包的 clear 变体（elevation 0）守零外影，
+   见 docs/design/liquid-glass-package.md。
 3. **禁止彩色投影**：阴影颜色必须是中性色（近黑/墨色），禁止
    青绿、珊瑚、封面渐变色等彩色影。透明按钮下方的彩色影会被
    看成一块脏色板，这是本轮问题的直接来源。
@@ -20,7 +23,7 @@
    只允许一层环境影，浅色 alpha ≤ 0.035、深色 alpha ≤ 0.18，
    `offset.dy` ≤ 6、`offset.dx = 0`、`blurRadius` ≥ 16、
    `spreadRadius` ≤ -8，令牌 `AppTokens.raisedShadow`；
-   `buttonShadow` 与 `glassShadow` 恒为空。
+   `buttonShadow` 恒为空。
 5. **禁止内联阴影**：`BoxShadow(` 只允许出现在阴影令牌文件
    （`lib/theme/app_tokens.dart`、`lib/theme/design_tokens.dart`）
    与时间线选中节点的脉冲光晕（装饰性 glow，非投影）。
