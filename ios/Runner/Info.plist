@@ -54,5 +54,9 @@
 	<string>旅记需要使用相机，以便拍摄头像照片</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>amapuri</string>
+	</array>
 </dict>
 </plist>

@@ -8,6 +8,7 @@ import '../../models/guide.dart';
 import '../../services/aa_store.dart';
 import '../../theme/app_tokens.dart';
 import '../../utils/aa_split.dart';
+import '../../utils/alignment_rules.dart';
 import '../../widgets/common/app_toast.dart';
 
 /// AA 记账：按攻略记成员与共同支出，算每人应收/应付与最简转账方案。
@@ -37,6 +38,7 @@ class _AaPageState extends State<AaPage> {
   final TextEditingController _memberController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
+  final TextEditingController _lineController = TextEditingController();
 
   List<String> _members = [];
   List<AaExpense> _expenses = [];
@@ -74,6 +76,7 @@ class _AaPageState extends State<AaPage> {
     _memberController.dispose();
     _amountController.dispose();
     _noteController.dispose();
+    _lineController.dispose();
     super.dispose();
   }
 
@@ -169,6 +172,60 @@ class _AaPageState extends State<AaPage> {
     AppToast.success(context, message: '已记一笔');
   }
 
+  /// 一句话记账：解析预览确认后入账（规格 1.10）。
+  Future<void> _parseLine() async {
+    if (_members.isEmpty) {
+      AppToast.show(context, message: '先添加成员再记账吧');
+      return;
+    }
+    final parsed = parseExpenseLine(_lineController.text, _members);
+    if (parsed == null) {
+      AppToast.show(context, message: '没解析出金额，试试「晚餐 320 我付的」或用下面表单');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('确认这笔账'),
+        content: Text(
+            '${parsed.title} ¥${parsed.amount.toStringAsFixed(2)}\n付款人：${parsed.payer}\n平摊：${parsed.participants.join('、')}'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('取消')),
+          FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('入账')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final expense = AaExpense(
+      id: 'aa-${const Uuid().v4()}',
+      payer: parsed.payer,
+      amount: parsed.amount,
+      participants: parsed.participants,
+      note: parsed.title,
+      createdAt: DateTime.now(),
+    );
+    setState(() => _expenses.insert(0, expense));
+    _lineController.clear();
+    if (_persist) await _store.addExpense(_guideId!, expense);
+    if (mounted) AppToast.success(context, message: '已记一笔');
+  }
+
+  Future<void> _copySettlement() async {
+    await Clipboard.setData(ClipboardData(
+        text: buildSettlementText(
+      guideTitle: widget.guide.title.trim().isEmpty
+          ? '这趟旅行'
+          : widget.guide.title.trim(),
+      members: _members,
+      expenses: _expenses,
+    )));
+    if (mounted) AppToast.success(context, message: '结算单已复制，可发群里');
+  }
+
   Future<void> _removeExpense(AaExpense expense) async {
     setState(() => _expenses.removeWhere((e) => e.id == expense.id));
     if (_persist) await _store.removeExpense(_guideId!, expense.id);
@@ -216,6 +273,14 @@ class _AaPageState extends State<AaPage> {
                 _sectionTitle(tokens, '最简转账方案'),
                 SizedBox(height: 10.h),
                 _transfersCard(tokens),
+                SizedBox(height: 16.h),
+                OutlinedButton.icon(
+                  onPressed: _expenses.isEmpty ? null : _copySettlement,
+                  icon: const Icon(CupertinoIcons.doc_on_doc, size: 17),
+                  label: const Text('复制结算单'),
+                  style: OutlinedButton.styleFrom(
+                      minimumSize: Size(double.infinity, 48.h)),
+                ),
               ],
             ),
     );
@@ -404,6 +469,31 @@ class _AaPageState extends State<AaPage> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _lineController,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _parseLine(),
+                  style: TextStyle(fontSize: 15.sp, color: tokens.ink),
+                  decoration: _inputDecoration(tokens,
+                      hint: '一句话记账：晚餐火锅 320 我付的'),
+                ),
+              ),
+              SizedBox(width: 10.w),
+              FilledButton(
+                onPressed: _parseLine,
+                style: FilledButton.styleFrom(
+                  backgroundColor: tokens.buttonTintStrong,
+                  foregroundColor: tokens.buttonForeground,
+                  minimumSize: Size(0, 48.h),
+                ),
+                child: const Text('记账'),
+              ),
+            ],
+          ),
+          SizedBox(height: 16.h),
           InputDecorator(
             decoration: _inputDecoration(tokens, label: '付款人'),
             child: DropdownButtonHideUnderline(

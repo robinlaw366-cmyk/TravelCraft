@@ -17,7 +17,10 @@ import '../../theme/app_tokens.dart';
 /// 足迹与每晚三句话（记忆尾巴，克制版）：
 /// 足迹统计 + 按攻略写三句话 + 分享卡文本。
 class MemoryPage extends StatefulWidget {
-  const MemoryPage({super.key});
+  /// 嵌入底栏 tab 时不带 AppBar，改左对齐大标题「足迹」（对齐规格）。
+  final bool embedded;
+
+  const MemoryPage({super.key, this.embedded = false});
 
   @override
   State<MemoryPage> createState() => _MemoryPageState();
@@ -122,10 +125,28 @@ class _MemoryPageState extends State<MemoryPage> {
     final stats = _stats;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('足迹与回忆')),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 32.h),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const Text('足迹与回忆')),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+        padding: EdgeInsets.fromLTRB(
+            16.w, 16.h, 16.w, widget.embedded ? 110.h : 32.h),
         children: [
+          if (widget.embedded) ...[
+            Text(
+              '足迹',
+              style: TextStyle(
+                fontSize: 34.sp,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.6,
+                height: 1.15,
+                color: context.tokens.ink,
+              ),
+            ),
+            SizedBox(height: 12.h),
+          ],
           Container(
             padding: EdgeInsets.all(20.r),
             decoration: BoxDecoration(
@@ -363,6 +384,7 @@ class _MemoryPageState extends State<MemoryPage> {
             ),
           ],
         ],
+        ),
       ),
     );
   }

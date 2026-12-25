@@ -46,6 +46,7 @@ dependencies:
   adaptive_liquid_glass: ^0.11.0
   material_ui: ^1.11.1
   cupertino_ui: ^1.1.7
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

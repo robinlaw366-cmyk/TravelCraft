@@ -1,9 +1,9 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../models/card_item.dart';
 import '../../models/guide.dart';
@@ -25,11 +25,14 @@ import '../../services/weather_service.dart';
 import '../../widgets/guide/route_optimize_dialog.dart';
 import '../../widgets/guide/weather_strip.dart';
 import '../../widgets/ui/map_ambience_background.dart';
+import '../../services/map_service.dart';
+import '../../utils/alignment_rules.dart';
 import '../../utils/budget.dart';
 import '../../utils/offline_pack.dart';
 import '../../services/offline_pack_store.dart';
 import 'today_copilot_page.dart';
 import 'aa_page.dart';
+import 'paste_import_page.dart';
 import '../../widgets/guide/share_image_card.dart';
 import '../../theme/app_tokens.dart';
 
@@ -312,14 +315,101 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     }
   }
 
-  void _shareGuide() {
+  Future<void> _copyGuideText() async {
     final provider = context.read<GuideProvider>();
     final guide = provider.currentGuide;
     if (guide == null) return;
-    Share.share(
-      buildGuideShareText(guide, provider.currentCards),
-      subject: guide.title,
+    await Clipboard.setData(ClipboardData(
+        text: buildGuideShareText(guide, provider.currentCards)));
+    if (mounted) AppToast.success(context, message: '行程文本已复制');
+  }
+
+  /// 自动排时段：预览新时间+冲突，确认后应用（规格 1.7 双端同规则）。
+  Future<void> _autoSchedule() async {
+    final provider = context.read<GuideProvider>();
+    final cards = sortedForDisplay(provider.currentCards);
+    final byDay = <String, List<CardItem>>{};
+    for (final c in cards) {
+      final k = '${c.travelDate.year}-${c.travelDate.month}-${c.travelDate.day}';
+      byDay.putIfAbsent(k, () => []).add(c);
+    }
+    final updates = <String, String>{};
+    final conflicts = <String>[];
+    for (final day in byDay.values) {
+      final plan = planSchedule(day);
+      updates.addAll(plan.updates);
+      conflicts.addAll(plan.conflicts);
+    }
+    if (updates.isEmpty) {
+      AppToast.show(context, message: '所有站点都有时间了');
+      return;
+    }
+    final lines = [
+      for (final c in cards)
+        if (updates[c.objectId] != null)
+          '${c.locationName} → ${updates[c.objectId]}',
+      if (conflicts.isNotEmpty) ...['', '冲突提醒：', ...conflicts],
+    ];
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('自动排时段'),
+        content: SingleChildScrollView(child: Text(lines.join('\n'))),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('取消')),
+          FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('应用排时')),
+        ],
+      ),
     );
+    if (confirmed != true || !mounted) return;
+    final updated = [
+      for (final c in cards)
+        if (updates[c.objectId] != null) c.copyWith(time: updates[c.objectId]),
+    ];
+    final ok = await provider.updateCards(updated);
+    if (mounted) {
+      if (ok) {
+        AppToast.success(context, message: '已排好 ${updated.length} 个站点的时间');
+      } else {
+        AppToast.error(context, message: '排时失败，请重试');
+      }
+    }
+  }
+
+  /// 缺坐标站点批量自动补坐标（Nominatim 限频+缓存，失败保留提示）。
+  Future<void> _autoGeocodeMissing() async {
+    final provider = context.read<GuideProvider>();
+    final guide = provider.currentGuide;
+    if (guide == null) return;
+    final missing =
+        provider.currentCards.where((c) => !c.hasLocation).toList();
+    if (missing.isEmpty) return;
+    var filled = 0;
+    final updated = <CardItem>[];
+    for (final card in missing) {
+      try {
+        final results = await PlaceSearchService.search(
+            keywords: '${card.locationName} ${guide.destination}', limit: 1);
+        if (results.isNotEmpty) {
+          final (gLat, gLng) = CoordinateConverter.wgs84ToGcj02(
+              results.first.latitude, results.first.longitude);
+          updated.add(card.copyWith(latitude: gLat, longitude: gLng));
+          filled++;
+        }
+      } catch (_) {}
+    }
+    if (updated.isNotEmpty) await provider.updateCards(updated);
+    if (mounted) {
+      AppToast.show(
+          context,
+          message: filled == missing.length
+              ? '已补齐 $filled 个站点坐标'
+              : '补上 $filled/${missing.length} 个，其余可点站点手动选点');
+    }
   }
 
   void _openTodayCopilot() {
@@ -348,13 +438,6 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
     }
   }
 
-  void _exportOfflineJson() {
-    final provider = context.read<GuideProvider>();
-    final guide = provider.currentGuide;
-    if (guide == null) return;
-    final pack = OfflinePack.build(guide, provider.currentCards);
-    Share.share(pack.encode(), subject: '${guide.title} 离线包');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -441,8 +524,17 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                       ),
                       color: context.tokens.card,
                       onSelected: (value) {
+                        // 菜单固定顺序与文案（对齐规格）：编辑攻略/粘贴导入/
+                        // AA 记账/分享图/复制行程文本/离线行程包/删除攻略
                         if (value == 'edit') {
                           _editGuide();
+                        } else if (value == 'paste') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    PasteImportPage(targetGuide: guide)),
+                          );
                         } else if (value == 'aa') {
                           Navigator.push(
                             context,
@@ -452,113 +544,72 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                         } else if (value == 'share_image') {
                           shareGuideImage(context,
                               guide: guide, cards: provider.currentCards);
-                        } else if (value == 'share') {
-                          _shareGuide();
-                        } else if (value == 'optimize') {
-                          _optimizeOrder();
-                        } else if (value == 'today') {
-                          _openTodayCopilot();
+                        } else if (value == 'copy_text') {
+                          _copyGuideText();
                         } else if (value == 'offline') {
                           _saveOfflinePack();
-                        } else if (value == 'export') {
-                          _exportOfflineJson();
                         } else if (value == 'delete') {
                           _deleteGuide();
                         }
                       },
                       itemBuilder: (context) => [
                         const PopupMenuItem(
-                          value: 'optimize',
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.map_pin),
-                              SizedBox(width: 8),
-                              Text('优化行程顺序'),
-                            ],
-                          ),
+                          value: 'edit',
+                          child: Row(children: [
+                            Icon(CupertinoIcons.pencil),
+                            SizedBox(width: 8),
+                            Text('编辑攻略'),
+                          ]),
                         ),
                         const PopupMenuItem(
-                          value: 'today',
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.compass),
-                              SizedBox(width: 8),
-                              Text('今日副驾'),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuItem(
-                          value: 'offline',
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.arrow_down_circle),
-                              SizedBox(width: 8),
-                              Text('保存离线包'),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuItem(
-                          value: 'export',
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.share),
-                              SizedBox(width: 8),
-                              Text('导出离线包 JSON'),
-                            ],
-                          ),
+                          value: 'paste',
+                          child: Row(children: [
+                            Icon(CupertinoIcons.doc_text),
+                            SizedBox(width: 8),
+                            Text('粘贴导入'),
+                          ]),
                         ),
                         const PopupMenuItem(
                           value: 'aa',
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.doc_text),
-                              SizedBox(width: 8),
-                              Text('AA 记账'),
-                            ],
-                          ),
+                          child: Row(children: [
+                            Icon(CupertinoIcons.doc_text),
+                            SizedBox(width: 8),
+                            Text('AA 记账'),
+                          ]),
                         ),
                         const PopupMenuItem(
                           value: 'share_image',
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.photo),
-                              SizedBox(width: 8),
-                              Text('手账分享图'),
-                            ],
-                          ),
+                          child: Row(children: [
+                            Icon(CupertinoIcons.photo),
+                            SizedBox(width: 8),
+                            Text('分享图'),
+                          ]),
                         ),
                         const PopupMenuItem(
-                          value: 'share',
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.share),
-                              SizedBox(width: 8),
-                              Text('分享'),
-                            ],
-                          ),
+                          value: 'copy_text',
+                          child: Row(children: [
+                            Icon(CupertinoIcons.doc_on_doc),
+                            SizedBox(width: 8),
+                            Text('复制行程文本'),
+                          ]),
                         ),
                         const PopupMenuItem(
-                          value: 'edit',
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.pencil),
-                              SizedBox(width: 8),
-                              Text('编辑攻略信息'),
-                            ],
-                          ),
+                          value: 'offline',
+                          child: Row(children: [
+                            Icon(CupertinoIcons.arrow_down_circle),
+                            SizedBox(width: 8),
+                            Text('离线行程包'),
+                          ]),
                         ),
                         PopupMenuItem(
                           value: 'delete',
-                          child: Row(
-                            children: [
-                              Icon(CupertinoIcons.trash,
-                                  color: context.tokens.error),
-                              SizedBox(width: 8),
-                              Text('删除',
-                                  style:
-                                      TextStyle(color: context.tokens.error)),
-                            ],
-                          ),
+                          child: Row(children: [
+                            Icon(CupertinoIcons.trash,
+                                color: context.tokens.error),
+                            SizedBox(width: 8),
+                            Text('删除攻略',
+                                style: TextStyle(color: context.tokens.error)),
+                          ]),
                         ),
                       ],
                     ),
@@ -600,7 +651,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                     service: widget.weatherService,
                   ),
                 ),
-                // 快捷动作：优化顺序 / 今日副驾
+                // 操作区固定顺序（对齐规格）：今日副驾 → 顺序优化 → 地图
                 if (sortedCards.isNotEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -608,28 +659,82 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                       child: Row(
                         children: [
                           Expanded(
+                            flex: 3,
+                            child: FilledButton.icon(
+                              onPressed: _openTodayCopilot,
+                              icon: const Icon(CupertinoIcons.compass, size: 17),
+                              label: const Text('今日副驾', maxLines: 1, softWrap: false),
+                              style: FilledButton.styleFrom(
+                                backgroundColor:
+                                    context.tokens.buttonTintStrong,
+                                foregroundColor:
+                                    context.tokens.buttonForeground,
+                                minimumSize: const Size.fromHeight(44),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            flex: 3,
                             child: OutlinedButton.icon(
                               onPressed: _optimizeOrder,
                               icon: const Icon(
                                   CupertinoIcons.arrow_2_circlepath,
                                   size: 17),
-                              label: const Text('优化顺序'),
+                              label: const Text('顺序优化', maxLines: 1, softWrap: false),
                               style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size.fromHeight(44)),
+                                  minimumSize: const Size.fromHeight(44),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 8)),
                             ),
                           ),
-                          SizedBox(width: 12.w),
+                          SizedBox(width: 10.w),
                           Expanded(
+                            flex: 2,
                             child: OutlinedButton.icon(
-                              onPressed: _openTodayCopilot,
-                              icon:
-                                  const Icon(CupertinoIcons.compass, size: 17),
-                              label: const Text('今日副驾'),
+                              onPressed: () => _scrollController.animateTo(0,
+                                  duration: const Duration(milliseconds: 400),
+                                  curve: Curves.easeOut),
+                              icon: const Icon(CupertinoIcons.map, size: 17),
+                              label: const Text('地图', maxLines: 1, softWrap: false),
                               style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size.fromHeight(44)),
+                                  minimumSize: const Size.fromHeight(44),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 8)),
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+                // 自动排时段入口（有无时间站点时出现，与小程序一致）
+                if (sortedCards.any((c) => c.time == null || c.time!.isEmpty))
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
+                      child: OutlinedButton.icon(
+                        onPressed: _autoSchedule,
+                        icon: const Icon(CupertinoIcons.clock, size: 17),
+                        label: Text(
+                            '自动排时段（${sortedCards.where((c) => c.time == null || c.time!.isEmpty).length} 个站点没时间，按顺序顺排）'),
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(44)),
+                      ),
+                    ),
+                  ),
+                // 缺坐标提示卡：一键自动补坐标，失败才手动选点
+                if (sortedCards.any((c) => !c.hasLocation))
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
+                      child: OutlinedButton.icon(
+                        onPressed: _autoGeocodeMissing,
+                        icon: const Icon(CupertinoIcons.placemark, size: 17),
+                        label: Text(
+                            '${sortedCards.where((c) => !c.hasLocation).length} 个站点缺坐标，自动补坐标'),
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(44)),
                       ),
                     ),
                   ),
@@ -883,7 +988,7 @@ class _GuideDetailPageState extends State<GuideDetailPage> {
                         if (card.estimatedCost != null) ...[
                           SizedBox(height: 4.h),
                           Text(
-                            '预计花费 ${formatMoney(card.estimatedCost!)}',
+                            '预计花费 ${card.estimatedCostAuto ? '约' : ''}${formatMoney(card.estimatedCost!)}',
                             style: TextStyle(
                               fontSize: 13.sp,
                               color: tokens.inkSecondary,

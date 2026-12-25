@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/card_item.dart';
 import '../../theme/design_tokens.dart';
 import '../../utils/app_date_utils.dart';
+import '../../utils/alignment_rules.dart';
 import '../../utils/budget.dart';
 import '../ui_v2/feature/hand_drawn/hand_drawn_icon.dart';
 import '../../screens/map/location_picker_page.dart';
@@ -150,6 +151,10 @@ class _AddCardDialogState extends State<AddCardDialog> {
       return;
     }
 
+    final userCost = parseMoneyInput(_costController.text);
+    final fill = fillEstimatedCost(_selectedType, userCost);
+    final keepAuto = widget.existingCard?.estimatedCostAuto == true &&
+        userCost == widget.existingCard?.estimatedCost;
     final card = CardItem(
       objectId: widget.existingCard?.objectId,
       type: _selectedType,
@@ -161,7 +166,8 @@ class _AddCardDialogState extends State<AddCardDialog> {
       // 编辑时保留原顺序
       sortOrder: widget.existingCard?.sortOrder ?? 0,
       guideId: widget.guideId,
-      estimatedCost: parseMoneyInput(_costController.text),
+      estimatedCost: fill.cost,
+      estimatedCostAuto: fill.auto || keepAuto,
       nextTransport: widget.existingCard?.nextTransport,
       nextTransportNotes: widget.existingCard?.nextTransportNotes,
       transportDistance: widget.existingCard?.transportDistance,
@@ -452,7 +458,7 @@ class _AddCardDialogState extends State<AddCardDialog> {
                   const TextInputType.numberWithOptions(decimal: true),
               style: TextStyle(fontSize: 16.sp, color: context.tokens.ink),
               decoration: InputDecoration(
-                labelText: '预计花费（可选，元）',
+                labelText: '预计花费（元，留空按类型估算）',
                 hintText: '例如：门票 60，不填也可以',
                 labelStyle: TextStyle(color: context.tokens.inkSecondary),
                 hintStyle: TextStyle(color: context.tokens.inkHint),

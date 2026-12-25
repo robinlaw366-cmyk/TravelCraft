@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../models/card_item.dart';
 import '../../services/weather_service.dart';
 import '../../theme/app_tokens.dart';
+import '../../utils/alignment_rules.dart';
 import '../../utils/card_order.dart';
 
 /// 目的地天气条：按行程日期横向展示逐日天气。
@@ -157,14 +158,59 @@ class _WeatherStripState extends State<WeatherStrip> {
               ],
             ),
           ),
-          if (data.any((d) => isRainyCode(d.code)))
-            Padding(
-              padding: EdgeInsets.only(top: 8.h),
-              child: Text(
-                '行程中有雨天，记得带伞，户外站点可考虑与室内对调',
-                style: TextStyle(fontSize: 12.sp, color: tokens.warningInk),
+          // 天气打包清单 + 出发前提醒（规格 1.12 双端同规则）
+          Builder(builder: (context) {
+            final summary = WeatherSummary(
+              maxTemp: data.map((d) => d.tempMax).reduce((a, b) => a > b ? a : b),
+              minTemp: data.map((d) => d.tempMin).reduce((a, b) => a < b ? a : b),
+              precipProbability: data
+                  .map((d) => (d.precipitationProbability ?? 0).toDouble())
+                  .reduce((a, b) => a > b ? a : b),
+              hasRain: data.any((d) => isRainyCode(d.code)),
+              hasSnow: data.any((d) =>
+                  (d.code >= 71 && d.code <= 77) || d.code == 85 || d.code == 86),
+              hasThunder: data.any((d) => d.code >= 95),
+            );
+            final reminder = departureReminder(summary);
+            return Padding(
+              padding: EdgeInsets.only(top: 10.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('打包清单',
+                      style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.ink)),
+                  SizedBox(height: 6.h),
+                  Wrap(
+                    spacing: 6.w,
+                    runSpacing: 6.h,
+                    children: [
+                      for (final item in packingChecklist(summary))
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 8.w, vertical: 3.h),
+                          decoration: BoxDecoration(
+                            color: tokens.backgroundAlt,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(item,
+                              style: TextStyle(
+                                  fontSize: 12.sp, color: tokens.inkSecondary)),
+                        ),
+                    ],
+                  ),
+                  if (reminder != null) ...[
+                    SizedBox(height: 8.h),
+                    Text(reminder,
+                        style: TextStyle(
+                            fontSize: 12.sp, color: tokens.warningInk)),
+                  ],
+                ],
               ),
-            ),
+            );
+          }),
         ],
       ),
     );

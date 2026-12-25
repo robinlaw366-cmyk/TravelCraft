@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../../utils/example_guide.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -547,6 +548,25 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
             Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const MemoryPage()),
             );
+          },
+        ),
+        const IosRowDivider(),
+        IosListRow(
+          icon: CupertinoIcons.sparkles,
+          brickColor: brickAmber,
+          title: '生成示例行程',
+          showChevron: true,
+          onTap: () async {
+            final provider = context.read<GuideProvider>();
+            final auth = context.read<AuthProvider>();
+            final created = await provider.createGuide(
+                buildExampleGuide(ownerId: auth.userId ?? 'local-guest'));
+            if (!context.mounted || created?.objectId == null) return;
+            await provider.createCards(
+                buildExampleCards(created!.objectId!, created.startDate));
+            if (!context.mounted) return;
+            AppToast.success(context, message: '示例行程已生成');
+            context.push('/guide/${created.objectId}');
           },
         ),
         const IosRowDivider(),

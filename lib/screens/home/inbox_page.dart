@@ -9,6 +9,8 @@ import '../../models/guide.dart';
 import '../../providers/guide_provider.dart';
 import '../../services/fragment_store.dart';
 import '../../theme/app_tokens.dart';
+import '../../services/map_service.dart';
+import '../../utils/alignment_rules.dart';
 import '../../utils/paste_import.dart';
 import '../../widgets/common/app_toast.dart';
 
@@ -117,7 +119,8 @@ class _InboxPageState extends State<InboxPage> {
       return;
     }
 
-    final guide = await _pickGuide(provider.guides);
+    final recommendation = recommendGuide(fragment.text, provider.guides);
+    final guide = await _pickGuide(provider.guides, recommendation: recommendation);
     if (!mounted || guide == null) return;
 
     final guideId = guide.objectId;
@@ -133,14 +136,33 @@ class _InboxPageState extends State<InboxPage> {
       if (!mounted) return;
 
       final parsed = extractPlaceDetails(fragment.text).firstOrNull;
+      final type = parsed?.type ?? CardType.spot;
+      final name = parsed?.name ?? fragment.text;
+      // 自动补坐标默认开（Nominatim 限频+缓存，失败保留纯名称）。
+      double? lat;
+      double? lng;
+      try {
+        final results = await PlaceSearchService.search(
+            keywords: '$name ${guide.destination}', limit: 1);
+        if (results.isNotEmpty) {
+          final (gLat, gLng) = CoordinateConverter.wgs84ToGcj02(
+              results.first.latitude, results.first.longitude);
+          lat = gLat;
+          lng = gLng;
+        }
+      } catch (_) {}
+      final fill = fillEstimatedCost(type, parsed?.cost);
       final card = CardItem(
-        type: parsed?.type ?? CardType.spot,
-        locationName: parsed?.name ?? fragment.text,
-        travelDate: guide.startDate,
+        type: type,
+        locationName: name,
+        travelDate: fragmentDate(fragment.text, guide),
         time: parsed?.time,
+        latitude: lat,
+        longitude: lng,
         sortOrder: 999,
         guideId: guideId,
-        estimatedCost: parsed?.cost,
+        estimatedCost: fill.cost,
+        estimatedCostAuto: fill.auto,
       );
       final ok = await provider.addCard(card);
       if (!mounted) return;
@@ -160,7 +182,8 @@ class _InboxPageState extends State<InboxPage> {
     }
   }
 
-  Future<Guide?> _pickGuide(List<Guide> guides) {
+  Future<Guide?> _pickGuide(List<Guide> guides,
+      {GuideRecommendation? recommendation}) {
     final tokens = context.tokens;
     return showModalBottomSheet<Guide>(
       context: context,
@@ -190,7 +213,14 @@ class _InboxPageState extends State<InboxPage> {
                 shrinkWrap: true,
                 itemCount: guides.length,
                 itemBuilder: (_, index) {
-                  final guide = guides[index];
+                  final ordered = recommendation == null
+                      ? guides
+                      : [
+                          recommendation.guide,
+                          ...guides.where(
+                              (g) => g.objectId != recommendation.guide.objectId),
+                        ];
+                  final guide = ordered[index];
                   return ListTile(
                     leading: Icon(
                       CupertinoIcons.book,
@@ -201,7 +231,9 @@ class _InboxPageState extends State<InboxPage> {
                       style: TextStyle(fontSize: 15.sp, color: tokens.ink),
                     ),
                     subtitle: Text(
-                      _guideSubtitle(guide),
+                      recommendation?.guide.objectId == guide.objectId
+                          ? '推荐 · ${recommendation!.reason} · ${_guideSubtitle(guide)}'
+                          : _guideSubtitle(guide),
                       style: TextStyle(
                         fontSize: 12.sp,
                         color: tokens.inkSecondary,

@@ -111,6 +111,9 @@ class CardItem {
   /// 可选预计花费（元）。null 表示没填。
   final double? estimatedCost;
 
+  /// 预计花费是否为机器默认估算（规格 1.9），界面显示「约」。
+  final bool estimatedCostAuto;
+
   CardItem({
     this.objectId,
     required this.type,
@@ -127,6 +130,7 @@ class CardItem {
     this.transportDistance,
     this.transportDuration,
     this.estimatedCost,
+    this.estimatedCostAuto = false,
   });
 
   factory CardItem.fromMap(Map<String, dynamic> map) {
@@ -171,6 +175,7 @@ class CardItem {
       transportDistance: asInt(map['transportDistance']),
       transportDuration: asInt(map['transportDuration']),
       estimatedCost: asDouble(map['estimatedCost']),
+      estimatedCostAuto: map['estimatedCostAuto'] == true,
     );
   }
 
@@ -191,6 +196,7 @@ class CardItem {
       if (transportDistance != null) 'transportDistance': transportDistance,
       if (transportDuration != null) 'transportDuration': transportDuration,
       if (estimatedCost != null) 'estimatedCost': estimatedCost,
+      if (estimatedCostAuto) 'estimatedCostAuto': true,
     };
   }
 
@@ -210,6 +216,7 @@ class CardItem {
     int? transportDistance,
     int? transportDuration,
     double? estimatedCost,
+    bool? estimatedCostAuto,
     bool clearEstimatedCost = false,
     bool clearNextTransport = false,
     bool clearNextTransportNotes = false,
@@ -241,6 +248,9 @@ class CardItem {
           : (transportDuration ?? this.transportDuration),
       estimatedCost:
           clearEstimatedCost ? null : (estimatedCost ?? this.estimatedCost),
+      estimatedCostAuto: clearEstimatedCost
+          ? false
+          : (estimatedCostAuto ?? this.estimatedCostAuto),
     );
   }
 

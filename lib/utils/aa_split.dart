@@ -96,3 +96,30 @@ List<AaTransfer> settleTransfers(Map<String, double> balances) {
   }
   return transfers;
 }
+
+/// 复制结算单文本（规格：AA 双端都有「复制结算单」）。
+String buildSettlementText({
+  required String guideTitle,
+  required List<String> members,
+  required List<AaExpense> expenses,
+}) {
+  final total = expenses.fold(0.0, (s, e) => s + e.amount);
+  final balances = computeBalances(members, expenses);
+  final transfers = settleTransfers(balances);
+  final lines = <String>[
+    '【$guideTitle · AA 结算单】',
+    '总支出 ¥${total.toStringAsFixed(2)}，共 ${expenses.length} 笔',
+    '',
+    '每人余额：',
+    for (final e in balances.entries)
+      '${e.key}：${e.value >= 0 ? '应收' : '应付'} ¥${e.value.abs().toStringAsFixed(2)}',
+    '',
+    if (transfers.isEmpty)
+      '已结清，无需转账。'
+    else ...[
+      '转账方案：',
+      for (final t in transfers) t.text,
+    ],
+  ];
+  return lines.join('\n');
+}

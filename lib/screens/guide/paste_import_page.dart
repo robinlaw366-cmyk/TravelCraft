@@ -10,6 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/guide_provider.dart';
 import '../../services/map_service.dart';
 import '../../theme/design_tokens.dart';
+import '../../utils/alignment_rules.dart';
 import '../../utils/paste_import.dart';
 import '../../widgets/common/app_toast.dart';
 import '../../theme/app_tokens.dart';
@@ -21,7 +22,10 @@ class PasteImportPage extends StatefulWidget {
   /// 预填文本（分享进入/截图 harness 用），非空时自动抽取一次。
   final String? initialText;
 
-  const PasteImportPage({super.key, this.initialText});
+  /// 详情页入口：导入到已有攻略（双入口规格），为空则新建攻略。
+  final Guide? targetGuide;
+
+  const PasteImportPage({super.key, this.initialText, this.targetGuide});
 
   @override
   State<PasteImportPage> createState() => _PasteImportPageState();
@@ -35,7 +39,7 @@ class _PasteImportPageState extends State<PasteImportPage> {
   List<ParsedPlace> _candidates = [];
   final Set<String> _selected = {};
   bool _extracted = false;
-  bool _geocode = false;
+  bool _geocode = true; // 自动补坐标默认开（对齐规格）
   bool _creating = false;
   String? _progress;
   late DateTime _startDate;
@@ -102,6 +106,10 @@ class _PasteImportPageState extends State<PasteImportPage> {
     final provider = context.read<GuideProvider>();
     final auth = context.read<AuthProvider>();
     final destination = _destinationController.text.trim();
+    if (widget.targetGuide?.objectId != null) {
+      await _importIntoExisting(provider, places, destination);
+      return;
+    }
     final guide = Guide(
       title: _titleController.text.trim().isEmpty
           ? '粘贴导入的行程'
@@ -158,7 +166,9 @@ class _PasteImportPageState extends State<PasteImportPage> {
         longitude: lng,
         sortOrder: i,
         guideId: created.objectId!,
-        estimatedCost: places[i].cost,
+        estimatedCost: fillEstimatedCost(places[i].type, places[i].cost).cost,
+        estimatedCostAuto:
+            fillEstimatedCost(places[i].type, places[i].cost).auto,
       ));
     }
 
@@ -170,6 +180,61 @@ class _PasteImportPageState extends State<PasteImportPage> {
     });
     AppToast.success(context, message: '已导入 ${cards.length} 个地点');
     context.pushReplacement('/guide/${created.objectId}');
+  }
+
+  Future<void> _importIntoExisting(
+      GuideProvider provider, List<ParsedPlace> places, String destination) async {
+    final guide = widget.targetGuide!;
+    await provider.loadGuideDetail(guide.objectId!);
+    if (!mounted) return;
+    final baseOrder = provider.currentCards.length;
+    final cards = <CardItem>[];
+    for (var i = 0; i < places.length; i++) {
+      double? lat;
+      double? lng;
+      if (_geocode) {
+        if (mounted) {
+          setState(() =>
+              _progress = '正在补坐标 ${i + 1}/${places.length}：${places[i].name}');
+        }
+        try {
+          final query = destination.isEmpty
+              ? '${places[i].name} ${guide.destination}'
+              : '${places[i].name} $destination';
+          final results =
+              await PlaceSearchService.search(keywords: query, limit: 1);
+          if (results.isNotEmpty) {
+            final (gLat, gLng) = CoordinateConverter.wgs84ToGcj02(
+              results.first.latitude,
+              results.first.longitude,
+            );
+            lat = gLat;
+            lng = gLng;
+          }
+        } catch (_) {}
+      }
+      final fill = fillEstimatedCost(places[i].type, places[i].cost);
+      cards.add(CardItem(
+        type: places[i].type,
+        locationName: places[i].name,
+        travelDate: guide.startDate,
+        time: places[i].time,
+        latitude: lat,
+        longitude: lng,
+        sortOrder: baseOrder + i,
+        guideId: guide.objectId!,
+        estimatedCost: fill.cost,
+        estimatedCostAuto: fill.auto,
+      ));
+    }
+    await provider.createCards(cards);
+    if (!mounted) return;
+    setState(() {
+      _creating = false;
+      _progress = null;
+    });
+    AppToast.success(context, message: '已导入 ${cards.length} 个地点');
+    Navigator.of(context).pop();
   }
 
   String _chipLabel(ParsedPlace place) {
@@ -331,7 +396,7 @@ class _PasteImportPageState extends State<PasteImportPage> {
             FilledButton.icon(
               onPressed: _creating ? null : _create,
               icon: const Icon(CupertinoIcons.checkmark),
-              label: Text('生成行程（${_selected.length} 个地点）'),
+              label: Text(widget.targetGuide != null ? '导入到本攻略（${_selected.length} 个地点）' : '生成行程（${_selected.length} 个地点）'),
               style: FilledButton.styleFrom(
                 backgroundColor: context.tokens.buttonTintStrong,
                 minimumSize: Size(double.infinity, 50.h),

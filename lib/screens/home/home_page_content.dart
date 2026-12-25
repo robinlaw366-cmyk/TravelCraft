@@ -6,7 +6,10 @@ import 'package:provider/provider.dart';
 
 import '../../models/guide.dart';
 import '../../models/card_item.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/guide_provider.dart';
+import '../../services/fragment_store.dart';
+import '../../utils/example_guide.dart';
 import '../../services/card_service.dart';
 import '../../services/service_exception.dart';
 import 'inbox_page.dart';
@@ -38,11 +41,34 @@ class _HomePageContentState extends State<HomePageContent>
   final List<String> _tabs = ['全部', '进行中', '即将开始', '已完成'];
   bool _searching = false;
   String _searchQuery = '';
+  int _fragmentCount = 0;
+
+  Future<void> _loadFragmentCount() async {
+    final fragments = await FragmentStore().load();
+    if (mounted) setState(() => _fragmentCount = fragments.length);
+  }
+
+  Future<void> _generateExample() async {
+    final provider = context.read<GuideProvider>();
+    final auth = context.read<AuthProvider>();
+    final guide = buildExampleGuide(ownerId: auth.userId ?? 'local-guest');
+    final created = await provider.createGuide(guide);
+    if (!mounted || created?.objectId == null) {
+      if (mounted) AppToast.error(context, message: '示例生成失败，请重试');
+      return;
+    }
+    await provider.createCards(
+        buildExampleCards(created!.objectId!, created.startDate));
+    if (!mounted) return;
+    AppToast.success(context, message: '示例行程已生成');
+    context.push('/guide/${created.objectId}');
+  }
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: _tabs.length, vsync: this);
+    _loadFragmentCount();
   }
 
   @override
@@ -88,6 +114,7 @@ class _HomePageContentState extends State<HomePageContent>
           if (context.watch<GuideProvider>().isLocalMode)
             _buildLocalModeBanner(isDark),
           if (_searching) _buildSearchBar(isDark),
+          _buildEntryCards(),
           // Tab 栏
           _buildTabBar(isDark),
           // 内容区域
@@ -163,7 +190,7 @@ class _HomePageContentState extends State<HomePageContent>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '旅记',
+                  '攻略',
                   style: TextStyle(
                     fontSize: 34.sp,
                     fontWeight: FontWeight.w700,
@@ -174,7 +201,7 @@ class _HomePageContentState extends State<HomePageContent>
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  '我的旅行攻略',
+                  '旅记 · 我的旅行攻略',
                   style: TextStyle(
                     fontSize: 13.sp,
                     color: context.tokens.inkSecondary,
@@ -183,25 +210,23 @@ class _HomePageContentState extends State<HomePageContent>
               ],
             ),
           ),
+          // 创建入口（无中央加号后移到大标题旁，tint 玻璃钮）
           GlassIconButton(
-            icon: CupertinoIcons.tray,
+            icon: CupertinoIcons.plus,
             size: 40,
-            tooltip: '碎片收件箱',
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const InboxPage()),
-              );
-            },
-          ),
-          SizedBox(width: 10.w),
-          GlassIconButton(
-            icon: CupertinoIcons.doc_text,
-            size: 40,
-            tooltip: '粘贴导入',
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const PasteImportPage()),
-              );
+            tooltip: '新建攻略',
+            onTap: () async {
+              final guide = await CreateGuideDialog.show(context);
+              if (guide == null || !context.mounted) return;
+              final provider = context.read<GuideProvider>();
+              final created = await provider.createGuide(guide);
+              if (!context.mounted) return;
+              if (created?.objectId != null) {
+                AppToast.success(context, message: '攻略创建成功');
+                context.push('/guide/${created!.objectId}');
+              } else {
+                AppToast.error(context, message: '创建失败，请重试');
+              }
             },
           ),
           SizedBox(width: 10.w),
@@ -214,6 +239,119 @@ class _HomePageContentState extends State<HomePageContent>
                 _searching = !_searching;
                 if (!_searching) _searchQuery = '';
               });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 双入口卡（对齐规格）：碎片收件箱带待整理计数 + 粘贴导入。
+  Widget _buildEntryCards() {
+    final t = context.tokens;
+    Widget card({
+      required IconData icon,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+      int? badge,
+    }) {
+      return Expanded(
+        child: Material(
+          color: t.card,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36.w,
+                    height: 36.w,
+                    decoration: BoxDecoration(
+                      color: t.buttonTint,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, size: 19.sp, color: t.buttonForeground),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 15.sp,
+                                      fontWeight: FontWeight.w600,
+                                      color: t.ink)),
+                            ),
+                            if (badge != null && badge > 0) ...[
+                              SizedBox(width: 6.w),
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 6.w, vertical: 1.h),
+                                decoration: BoxDecoration(
+                                  color: t.accent,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text('$badge',
+                                    style: TextStyle(
+                                        fontSize: 11.sp,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.white)),
+                              ),
+                            ],
+                          ],
+                        ),
+                        Text(subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12.sp, color: t.inkSecondary)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 12.h),
+      child: Row(
+        children: [
+          card(
+            icon: CupertinoIcons.tray,
+            title: '碎片收件箱',
+            subtitle: _fragmentCount > 0 ? '$_fragmentCount 条待整理' : '随手记灵感',
+            badge: _fragmentCount,
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const InboxPage()),
+              );
+              _loadFragmentCount();
+            },
+          ),
+          SizedBox(width: 12.w),
+          card(
+            icon: CupertinoIcons.doc_text,
+            title: '粘贴导入',
+            subtitle: '笔记自动抽地点',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PasteImportPage()),
+              );
             },
           ),
         ],
@@ -482,8 +620,8 @@ class _HomePageContentState extends State<HomePageContent>
           SizedBox(height: 8.h),
           Text(
             provider.isLocalMode
-                ? '游客模式也能创建，攻略只存在这台设备；\n也可以点右上角粘贴导入笔记'
-                : '点击下方按钮创建您的第一个旅行攻略，\n或点右上角粘贴导入笔记',
+                ? '游客模式也能创建，攻略只存在这台设备；\n也可以粘贴导入笔记，或先看看示例'
+                : '点击下方按钮创建您的第一个旅行攻略，\n或粘贴导入笔记，或先看看示例',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 15.sp,
@@ -529,6 +667,14 @@ class _HomePageContentState extends State<HomePageContent>
                 ],
               ),
             ),
+          ),
+          SizedBox(height: 14.h),
+          OutlinedButton.icon(
+            onPressed: _generateExample,
+            icon: const Icon(CupertinoIcons.sparkles, size: 17),
+            label: const Text('生成示例行程，先看看长什么样'),
+            style: OutlinedButton.styleFrom(
+                minimumSize: Size(0, 44.h)),
           ),
         ],
       ),

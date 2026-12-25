@@ -7,18 +7,16 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../providers/guide_provider.dart';
-import '../../widgets/common/create_guide_dialog.dart';
 import '../../widgets/ui/glass_surface.dart';
-import '../guide/paste_import_page.dart';
-import '../../widgets/common/app_toast.dart';
 import '../home/home_page_content.dart';
+import '../profile/memory_page.dart';
 import '../profile/profile_page_content.dart';
 import '../../theme/app_tokens.dart';
 
 /// 主页面 - 悬浮玻璃胶囊底栏（iOS 形态）
 ///
-/// - 首页 / 我的两个 Tab，选中只着色 + 极淡胶囊；
-/// - 中央创建钮融入胶囊高度（小圆玻璃钮），不再大凸起；
+/// - 攻略 / 足迹 / 我的三个 Tab（双端对齐规格），选中只着色 + 极淡胶囊；
+/// - 无中央加号（用户反馈突兀，双端一致去掉），创建入口在攻略页大标题旁；
 /// - 胶囊左右内缩、底部悬空，内容滚动从其下透出。
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -34,6 +32,7 @@ class _MainPageState extends State<MainPage> {
   // 页面缓存，避免重复构建
   final List<Widget> _pages = [
     const HomePageContent(),
+    const MemoryPage(embedded: true),
     const ProfilePageContent(),
   ];
 
@@ -98,53 +97,6 @@ class _MainPageState extends State<MainPage> {
     setState(() => _currentIndex = index);
   }
 
-  void _onCreateTap() async {
-    HapticFeedback.mediumImpact();
-    final choice = await showGlassModalBottomSheet<String>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(CupertinoIcons.plus_circle),
-              title: const Text('新建攻略'),
-              subtitle: const Text('手动填写标题、目的地和日期'),
-              onTap: () => Navigator.of(sheetContext).pop('create'),
-            ),
-            ListTile(
-              leading: const Icon(CupertinoIcons.doc_on_clipboard),
-              title: const Text('粘贴导入'),
-              subtitle: const Text('把笔记或聊天记录粘贴进来，自动抽地点'),
-              onTap: () => Navigator.of(sheetContext).pop('paste'),
-            ),
-            SizedBox(height: 8.h),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 'paste') {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const PasteImportPage()),
-      );
-      return;
-    }
-    final guide = await CreateGuideDialog.show(context);
-    if (guide != null && mounted) {
-      final provider = context.read<GuideProvider>();
-      final createdGuide = await provider.createGuide(guide);
-      if (createdGuide != null && mounted) {
-        AppToast.success(context, message: '攻略创建成功');
-        // 创建成功后跳转到详情页，方便用户立即添加行程
-        context.push('/guide/${createdGuide.objectId}');
-      } else if (mounted) {
-        AppToast.error(context, message: '创建失败，请重试');
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     // 监听 AuthProvider 变化
@@ -173,14 +125,19 @@ class _MainPageState extends State<MainPage> {
         children: [
           GlassNavBar(
             height: 64.h,
-            centerGapWidth: 56.w,
+            centerGapWidth: 0, // 无中央加号（用户反馈突兀，双端一致去掉）
             currentIndex: _currentIndex,
             onTap: _onTabChanged,
             tabs: const [
               GlassNavTab(
                 icon: CupertinoIcons.map,
                 activeIcon: CupertinoIcons.map_fill,
-                label: '首页',
+                label: '攻略',
+              ),
+              GlassNavTab(
+                icon: CupertinoIcons.placemark,
+                activeIcon: CupertinoIcons.placemark_fill,
+                label: '足迹',
               ),
               GlassNavTab(
                 icon: CupertinoIcons.person,
@@ -189,76 +146,9 @@ class _MainPageState extends State<MainPage> {
               ),
             ],
           ),
-          Positioned.fill(
-            child: Center(child: _buildCreateButton()),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildCreateButton() {
-    return _CreateButton(onTap: _onCreateTap);
-  }
-}
-
-/// 中央创建钮：视觉 36 圆（与胶囊内 25 图标协调，不再 48 大圆抢眼），
-/// 命中区 48×48（≥44），按压缩小 + tint 加深作反馈，尊重 reduce motion。
-class _CreateButton extends StatefulWidget {
-  const _CreateButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  State<_CreateButton> createState() => _CreateButtonState();
-}
-
-class _CreateButtonState extends State<_CreateButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    return Semantics(
-      button: true,
-      label: '新建攻略',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        child: SizedBox(
-          width: 48.w,
-          height: 48.w,
-          child: Center(
-            child: AnimatedScale(
-              scale: _pressed && !disableAnimations ? 0.9 : 1,
-              duration: disableAnimations
-                  ? Duration.zero
-                  : const Duration(milliseconds: 120),
-              curve: Curves.easeOut,
-              child: AnimatedContainer(
-                duration: disableAnimations
-                    ? Duration.zero
-                    : const Duration(milliseconds: 120),
-                width: 36.w,
-                height: 36.w,
-                decoration: BoxDecoration(
-                  color: _pressed ? t.buttonTintStrong : t.buttonTint,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  CupertinoIcons.plus,
-                  color: t.buttonForeground,
-                  size: 19.sp,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

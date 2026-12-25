@@ -2,7 +2,10 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'dart:io' show Platform;
+
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/card_item.dart';
 import '../../models/guide.dart';
@@ -181,6 +184,32 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
     if (mounted) AppToast.success(context, message: '坐标已复制，可粘贴到导航 app');
   }
 
+  /// 一键导航：调起系统地图（规格：不复制坐标为默认路径）。
+  /// 存储坐标为 GCJ-02：高德/苹果地图直接可用；失败回退复制坐标。
+  Future<void> _navigate(CardItem card) async {
+    if (!card.hasLocation) return;
+    final lat = card.latitude!;
+    final lng = card.longitude!;
+    final name = Uri.encodeComponent(card.locationName);
+    final candidates = <Uri>[
+      if (Platform.isIOS)
+        Uri.parse('https://maps.apple.com/?daddr=$lat,$lng&q=$name'),
+      Uri.parse(
+          'amapuri://route/plan/?dlat=$lat&dlon=$lng&dname=$name&dev=0&t=0'),
+      if (Platform.isAndroid)
+        Uri.parse('geo:$lat,$lng?q=$lat,$lng($name)'),
+      Uri.parse('https://maps.apple.com/?daddr=$lat,$lng&q=$name'),
+    ];
+    for (final uri in candidates) {
+      try {
+        if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+          return;
+        }
+      } catch (_) {}
+    }
+    await _copyCoordinates(card);
+  }
+
   void _openMap(CardItem card) {
     Navigator.push(
       context,
@@ -338,6 +367,16 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                   ),
                 ),
                 if (next.hasLocation)
+                  FilledButton.icon(
+                    onPressed: () => _navigate(next),
+                    icon: const Icon(CupertinoIcons.location_fill, size: 16),
+                    label: const Text('一键导航'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: context.tokens.buttonTintStrong,
+                      foregroundColor: context.tokens.buttonForeground,
+                    ),
+                  ),
+                if (next.hasLocation)
                   OutlinedButton.icon(
                     onPressed: () => _openMap(next),
                     icon: const Icon(CupertinoIcons.map, size: 16),
@@ -412,7 +451,7 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
                     if (card.time != null) card.time!,
                     card.type.displayName,
                     if (card.estimatedCost != null)
-                      '预计 ${formatMoney(card.estimatedCost!)}',
+                      '预计 ${card.estimatedCostAuto ? '约' : ''}${formatMoney(card.estimatedCost!)}',
                     if (!card.hasLocation) '无坐标',
                     if (skipped) '已跳过',
                   ].join(' · '),
@@ -431,10 +470,10 @@ class _TodayCopilotPageState extends State<TodayCopilotPage> {
             ),
           if (card.hasLocation)
             IconButton(
-              onPressed: () => _copyCoordinates(card),
-              icon: Icon(CupertinoIcons.doc_on_doc,
-                  size: 18.sp, color: context.tokens.inkSecondary),
-              tooltip: '复制导航坐标',
+              onPressed: () => _navigate(card),
+              icon: Icon(CupertinoIcons.location_fill,
+                  size: 18.sp, color: context.tokens.primary),
+              tooltip: '一键导航',
             ),
         ],
       ),
