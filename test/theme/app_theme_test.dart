@@ -45,7 +45,9 @@ void main() {
       expect(shape.borderRadius, BorderRadius.circular(999));
       expect(theme.bottomNavigationBarTheme.selectedItemColor,
           AppTokens.light.primary);
-      expect(theme.chipTheme.selectedColor, AppTokens.light.primaryContainer);
+      // 选中态玻璃观感：半透明主色容器（液态玻璃轮）。
+      expect(theme.chipTheme.selectedColor,
+          AppTokens.light.primaryContainer.withValues(alpha: 0.78));
     });
   });
 }

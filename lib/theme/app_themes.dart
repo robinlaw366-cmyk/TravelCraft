@@ -175,14 +175,20 @@ class AppThemes {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: t.card,
-        selectedColor: t.primaryContainer,
+        // 选中态玻璃观感：半透明主色容器 + 高光描边。不逐 chip 开
+        // BackdropFilter（一排 chip 逐个模糊违反单屏受控）；
+        // chip 位于玻璃工具栏内时天然共享其 backdrop。
+        backgroundColor: t.card.withValues(alpha: 0.72),
+        selectedColor: t.primaryContainer.withValues(alpha: 0.78),
         disabledColor: t.backgroundAlt,
         checkmarkColor: t.primaryDeep,
         labelStyle: TextStyle(color: t.ink, fontSize: 13),
         secondaryLabelStyle:
             TextStyle(color: t.onPrimaryContainer, fontSize: 13),
-        side: BorderSide(color: t.outline),
+        side: BorderSide(
+            color: t.isDark
+                ? Colors.white.withValues(alpha: 0.22)
+                : Colors.white.withValues(alpha: 0.75)),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),

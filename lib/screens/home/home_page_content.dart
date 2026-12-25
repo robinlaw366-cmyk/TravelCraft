@@ -22,6 +22,7 @@ import '../guide/paste_import_page.dart';
 import 'dart:io';
 import '../../theme/app_tokens.dart';
 import '../../widgets/ui/map_ambience_background.dart';
+import '../../widgets/ui/glass_surface.dart';
 
 /// 首页内容 (不含 Scaffold，用于嵌入 MainPage)
 class HomePageContent extends StatefulWidget {
@@ -266,28 +267,27 @@ class _HomePageContentState extends State<HomePageContent>
   }
 
   Widget _buildSearchBar(bool isDark) {
+    // 搜索框属导航层：玻璃胶囊（plain 底图预设）。
     return Container(
       margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
-      padding: EdgeInsets.symmetric(horizontal: 12.w),
-      decoration: BoxDecoration(
-        color: context.tokens.card,
+      child: GlassSurface(
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: context.tokens.outline),
-      ),
-      child: TextField(
-        autofocus: true,
-        onChanged: (value) => setState(() => _searchQuery = value),
-        style: TextStyle(
-          fontSize: 14.sp,
-          color: context.tokens.ink,
-        ),
-        decoration: InputDecoration(
-          icon: Icon(Icons.search_rounded,
-              size: 20.sp, color: context.tokens.inkSecondary),
-          hintText: '搜索攻略标题或目的地',
-          hintStyle:
-              TextStyle(fontSize: 14.sp, color: context.tokens.inkSecondary),
-          border: InputBorder.none,
+        padding: EdgeInsets.symmetric(horizontal: 12.w),
+        child: TextField(
+          autofocus: true,
+          onChanged: (value) => setState(() => _searchQuery = value),
+          style: TextStyle(
+            fontSize: 14.sp,
+            color: context.tokens.ink,
+          ),
+          decoration: InputDecoration(
+            icon: Icon(Icons.search_rounded,
+                size: 20.sp, color: context.tokens.inkSecondary),
+            hintText: '搜索攻略标题或目的地',
+            hintStyle:
+                TextStyle(fontSize: 14.sp, color: context.tokens.inkSecondary),
+            border: InputBorder.none,
+          ),
         ),
       ),
     );

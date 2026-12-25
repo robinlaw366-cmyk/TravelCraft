@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../providers/guide_provider.dart';
-import '../../theme/design_tokens.dart';
 import '../../widgets/common/create_guide_dialog.dart';
 import '../../widgets/ui/glass_surface.dart';
 import '../guide/paste_import_page.dart';
@@ -68,10 +67,7 @@ class _MainPageState extends State<MainPage> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-        ),
+      builder: (context) => GlassDialog(
         title: Row(
           children: [
             Icon(Icons.info_outline, color: context.tokens.primary),
@@ -98,21 +94,16 @@ class _MainPageState extends State<MainPage> {
   }
 
   void _onTabChanged(int index) {
-    if (index == 1) return; // 中间按钮不切换 Tab
-    // 触觉反馈
     HapticFeedback.lightImpact();
-    setState(() {
-      // 映射: 首页=0, 我的(显示index=2)=1
-      _currentIndex = index == 0 ? 0 : 1;
-    });
+    setState(() => _currentIndex = index);
   }
 
   void _onCreateTap() async {
     HapticFeedback.mediumImpact();
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showGlassModalBottomSheet<String>(
       context: context,
-      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -171,132 +162,75 @@ class _MainPageState extends State<MainPage> {
   }
 
   Widget _buildGlassNavigationBar() {
-    // 液态玻璃悬浮底栏：导航层专用，档位在设置页可切换。
-    return Container(
-      height: 80.h,
-      margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          GlassSurface(
-            borderRadius: BorderRadius.circular(28.r),
-            child: SizedBox(
+    // 液态玻璃悬浮底栏：选中胶囊弹性滑动；与创建按钮玻璃环同属一个
+    // BackdropGroup，共享一次 backdrop 采样。
+    return BackdropGroup(
+      child: Container(
+        height: 80.h,
+        margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            GlassNavBar(
               height: 80.h,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildTabItem(
-                    icon: Icons.map_outlined,
-                    activeIcon: Icons.map,
-                    label: '首页',
-                    index: 0,
-                  ),
-                  SizedBox(width: 80.w),
-                  _buildTabItem(
-                    icon: Icons.person_outline,
-                    activeIcon: Icons.person,
-                    label: '我的',
-                    index: 2,
-                  ),
-                ],
-              ),
+              centerGapWidth: 80.w,
+              currentIndex: _currentIndex,
+              onTap: _onTabChanged,
+              tabs: const [
+                GlassNavTab(
+                  icon: Icons.map_outlined,
+                  activeIcon: Icons.map,
+                  label: '首页',
+                ),
+                GlassNavTab(
+                  icon: Icons.person_outline,
+                  activeIcon: Icons.person,
+                  label: '我的',
+                ),
+              ],
             ),
-          ),
-          Positioned(
-            top: -20.h,
-            left: 0,
-            right: 0,
-            child: Center(child: _buildCreateButton()),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCreateButton() {
-    return Semantics(
-      button: true,
-      label: '新建攻略',
-      child: GestureDetector(
-        onTap: _onCreateTap,
-        child: Container(
-          width: 56.w,
-          height: 56.w,
-          decoration: BoxDecoration(
-            gradient: context.tokens.primaryGradient,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: context.tokens.primary.withValues(alpha: 0.4),
-                blurRadius: 12,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Icon(
-            Icons.add_rounded,
-            color: Colors.white,
-            size: 32.sp,
-          ),
+            Positioned(
+              top: -20.h,
+              left: 0,
+              right: 0,
+              child: Center(child: _buildCreateButton()),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildTabItem({
-    required IconData icon,
-    required IconData activeIcon,
-    required String label,
-    required int index,
-  }) {
-    // 映射显示索引到实际索引: 首页(0)->0, 我的(2)->1
-    final actualIndex = index == 0 ? 0 : 1;
-    final isSelected = _currentIndex == actualIndex;
-    final color =
-        isSelected ? context.tokens.primary : context.tokens.inkSecondary;
-
+  Widget _buildCreateButton() {
+    // FAB 角色：外层玻璃圆环 + 内层主色渐变圆（保品牌色与白图标对比度）。
     return Semantics(
       button: true,
-      selected: isSelected,
-      label: label,
+      label: '新建攻略',
       child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _onTabChanged(index),
-        child: Container(
-          width: 80.w,
-          padding: EdgeInsets.symmetric(vertical: 8.h),
-          margin: EdgeInsets.symmetric(vertical: 10.h),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? context.tokens.primaryContainer.withValues(alpha: 0.75)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // 图标
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: Icon(
-                  isSelected ? activeIcon : icon,
-                  key: ValueKey(isSelected),
-                  color: color,
-                  size: 24.sp,
+        onTap: _onCreateTap,
+        child: GlassSurface(
+          borderRadius: BorderRadius.circular(999),
+          backdrop: GlassBackdrop.map,
+          padding: EdgeInsets.all(5.w),
+          child: Container(
+            width: 56.w,
+            height: 56.w,
+            decoration: BoxDecoration(
+              gradient: context.tokens.primaryGradient,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: context.tokens.primary.withValues(alpha: 0.4),
+                  blurRadius: 12,
+                  offset: const Offset(0, 6),
                 ),
-              ),
-              SizedBox(height: 4.h),
-              // 标签
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
-                style: TextStyle(
-                  fontSize: isSelected ? 12.sp : 11.sp,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                  color: color,
-                ),
-                child: Text(label),
-              ),
-            ],
+              ],
+            ),
+            child: Icon(
+              Icons.add_rounded,
+              color: Colors.white,
+              size: 32.sp,
+            ),
           ),
         ),
       ),

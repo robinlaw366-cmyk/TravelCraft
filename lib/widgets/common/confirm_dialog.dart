@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../ui/glass_surface.dart';
+
 class ConfirmDialog extends StatelessWidget {
   final String title;
   final String content;
@@ -38,7 +40,7 @@ class ConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return GlassDialog(
       title: Text(title),
       content: Text(content),
       actions: [

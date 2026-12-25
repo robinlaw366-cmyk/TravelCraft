@@ -41,6 +41,8 @@ import 'package:travelcraft/services/weather_service.dart';
 import 'package:travelcraft/utils/route_optimizer.dart';
 import 'package:travelcraft/widgets/guide/route_optimize_dialog.dart';
 import 'package:travelcraft/widgets/ui/map_ambience_background.dart';
+import 'package:travelcraft/theme/app_tokens.dart';
+import 'package:travelcraft/widgets/ui/glass_surface.dart';
 import 'package:travelcraft/screens/home/inbox_page.dart';
 import 'package:travelcraft/screens/guide/aa_page.dart';
 import 'package:travelcraft/services/fragment_store.dart';
@@ -854,4 +856,471 @@ void main() {
     while (tester.takeException() != null) {}
     await _capture(tester, key, '29-share-image.png');
   });
+  // ---- 液态玻璃质感增强（30–35）：繁忙彩色底衬托透明感 ----
+
+  testWidgets('30 新材质底栏（繁忙底）', (tester) async {
+    final key = await _pumpPage(tester, const _GlassScene30());
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '30-liquid-glass-nav.png');
+  });
+
+  testWidgets('31 地图繁忙背景玻璃控件', (tester) async {
+    final key = await _pumpPage(tester, const _GlassScene31());
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '31-liquid-glass-map.png');
+  });
+
+  testWidgets('32 玻璃弹窗与对话框', (tester) async {
+    final key = await _pumpPage(tester, const _GlassScene32());
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '32-liquid-glass-overlays.png');
+  });
+
+  testWidgets('33 深色液态玻璃', (tester) async {
+    final key = await _pumpPage(tester, const _GlassScene30(), dark: true);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '33-liquid-glass-dark.png');
+  });
+
+  testWidgets('34 设置页繁忙背景预览', (tester) async {
+    final key = await _pumpPage(tester, const SettingsPage());
+    await tester.drag(find.byType(ListView), const Offset(0, -420));
+    await tester.pump(const Duration(milliseconds: 600));
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '34-liquid-glass-settings.png');
+  });
+
+  testWidgets('35 新旧材质对比', (tester) async {
+    final key = await _pumpPage(tester, const _GlassScene35());
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '35-liquid-glass-compare.png');
+  });
+}
+
+/// 繁忙彩色底：地图色块 + 渐变照片占位 + 路线 + 文字行，
+/// 衬托玻璃透明/模糊/饱和度。
+class _BusyBackdrop extends StatelessWidget {
+  const _BusyBackdrop();
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Stack(
+      children: [
+        Positioned.fill(child: ColoredBox(color: t.mapLand)),
+        Positioned(
+          left: 0,
+          top: 0,
+          width: 210,
+          height: 300,
+          child: ColoredBox(color: t.mapWater),
+        ),
+        Positioned(
+          right: 0,
+          top: 180,
+          width: 190,
+          height: 320,
+          child: ColoredBox(color: t.mapPark),
+        ),
+        Positioned(
+          left: 24,
+          top: 330,
+          width: 150,
+          height: 150,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [t.accent, t.mapSand],
+              ),
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 30,
+          top: 90,
+          child: Container(
+            width: 90,
+            height: 90,
+            decoration: BoxDecoration(color: t.mapSand, shape: BoxShape.circle),
+          ),
+        ),
+        Positioned(
+          left: 130,
+          top: 520,
+          width: 200,
+          height: 130,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [t.primary, t.mapWater],
+              ),
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+        ),
+        for (var i = 0; i < 6; i++)
+          Positioned(
+            left: 24,
+            top: 120.0 + i * 110,
+            child: Text(
+              '洱海环线 · 第 ${i + 1} 站 喜洲古镇',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: t.ink.withValues(alpha: 0.75),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _GlassScene30 extends StatelessWidget {
+  const _GlassScene30();
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Scaffold(
+      body: BackdropGroup(
+        child: Stack(
+          children: [
+            const Positioned.fill(child: _BusyBackdrop()),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 28,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  GlassNavBar(
+                    currentIndex: 0,
+                    onTap: (_) {},
+                    tabs: const [
+                      GlassNavTab(
+                          icon: Icons.map_outlined,
+                          activeIcon: Icons.map,
+                          label: '首页'),
+                      GlassNavTab(
+                          icon: Icons.person_outline,
+                          activeIcon: Icons.person,
+                          label: '我的'),
+                    ],
+                  ),
+                  Positioned(
+                    top: -20,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: GlassSurface(
+                        borderRadius: BorderRadius.circular(999),
+                        backdrop: GlassBackdrop.map,
+                        padding: const EdgeInsets.all(5),
+                        child: Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            gradient: t.primaryGradient,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.add_rounded,
+                              color: Colors.white, size: 32),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassScene31 extends StatelessWidget {
+  const _GlassScene31();
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Scaffold(
+      body: BackdropGroup(
+        child: Stack(
+          children: [
+            const Positioned.fill(child: _BusyBackdrop()),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: GlassSurface(
+                borderRadius:
+                    const BorderRadius.vertical(bottom: Radius.circular(20)),
+                backdrop: GlassBackdrop.map,
+                child: SafeArea(
+                  bottom: false,
+                  child: SizedBox(
+                    height: 56,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 12),
+                        Icon(Icons.arrow_back_ios_new, color: t.ink, size: 20),
+                        const SizedBox(width: 8),
+                        Text('选择位置',
+                            style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                color: t.ink)),
+                        const Spacer(),
+                        Text('确定',
+                            style: TextStyle(fontSize: 16, color: t.primary)),
+                        const SizedBox(width: 16),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 130,
+              child: GlassSurface(
+                borderRadius: BorderRadius.circular(999),
+                backdrop: GlassBackdrop.map,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SizedBox(
+                  height: 52,
+                  child: Row(
+                    children: [
+                      Icon(Icons.search, color: t.inkSecondary),
+                      const SizedBox(width: 8),
+                      Text('搜索地点（输入后点搜索）', style: TextStyle(color: t.inkHint)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 16,
+              top: 210,
+              child: GlassIconButton(
+                icon: Icons.my_location_rounded,
+                onTap: () {},
+              ),
+            ),
+            Positioned(
+              left: 16,
+              top: 210,
+              child: Row(
+                children: [
+                  FilterChip(
+                    label: const Text('景点'),
+                    selected: true,
+                    onSelected: (_) {},
+                  ),
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    label: const Text('美食'),
+                    selected: false,
+                    onSelected: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassScene32 extends StatelessWidget {
+  const _GlassScene32();
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Scaffold(
+      body: Stack(
+        children: [
+          const Positioned.fill(child: _BusyBackdrop()),
+          Positioned.fill(
+              child: ColoredBox(color: t.scrim.withValues(alpha: 0.35))),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: GlassSurface(
+                borderRadius: BorderRadius.circular(28),
+                density: 0.5,
+                padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('删除这篇攻略？',
+                        style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: t.ink)),
+                    const SizedBox(height: 12),
+                    Text('删除后无法恢复，行程卡片会一并移除。',
+                        style: TextStyle(fontSize: 14, color: t.inkSecondary)),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(onPressed: () {}, child: const Text('取消')),
+                        TextButton(
+                          onPressed: () {},
+                          style: TextButton.styleFrom(foregroundColor: t.error),
+                          child: const Text('删除'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 12,
+            child: GlassSurface(
+              borderRadius: BorderRadius.circular(28),
+              density: 0.45,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4.5,
+                    margin: const EdgeInsets.only(top: 10, bottom: 4),
+                    decoration: BoxDecoration(
+                      color: t.inkHint.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.add_circle_outline_rounded),
+                    title: const Text('新建攻略'),
+                    subtitle: const Text('手动填写标题、目的地和日期'),
+                    onTap: () {},
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.content_paste_rounded),
+                    title: const Text('粘贴导入'),
+                    subtitle: const Text('把笔记或聊天记录粘贴进来，自动抽地点'),
+                    onTap: () {},
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GlassScene35 extends StatelessWidget {
+  const _GlassScene35();
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    Widget label(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: t.card.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(text,
+                style: TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w700, color: t.ink)),
+          ),
+        );
+    Widget barContent(String text) => SizedBox(
+          height: 56,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              Icon(Icons.map, color: t.primary),
+              Text(text,
+                  style: TextStyle(fontWeight: FontWeight.w600, color: t.ink)),
+              Icon(Icons.person_outline, color: t.ink),
+            ],
+          ),
+        );
+    return Scaffold(
+      body: Stack(
+        children: [
+          const Positioned.fill(child: _BusyBackdrop()),
+          SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                label('旧材质：blur 16 + 固定 alpha + 1px 高光线'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: BackdropFilter(
+                      filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.52),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.7)),
+                        ),
+                        child: barContent('旧材质'),
+                      ),
+                    ),
+                  ),
+                ),
+                label('新材质：折射亮线 + 镜面带 + squircle'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: GlassSurface(
+                    borderRadius: BorderRadius.circular(24),
+                    backdrop: GlassBackdrop.map,
+                    child: barContent('液态玻璃'),
+                  ),
+                ),
+                label('毛玻璃档 / 不透明档'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GlassSurface(
+                          mode: GlassMode.frosted,
+                          borderRadius: BorderRadius.circular(24),
+                          backdrop: GlassBackdrop.map,
+                          child: barContent('毛玻璃'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GlassSurface(
+                          mode: GlassMode.opaque,
+                          borderRadius: BorderRadius.circular(24),
+                          child: barContent('不透明'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
