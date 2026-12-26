@@ -31,6 +31,12 @@ class JournalBookStore {
         _key, jsonEncode(books.map((b) => b.toMap()).toList()));
   }
 
+  Future<void> delete(String id) async {
+    final books = await load()
+      ..removeWhere((b) => b.id == id);
+    await saveAll(books);
+  }
+
   Future<void> upsert(JournalBook book) async {
     final books = await load();
     final i = books.indexWhere((b) => b.id == book.id);
@@ -158,6 +164,53 @@ class JournalBookStore {
             width: 0.8,
             z: 2,
           ),
+        ]),
+      ],
+    );
+  }
+
+  /// 示例本：首次使用先看一本编好的，30 秒理解玩法，可删可改。
+  static JournalBook exampleBook() {
+    final now = DateTime.now();
+    CanvasElement el(
+            CanvasElementType t, String c, double x, double y, double w, int z,
+            {double r = 0, int seed = 0}) =>
+        CanvasElement(
+            id: 'el-${_uuid.v4()}',
+            type: t,
+            content: c,
+            x: x,
+            y: y,
+            width: w,
+            rotation: r,
+            z: z,
+            colorSeed: seed);
+    return JournalBook(
+      id: 'book-${_uuid.v4()}',
+      title: '示例 · 大理三日',
+      destination: '大理',
+      updatedAt: now,
+      coverSeed: 1,
+      pages: [
+        JournalPage(
+            id: 'page-${_uuid.v4()}',
+            date: now,
+            weather: '晴 · 22°',
+            elements: [
+              el(CanvasElementType.photo, '', 0.5, 0.34, 0.8, 1,
+                  r: -0.02, seed: 1),
+              el(CanvasElementType.text, '洱海边的风', 0.5, 0.68, 0.8, 2),
+              el(CanvasElementType.tag, '想再去', 0.3, 0.82, 0.32, 3, r: -0.06),
+              el(CanvasElementType.weather, '晴 · 22°', 0.72, 0.82, 0.34, 3),
+              el(CanvasElementType.sticker, 'star', 0.84, 0.16, 0.18, 4),
+            ]),
+        JournalPage(id: 'page-${_uuid.v4()}', date: now, elements: [
+          el(CanvasElementType.photo, '', 0.42, 0.36, 0.66, 1,
+              r: 0.03, seed: 3),
+          el(CanvasElementType.text, '喜洲粑粑，好吃绝了', 0.5, 0.7, 0.84, 2),
+          el(CanvasElementType.tag, '好吃', 0.28, 0.84, 0.3, 3,
+              r: -0.05, seed: 2),
+          el(CanvasElementType.tag, '糗事', 0.62, 0.84, 0.3, 3, r: 0.04, seed: 4),
         ]),
       ],
     );

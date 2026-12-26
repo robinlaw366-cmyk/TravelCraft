@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travelcraft/models/journal_book.dart';
+import 'package:travelcraft/screens/journal/journal_screens.dart';
+import 'package:travelcraft/services/journal_book_store.dart';
+import 'package:travelcraft/theme/app_themes.dart';
+
+JournalBook _book() => JournalBook(
+      id: 'b1',
+      title: '大理三日',
+      destination: '大理',
+      updatedAt: DateTime(2026, 12, 26),
+      pages: [
+        const JournalPage(id: 'p1', elements: [
+          CanvasElement(
+              id: 'e1',
+              type: CanvasElementType.text,
+              content: '洱海边的风',
+              x: 0.5,
+              y: 0.5),
+        ]),
+        const JournalPage(id: 'p2', elements: [
+          CanvasElement(
+              id: 'e2',
+              type: CanvasElementType.tag,
+              content: '踩坑',
+              x: 0.5,
+              y: 0.5),
+          CanvasElement(
+              id: 'e3',
+              type: CanvasElementType.text,
+              content: '排队两小时',
+              x: 0.5,
+              y: 0.7),
+        ]),
+      ],
+    );
+
+Widget _wrap(Widget child) => MaterialApp(
+      theme: AppThemes.lightTheme,
+      home: child,
+    );
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('首次使用空书架：选照片第一页/示例/空白三入口', (tester) async {
+    await tester.pumpWidget(_wrap(const BookshelfPage(initialBooks: [])));
+    await tester.pump();
+    expect(find.text('选照片做第一页'), findsOneWidget);
+    expect(find.text('先看示例'), findsOneWidget);
+    expect(find.text('建空白本'), findsOneWidget);
+  });
+
+  testWidgets('新本子免填表：点一下直接进编排', (tester) async {
+    await tester.pumpWidget(_wrap(BookshelfPage(initialBooks: [_book()])));
+    await tester.pump();
+    await tester.tap(find.text('新本子'));
+    await tester.pumpAndSettle();
+    expect(find.text('新的手账本'), findsNothing); // 无填表弹窗
+    expect(find.text('加东西'), findsOneWidget); // 已在编排态
+  });
+
+  testWidgets('搜索找旧页并定位到那一页', (tester) async {
+    await tester.pumpWidget(_wrap(BookshelfPage(initialBooks: [_book()])));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, '踩坑');
+    await tester.pump();
+    expect(find.text('找到的页'), findsOneWidget);
+    await tester.tap(find.text('大理三日').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('P.2 / 2'), findsWidgets);
+  });
+
+  testWidgets('示例本可生成且有两页', (tester) async {
+    final book = JournalBookStore.exampleBook();
+    expect(book.pages.length, 2);
+    expect(book.allTags, contains('好吃'));
+  });
+}

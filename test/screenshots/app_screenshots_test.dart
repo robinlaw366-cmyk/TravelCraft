@@ -278,7 +278,8 @@ void main() {
   });
 
   testWidgets('50 我的（无旧工具入口）', (tester) async {
-    final key = await _pumpPage(tester, const Scaffold(body: ProfilePageContent()));
+    final key =
+        await _pumpPage(tester, const Scaffold(body: ProfilePageContent()));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('我的'), findsWidgets);
     expect(find.text('幕后工具 · 旧攻略功能都在这里'), findsNothing);
@@ -287,6 +288,24 @@ void main() {
     expect(find.text('登录并云端同步'), findsNothing);
     while (tester.takeException() != null) {}
     await _capture(tester, key, '50-profile-journal-only.png');
+  });
+
+  testWidgets('52 首次使用空书架', (tester) async {
+    final key = await _pumpPage(tester, const BookshelfPage(initialBooks: []));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('选照片做第一页'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '52-journal-first-use.png');
+  });
+
+  testWidgets('53 搜索找旧页', (tester) async {
+    final key =
+        await _pumpPage(tester, BookshelfPage(initialBooks: _fakeBooks()));
+    await tester.enterText(find.byType(TextField).first, '大理');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('找到的页'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '53-journal-search.png');
   });
 
   testWidgets('51 主页面三 tab', (tester) async {

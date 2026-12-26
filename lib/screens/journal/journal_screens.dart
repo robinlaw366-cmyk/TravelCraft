@@ -19,6 +19,26 @@ import 'journal_canvas.dart';
 
 const _uuid = Uuid();
 
+/// 统一反馈语言：暖纸底 + 墨字 + 可选撤销，成功/失败/提示同一副面孔。
+void _paperSnack(BuildContext context, String message, {VoidCallback? onUndo}) {
+  final p = context.paper;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(message, style: TextStyle(color: p.inkWarm)),
+      backgroundColor: p.paperCard,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PaperRadius.card),
+        side: BorderSide(color: p.hairlineWarm, width: 0.8),
+      ),
+      action: onUndo == null
+          ? null
+          : SnackBarAction(
+              label: '撤销', textColor: p.terracotta, onPressed: onUndo),
+    ));
+}
+
 /// 书架首屏：最近几页 + 手账本列表。工具功能退幕后。
 class BookshelfPage extends StatefulWidget {
   final List<JournalBook>? initialBooks; // 截图/测试注入
@@ -30,6 +50,7 @@ class BookshelfPage extends StatefulWidget {
 class _BookshelfPageState extends State<BookshelfPage> {
   List<JournalBook> _books = [];
   bool _loading = true;
+  String _query = '';
 
   @override
   void initState() {
@@ -53,32 +74,91 @@ class _BookshelfPageState extends State<BookshelfPage> {
     });
   }
 
+  /// 新本子免填表：点一下就建好打开，名字事后长按改。
   Future<void> _newBook() async {
-    final controller = TextEditingController();
-    final title = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('新的手账本'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: '比如：大理三日'),
+    final now = DateTime.now();
+    final book = JournalBookStore.newBook('${now.month}月${now.day}日的手账', '');
+    await JournalBookStore().upsert(book);
+    if (!mounted) return;
+    setState(() => _books = [book, ..._books]);
+    _open(book, editing: true);
+  }
+
+  /// 首次使用 30 秒第一页：选照片 → 自动成页 → 直接进编排。
+  Future<void> _firstPageFromPhotos() async {
+    final picked = await ImagePicker().pickMultiImage();
+    if (picked.isEmpty || !mounted) return;
+    final now = DateTime.now();
+    final elements = arrangeCollage([
+      for (var i = 0; i < picked.length; i++)
+        CanvasElement(
+          id: 'el-${_uuid.v4()}',
+          type: CanvasElementType.photo,
+          content: picked[i].path,
+          x: 0.5,
+          y: 0.5,
+          width: 0.66,
+          z: i + 1,
+          colorSeed: i % 6,
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(c), child: const Text('取消')),
-          TextButton(
-              onPressed: () => Navigator.pop(c, controller.text.trim()),
-              child: const Text('创建')),
-        ],
-      ),
+    ]);
+    final book = JournalBook(
+      id: 'book-${_uuid.v4()}',
+      title: '${now.month}月${now.day}日的手账',
+      destination: '',
+      updatedAt: now,
+      coverSeed: now.millisecondsSinceEpoch % 6,
+      pages: [
+        JournalPage(id: 'page-${_uuid.v4()}', date: now, elements: elements),
+      ],
     );
-    if (title == null) return;
-    final book = JournalBookStore.newBook(title, '');
+    await JournalBookStore().upsert(book);
+    if (!mounted) return;
+    setState(() => _books = [book, ..._books]);
+    _open(book, editing: true);
+  }
+
+  Future<void> _openExample() async {
+    final book = JournalBookStore.exampleBook();
     await JournalBookStore().upsert(book);
     if (!mounted) return;
     setState(() => _books = [book, ..._books]);
     _open(book);
+  }
+
+  Future<void> _bookMenu(JournalBook book) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.paper.paperCard,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(CupertinoIcons.pencil),
+            title: const Text('改个名字'),
+            onTap: () {
+              Navigator.pop(c);
+              _rename(book);
+            },
+          ),
+          ListTile(
+            leading: const Icon(CupertinoIcons.trash),
+            title: const Text('删掉这本'),
+            subtitle: const Text('删了也能撤销'),
+            onTap: () async {
+              Navigator.pop(c);
+              await JournalBookStore().delete(book.id);
+              if (!mounted) return;
+              setState(
+                  () => _books = _books.where((b) => b.id != book.id).toList());
+              _paperSnack(context, '《${book.title}》已删掉', onUndo: () async {
+                await JournalBookStore().upsert(book);
+                if (mounted) setState(() => _books = [book, ..._books]);
+              });
+            },
+          ),
+        ]),
+      ),
+    );
   }
 
   Future<void> _rename(JournalBook book) async {
@@ -110,9 +190,14 @@ class _BookshelfPageState extends State<BookshelfPage> {
     }
   }
 
-  Future<void> _open(JournalBook book) async {
+  Future<void> _open(JournalBook book,
+      {int pageIndex = 0, bool editing = false}) async {
     final updated = await Navigator.of(context).push<JournalBook>(
-      MaterialPageRoute(builder: (_) => JournalBookPage(book: book)),
+      MaterialPageRoute(
+          builder: (_) => JournalBookPage(
+              book: book,
+              initialPageIndex: pageIndex,
+              initialEditing: editing)),
     );
     if (updated != null && mounted) {
       setState(() {
@@ -127,10 +212,25 @@ class _BookshelfPageState extends State<BookshelfPage> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final p = context.paper;
-    final recentPages = <(JournalBook, JournalPage)>[
+    final q = _query.trim();
+    bool matches(JournalBook b, JournalPage pg) =>
+        q.isEmpty ||
+        b.title.contains(q) ||
+        b.destination.contains(q) ||
+        pg.tags.any((t) => t.contains(q)) ||
+        pg.elements.any(
+            (e) => e.type != CanvasElementType.photo && e.content.contains(q));
+    final recentPages = <(JournalBook, JournalPage, int)>[
       for (final b in _books)
-        for (final pg in b.pages) (b, pg),
-    ].take(8).toList();
+        for (var i = b.pages.length - 1; i >= 0; i--)
+          if (matches(b, b.pages[i])) (b, b.pages[i], i),
+    ].take(q.isEmpty ? 8 : 30).toList();
+    final shownBooks = q.isEmpty
+        ? _books
+        : _books
+            .where((b) =>
+                b.pages.any((pg) => matches(b, pg)) || b.title.contains(q))
+            .toList();
     return Scaffold(
       backgroundColor: p.paper,
       body: SafeArea(
@@ -170,13 +270,46 @@ class _BookshelfPageState extends State<BookshelfPage> {
             const SizedBox(height: 12),
             Text('翻一翻最近几页，或者打开一本慢慢编。',
                 style: TextStyle(color: p.inkWarmSecondary)),
+            if (_books.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              TextField(
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  hintText: '找旧页：本子名、地点、tag、一句话',
+                  prefixIcon: const Icon(CupertinoIcons.search, size: 18),
+                  isDense: true,
+                  filled: true,
+                  fillColor: p.paperCard,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(PaperRadius.card),
+                    borderSide: BorderSide(color: p.hairlineWarm, width: 0.8),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(PaperRadius.card),
+                    borderSide: BorderSide(color: p.hairlineWarm, width: 0.8),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 32),
             if (_loading)
               const _PaperSkeleton()
             else if (_books.isEmpty)
-              _EmptyBooks(onNew: _newBook)
+              _EmptyBooks(
+                  onPhotos: _firstPageFromPhotos,
+                  onExample: _openExample,
+                  onNew: _newBook)
             else ...[
-              _ShelfSectionTitle(title: '最近几页', folio: 'RECENT PAGES'),
+              _ShelfSectionTitle(
+                  title: q.isEmpty ? '最近几页' : '找到的页',
+                  folio: q.isEmpty ? 'RECENT PAGES' : 'SEARCH'),
+              if (recentPages.isEmpty) ...[
+                const SizedBox(height: 16),
+                _EmptyPaper(
+                    icon: CupertinoIcons.search,
+                    title: '没找到「$q」',
+                    hint: '换个词试试，或者清掉搜索翻最近几页。'),
+              ],
               const SizedBox(height: 16),
               SizedBox(
                 height: 232,
@@ -186,15 +319,15 @@ class _BookshelfPageState extends State<BookshelfPage> {
                   itemCount: recentPages.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 18),
                   itemBuilder: (_, i) {
-                    final (book, page) = recentPages[i];
+                    final (book, page, pageIndex) = recentPages[i];
                     return _StaggerIn(
                       index: i,
                       child: _PolaroidPage(
                         book: book,
                         page: page,
-                        index: i,
-                        total: recentPages.length,
-                        onTap: () => _open(book),
+                        index: pageIndex,
+                        total: book.pages.length,
+                        onTap: () => _open(book, pageIndex: pageIndex),
                       ),
                     );
                   },
@@ -203,16 +336,17 @@ class _BookshelfPageState extends State<BookshelfPage> {
               const SizedBox(height: 40),
               _ShelfSectionTitle(title: '我的本子', folio: 'THE SHELF'),
               const SizedBox(height: 16),
-              for (var i = 0; i < _books.length; i++)
+              for (var i = 0; i < shownBooks.length; i++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 18),
                   child: _StaggerIn(
                     index: i,
                     child: _BookRow(
-                        book: _books[i],
+                        book: shownBooks[i],
                         index: i,
-                        onTap: () => _open(_books[i]),
-                        onLongPress: () => _rename(_books[i])),
+                        onTap: () => _open(shownBooks[i]),
+                        onLongPress: () => _bookMenu(shownBooks[i]),
+                        onMenu: () => _bookMenu(shownBooks[i])),
                   ),
                 ),
               // mostly empty：虚线空书位邀请，不填满卡片墙。
@@ -470,13 +604,16 @@ class _DashedBorderPainter extends CustomPainter {
 }
 
 class _EmptyBooks extends StatelessWidget {
+  final VoidCallback onPhotos;
+  final VoidCallback onExample;
   final VoidCallback onNew;
-  const _EmptyBooks({required this.onNew});
+  const _EmptyBooks(
+      {required this.onPhotos, required this.onExample, required this.onNew});
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
     return Padding(
-      padding: const EdgeInsets.only(top: 70),
+      padding: const EdgeInsets.only(top: 40),
       child: Column(children: [
         Icon(CupertinoIcons.book, size: 54, color: p.inkWarmSecondary),
         const SizedBox(height: 14),
@@ -484,10 +621,27 @@ class _EmptyBooks extends StatelessWidget {
             style: TextStyle(
                 fontSize: 18, fontWeight: FontWeight.w700, color: p.inkWarm)),
         const SizedBox(height: 6),
-        Text('建一本，把照片、tag 和贴纸编进去。',
-            style: TextStyle(color: p.inkWarmSecondary)),
-        const SizedBox(height: 18),
-        FilledButton(onPressed: onNew, child: const Text('建第一本')),
+        Text('选几张照片，机器替你编成第一页。\n30 秒就能做出一页。',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: p.inkWarmSecondary, height: 1.45)),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          onPressed: onPhotos,
+          icon: const Icon(CupertinoIcons.photo_on_rectangle, size: 18),
+          label: const Text('选照片做第一页'),
+          style: FilledButton.styleFrom(minimumSize: const Size(220, 52)),
+        ),
+        const SizedBox(height: 10),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          TextButton(
+              onPressed: onExample,
+              style: TextButton.styleFrom(minimumSize: const Size(120, 48)),
+              child: const Text('先看示例')),
+          TextButton(
+              onPressed: onNew,
+              style: TextButton.styleFrom(minimumSize: const Size(120, 48)),
+              child: const Text('建空白本')),
+        ]),
       ]),
     );
   }
@@ -500,11 +654,13 @@ class _BookRow extends StatelessWidget {
   final int index;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final VoidCallback? onMenu;
   const _BookRow(
       {required this.book,
       required this.index,
       required this.onTap,
-      this.onLongPress});
+      this.onLongPress,
+      this.onMenu});
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
@@ -610,10 +766,11 @@ class _BookRow extends StatelessWidget {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Icon(CupertinoIcons.chevron_right,
-                size: 18, color: p.inkWarmSecondary),
+          IconButton(
+            tooltip: '改名或删除',
+            icon: Icon(CupertinoIcons.ellipsis,
+                size: 20, color: p.inkWarmSecondary),
+            onPressed: onMenu,
           ),
         ]),
       ),
@@ -678,6 +835,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
   final _batchIds = <String>{};
   bool get _batchMode => _batchIds.isNotEmpty;
   final _controller = TextEditingController();
+  final _inputFocus = FocusNode();
 
   @override
   void initState() {
@@ -702,6 +860,20 @@ class _MaterialsPageState extends State<MaterialsPage> {
     await _load();
   }
 
+  Future<void> _deleteFragment(Fragment f) async {
+    final before = List<Fragment>.of(_fragments);
+    await FragmentStore().remove(f.id);
+    if (!mounted) return;
+    setState(() {
+      _fragments = _fragments.where((x) => x.id != f.id).toList();
+      _batchIds.remove(f.id);
+    });
+    _paperSnack(context, '这条素材已删掉', onUndo: () async {
+      await FragmentStore().replaceAll(before);
+      if (mounted) setState(() => _fragments = before);
+    });
+  }
+
   /// 编入前选目标本与目标页（默认最近本最近页，一步确认）。
   Future<void> _weaveIn(Fragment f) => _weaveMany([f]);
 
@@ -711,8 +883,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
     final books = await store.load();
     if (!mounted) return;
     if (books.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('先建一本手账，再把素材编进去')));
+      _paperSnack(context, '先建一本手账，再把素材编进去');
       return;
     }
     var book = books.first;
@@ -803,12 +974,13 @@ class _MaterialsPageState extends State<MaterialsPage> {
                   ? page.copyWith(elements: elements)
                   : book.pages[i],
           ];
+    final before = book;
     await store.upsert(book.copyWith(pages: pages, updatedAt: DateTime.now()));
     if (!mounted) return;
     setState(() => _batchIds.clear());
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content:
-            Text('${frags.length} 件素材已编入《${book.title}》第 ${pageIndex + 1} 页')));
+    _paperSnack(
+        context, '${frags.length} 件素材已编入《${book.title}》第 ${pageIndex + 1} 页',
+        onUndo: () => store.upsert(before));
   }
 
   @override
@@ -868,8 +1040,14 @@ class _MaterialsPageState extends State<MaterialsPage> {
                 if (shown.isEmpty)
                   _EmptyPaper(
                       icon: CupertinoIcons.square_stack_3d_up,
-                      title: '素材盘还空着',
-                      hint: '在下面记一句，拍立得和便签会慢慢堆起来。'),
+                      title: _filterTag == null ? '素材盘还空着' : '这个 tag 下还没有素材',
+                      hint: _filterTag == null
+                          ? '点下面记一句，tag 机器来贴。'
+                          : '清掉筛选，或者记一条新的。',
+                      actionLabel: _filterTag == null ? '记第一条' : '看全部',
+                      onAction: () => _filterTag == null
+                          ? _inputFocus.requestFocus()
+                          : setState(() => _filterTag = null)),
                 for (var i = 0; i < shown.length; i++)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
@@ -884,6 +1062,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
                                 _batchIds.contains(shown[i].id)
                                     ? _batchIds.remove(shown[i].id)
                                     : _batchIds.add(shown[i].id)),
+                            onDelete: () => _deleteFragment(shown[i]),
                             onWeave: () => _weaveIn(shown[i]))),
                   ),
               ],
@@ -923,6 +1102,7 @@ class _MaterialsPageState extends State<MaterialsPage> {
               Expanded(
                 child: TextField(
                   controller: _controller,
+                  focusNode: _inputFocus,
                   decoration: const InputDecoration(
                     hintText: '比如：喜洲粑粑好吃绝了',
                     border: OutlineInputBorder(),
@@ -991,66 +1171,79 @@ class _MaterialNote extends StatelessWidget {
   final bool selected;
   final bool batchMode;
   final VoidCallback? onToggleSelect;
+  final VoidCallback? onDelete;
   const _MaterialNote(
       {required this.fragment,
       required this.index,
       required this.onWeave,
       this.selected = false,
       this.batchMode = false,
-      this.onToggleSelect});
+      this.onToggleSelect,
+      this.onDelete});
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
     final noteColors = [p.paperCard, p.paperDeep, p.polaroid];
     final tags = inferTags(fragment.text);
     return Stack(clipBehavior: Clip.none, children: [
-      Container(
-        padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
-        decoration: BoxDecoration(
-          color: noteColors[index % noteColors.length],
-          borderRadius: BorderRadius.circular(PaperRadius.card),
-          border: Border.all(
-              color: selected ? p.terracotta : p.hairlineWarm,
-              width: selected ? 1.6 : 0.8),
-        ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('M.${(index + 1).toString().padLeft(2, '0')}',
-                  style: Folio.kickerStyle
-                      .copyWith(fontSize: 10, color: p.terracotta)),
-              const SizedBox(height: 6),
-              Text(fragment.text,
-                  style:
-                      TextStyle(fontSize: 16, color: p.inkWarm, height: 1.35)),
-              if (tags.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  for (var i = 0; i < tags.length; i++)
-                    _PaperTag(tag: tags[i], seed: i + index),
-                ]),
+      GestureDetector(
+        onLongPress: onDelete,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
+          decoration: BoxDecoration(
+            color: noteColors[index % noteColors.length],
+            borderRadius: BorderRadius.circular(PaperRadius.card),
+            border: Border.all(
+                color: selected ? p.terracotta : p.hairlineWarm,
+                width: selected ? 1.6 : 0.8),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('M.${(index + 1).toString().padLeft(2, '0')}',
+                        style: Folio.kickerStyle
+                            .copyWith(fontSize: 10, color: p.terracotta)),
+                    const SizedBox(height: 6),
+                    Text(fragment.text,
+                        style: TextStyle(
+                            fontSize: 16, color: p.inkWarm, height: 1.35)),
+                    if (tags.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (var i = 0; i < tags.length; i++)
+                          _PaperTag(tag: tags[i], seed: i + index),
+                      ]),
+                    ],
+                  ]),
+            ),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                tooltip: selected ? '取消选择' : '多选批量编入',
+                icon: Icon(
+                    selected
+                        ? CupertinoIcons.checkmark_circle_fill
+                        : CupertinoIcons.circle,
+                    color: selected ? p.terracotta : p.inkWarmSecondary),
+                onPressed: onToggleSelect,
+              ),
+              if (!batchMode) ...[
+                TextButton(
+                  onPressed: onWeave,
+                  style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+                  child: const Text('编入页'),
+                ),
+                IconButton(
+                  tooltip: '删掉这条（可撤销）',
+                  icon: Icon(CupertinoIcons.trash,
+                      size: 18, color: p.inkWarmSecondary),
+                  onPressed: onDelete,
+                ),
               ],
             ]),
-          ),
-          Column(mainAxisSize: MainAxisSize.min, children: [
-            IconButton(
-              tooltip: selected ? '取消选择' : '多选批量编入',
-              icon: Icon(
-                  selected
-                      ? CupertinoIcons.checkmark_circle_fill
-                      : CupertinoIcons.circle,
-                  color: selected ? p.terracotta : p.inkWarmSecondary),
-              onPressed: onToggleSelect,
-            ),
-            if (!batchMode)
-              TextButton(
-                onPressed: onWeave,
-                style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-                child: const Text('编入页'),
-              ),
           ]),
-        ]),
+        ),
       ),
       Positioned(top: -8, left: 24, child: _Tape(seed: index, width: 52)),
     ]);
@@ -1062,8 +1255,14 @@ class _EmptyPaper extends StatelessWidget {
   final IconData icon;
   final String title;
   final String hint;
+  final String? actionLabel;
+  final VoidCallback? onAction;
   const _EmptyPaper(
-      {required this.icon, required this.title, required this.hint});
+      {required this.icon,
+      required this.title,
+      required this.hint,
+      this.actionLabel,
+      this.onAction});
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
@@ -1084,6 +1283,13 @@ class _EmptyPaper extends StatelessWidget {
         Text(hint,
             textAlign: TextAlign.center,
             style: TextStyle(color: p.inkWarmSecondary, height: 1.4)),
+        if (actionLabel != null && onAction != null) ...[
+          const SizedBox(height: 14),
+          FilledButton.tonal(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(minimumSize: const Size(140, 48)),
+              child: Text(actionLabel!)),
+        ],
       ]),
     );
   }
@@ -1092,7 +1298,13 @@ class _EmptyPaper extends StatelessWidget {
 /// 一本手账：翻页阅读 + 自由拼贴编辑 + 长拼图分享。
 class JournalBookPage extends StatefulWidget {
   final JournalBook book;
-  const JournalBookPage({super.key, required this.book});
+  final int initialPageIndex;
+  final bool initialEditing;
+  const JournalBookPage(
+      {super.key,
+      required this.book,
+      this.initialPageIndex = 0,
+      this.initialEditing = false});
   @override
   State<JournalBookPage> createState() => _JournalBookPageState();
 }
@@ -1113,6 +1325,8 @@ class _JournalBookPageState extends State<JournalBookPage> {
     _book = widget.book.pages.isEmpty
         ? widget.book.copyWith(pages: [JournalPage(id: 'page-${_uuid.v4()}')])
         : widget.book;
+    _pageIndex = widget.initialPageIndex.clamp(0, _book.pages.length - 1);
+    _editing = widget.initialEditing;
   }
 
   Future<void> _persist() async {
@@ -1185,6 +1399,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
         snapshot: true);
     setState(() => _selectedId = null);
     _persist();
+    _paperSnack(context, '已拿掉这一件', onUndo: _undoOnce);
   }
 
   CanvasElement? get _selected {
@@ -1319,10 +1534,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
   void _applyTemplate(JournalTemplate template) {
     _setElements(applyTemplate(_page.elements, template), snapshot: true);
     _persist();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('已套「${template.label}」版式'),
-      action: SnackBarAction(label: '撤销', onPressed: _undoOnce),
-    ));
+    _paperSnack(context, '已套「${template.label}」版式', onUndo: _undoOnce);
   }
 
   /// 加东西半屏浮层：与画布同视口，点素材直接落页中心自动置顶并选中。
@@ -1498,6 +1710,95 @@ class _JournalBookPageState extends State<JournalBookPage> {
       _selectedId = null;
     });
     _persist();
+    _paperSnack(context, '新的一页编好了', onUndo: _removeLastPage);
+  }
+
+  void _removeLastPage() {
+    if (_book.pages.length <= 1) return;
+    setState(() {
+      _book =
+          _book.copyWith(pages: _book.pages.sublist(0, _book.pages.length - 1));
+      _pageIndex = _pageIndex.clamp(0, _book.pages.length - 1);
+    });
+    _persist();
+  }
+
+  Future<void> _pageMenu() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.paper.paperCard,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(CupertinoIcons.doc_on_doc),
+            title: const Text('复制这一页'),
+            onTap: () {
+              Navigator.pop(c);
+              final copy = JournalPage(
+                id: 'page-${_uuid.v4()}',
+                date: _page.date,
+                weather: _page.weather,
+                elements: [
+                  for (final e in _page.elements)
+                    CanvasElement(
+                        id: 'el-${_uuid.v4()}',
+                        type: e.type,
+                        content: e.content,
+                        x: e.x,
+                        y: e.y,
+                        width: e.width,
+                        scale: e.scale,
+                        rotation: e.rotation,
+                        z: e.z,
+                        colorSeed: e.colorSeed),
+                ],
+              );
+              setState(() {
+                _book = _book.copyWith(pages: [
+                  ..._book.pages.sublist(0, _pageIndex + 1),
+                  copy,
+                  ..._book.pages.sublist(_pageIndex + 1),
+                ]);
+                _pageIndex++;
+              });
+              _persist();
+              _paperSnack(context, '这一页复制好了');
+            },
+          ),
+          if (_book.pages.length > 1)
+            ListTile(
+              leading: const Icon(CupertinoIcons.trash),
+              title: const Text('删掉这一页'),
+              subtitle: const Text('删了也能撤销'),
+              onTap: () {
+                Navigator.pop(c);
+                final removed = _page;
+                final at = _pageIndex;
+                setState(() {
+                  _book = _book.copyWith(pages: [
+                    for (var i = 0; i < _book.pages.length; i++)
+                      if (i != at) _book.pages[i],
+                  ]);
+                  _pageIndex = at.clamp(0, _book.pages.length - 1);
+                  _selectedId = null;
+                });
+                _persist();
+                _paperSnack(context, '这一页已删掉', onUndo: () {
+                  setState(() {
+                    _book = _book.copyWith(pages: [
+                      ..._book.pages.sublist(0, at),
+                      removed,
+                      ..._book.pages.sublist(at),
+                    ]);
+                    _pageIndex = at;
+                  });
+                  _persist();
+                });
+              },
+            ),
+        ]),
+      ),
+    );
   }
 
   void _addBlankPage() {
@@ -1510,6 +1811,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
       _selectedId = null;
     });
     _persist();
+    _paperSnack(context, '空白页加好了', onUndo: _removeLastPage);
   }
 
   @override
@@ -1642,6 +1944,19 @@ class _JournalBookPageState extends State<JournalBookPage> {
                 ]);
               },
             ),
+            if (_page.elements.isEmpty) ...[
+              const SizedBox(height: 14),
+              _EmptyPaper(
+                icon: CupertinoIcons.photo_on_rectangle,
+                title: '这一页还空着',
+                hint: '选几张照片，机器替你编好；\n也可以点「编排」慢慢拼。',
+                actionLabel: '选照片编这一页',
+                onAction: () async {
+                  await _addPhoto();
+                  if (mounted) setState(() => _editing = true);
+                },
+              ),
+            ],
             const SizedBox(height: 14),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               IconButton(
@@ -1672,6 +1987,11 @@ class _JournalBookPageState extends State<JournalBookPage> {
               TextButton(
                 onPressed: _addBlankPage,
                 child: const Text('空白页'),
+              ),
+              IconButton(
+                tooltip: '复制或删除这一页',
+                icon: const Icon(CupertinoIcons.ellipsis),
+                onPressed: _pageMenu,
               ),
             ]),
             if (_editing)
@@ -1731,19 +2051,28 @@ class _LongCollagePageState extends State<LongCollagePage> {
     for (var i = 0; i < widget.book.pages.length; i++) i,
   };
   bool _desensitized = true;
+  bool _sharing = false;
   final _boundaryKey = GlobalKey();
 
   Future<void> _share() async {
-    final boundary = _boundaryKey.currentContext?.findRenderObject()
-        as RenderRepaintBoundary?;
-    if (boundary == null) return;
-    final image = await boundary.toImage(pixelRatio: 2);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (bytes == null) return;
-    await Share.shareXFiles([
-      XFile.fromData(Uint8List.view(bytes.buffer),
-          name: '${widget.book.title}-长拼图.png', mimeType: 'image/png'),
-    ], text: '《${widget.book.title}》手账长图');
+    if (_sharing) return;
+    setState(() => _sharing = true);
+    try {
+      final boundary = _boundaryKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) throw StateError('no boundary');
+      final image = await boundary.toImage(pixelRatio: 2);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) throw StateError('no bytes');
+      await Share.shareXFiles([
+        XFile.fromData(Uint8List.view(bytes.buffer),
+            name: '${widget.book.title}-长拼图.png', mimeType: 'image/png'),
+      ], text: '《${widget.book.title}》手账长图');
+    } catch (_) {
+      if (mounted) _paperSnack(context, '长图没生成成功，再试一次');
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
   }
 
   @override
@@ -1762,13 +2091,31 @@ class _LongCollagePageState extends State<LongCollagePage> {
             style: TextStyle(color: p.inkWarm, fontWeight: FontWeight.w700)),
         actions: [
           TextButton(
-              onPressed: pages.isEmpty ? null : _share,
-              child: const Text('分享长图')),
+              onPressed: pages.isEmpty || _sharing ? null : _share,
+              child: Text(_sharing ? '生成中…' : '分享长图')),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
+          Row(children: [
+            Text('选要拼的页', style: TextStyle(color: p.inkWarmSecondary)),
+            const Spacer(),
+            TextButton(
+              onPressed: () => setState(() {
+                if (_selected.length == widget.book.pages.length) {
+                  _selected.clear();
+                } else {
+                  _selected
+                    ..clear()
+                    ..addAll(
+                        [for (var i = 0; i < widget.book.pages.length; i++) i]);
+                }
+              }),
+              child: Text(
+                  _selected.length == widget.book.pages.length ? '全不选' : '全选'),
+            ),
+          ]),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (var i = 0; i < widget.book.pages.length; i++)
               _FilterTag(
@@ -1788,7 +2135,7 @@ class _LongCollagePageState extends State<LongCollagePage> {
             onChanged: (v) => setState(() => _desensitized = v),
           ),
           const SizedBox(height: 6),
-          Text('下面就是导出长图的真预览，所见即所得。',
+          Text(pages.isEmpty ? '还没选页，点上面页码选几页再分享。' : '下面就是导出长图的真预览，所见即所得。',
               style: TextStyle(color: p.inkWarmSecondary, fontSize: 13)),
           const SizedBox(height: 12),
           // 长卷杂志排版：刊头/双线/章节接缝/folio/tracklist 目录/明信片背尾页。
