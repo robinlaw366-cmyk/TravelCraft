@@ -334,6 +334,18 @@ void main() {
     await _capture(tester, key, '55-journal-editor-narrow-large.png');
   });
 
+  testWidgets('56 加东西半屏浮层', (tester) async {
+    final key = await _pumpPage(tester,
+        JournalBookPage(book: _fakeBooks().first, initialEditing: true));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('加东西'));
+    await tester.pumpAndSettle();
+    expect(find.text('机器帮我编好看'), findsOneWidget);
+    expect(find.text('爱心'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '56-journal-add-sheet.png');
+  });
+
   testWidgets('51 主页面三 tab', (tester) async {
     final key = await _pumpPage(tester, const MainPage());
     await tester.pump(const Duration(milliseconds: 500));

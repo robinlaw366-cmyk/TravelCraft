@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -733,8 +734,7 @@ class _BookRow extends StatelessWidget {
                   border: Border.all(color: p.hairlineWarm, width: 0.8),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child:
-                    GeneratedLandscape(seed: book.coverSeed + book.id.hashCode),
+                child: _CoverArt(book: book),
               ),
               // 弹力绳：竖线 + 黄铜圆点（Traveler's Notebook）。
               Positioned(
@@ -798,6 +798,27 @@ class _BookRow extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+/// 封面：第一张真照片优先（我们的照片），没有才生成风景。
+class _CoverArt extends StatelessWidget {
+  final JournalBook book;
+  const _CoverArt({required this.book});
+  @override
+  Widget build(BuildContext context) {
+    for (final page in book.pages) {
+      for (final e in page.elements) {
+        if (e.type == CanvasElementType.photo && e.content.isNotEmpty) {
+          return Image.file(File(e.content),
+              fit: BoxFit.cover,
+              cacheWidth: 240,
+              errorBuilder: (_, __, ___) =>
+                  GeneratedLandscape(seed: book.coverSeed + book.id.hashCode));
+        }
+      }
+    }
+    return GeneratedLandscape(seed: book.coverSeed + book.id.hashCode);
   }
 }
 
@@ -1347,6 +1368,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
   final _undo = UndoStack();
   String? _pendingGestureSnapshot;
   int _flipDirection = 1;
+  bool _editedThisSession = false;
 
   JournalPage get _page => _book.pages[_pageIndex];
 
@@ -1366,6 +1388,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
   }
 
   void _setElements(List<CanvasElement> elements, {bool snapshot = false}) {
+    _editedThisSession = true;
     if (snapshot) _undo.push(encodeElements(_page.elements));
     setState(() {
       _book = _book.copyWith(pages: [
@@ -1632,7 +1655,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
                       Navigator.pop(c);
                       _addText();
                     }),
-                for (final tag in ['糗事', '踩坑', '好吃', '想再去'])
+                for (final tag in ['糗事', '踩坑', '好吃', '想再去', '看海', '纪念日'])
                   _ToolButton(
                     icon: CupertinoIcons.tag,
                     label: tag,
@@ -1641,14 +1664,21 @@ class _JournalBookPageState extends State<JournalBookPage> {
                       _addElement(CanvasElementType.tag, tag, width: 0.32);
                     },
                   ),
-                _ToolButton(
-                    icon: CupertinoIcons.star,
-                    label: '贴纸',
+                for (final (name, icon, label) in const [
+                  ('star', CupertinoIcons.star, '星星'),
+                  ('heart', CupertinoIcons.heart, '爱心'),
+                  ('flower', CupertinoIcons.sparkles, '小花'),
+                  ('sun', CupertinoIcons.sun_max, '太阳'),
+                  ('moon', CupertinoIcons.moon, '月亮'),
+                ])
+                  _ToolButton(
+                    icon: icon,
+                    label: label,
                     onTap: () {
                       Navigator.pop(c);
-                      _addElement(CanvasElementType.sticker, 'star',
-                          width: 0.2);
-                    }),
+                      _addElement(CanvasElementType.sticker, name, width: 0.2);
+                    },
+                  ),
                 _ToolButton(
                     icon: CupertinoIcons.ticket,
                     label: '票根',
@@ -1675,6 +1705,22 @@ class _JournalBookPageState extends State<JournalBookPage> {
                           width: 0.36);
                     }),
               ]),
+              if (_page.elements.length >= 2) ...[
+                const SizedBox(height: 20),
+                FilledButton.tonalIcon(
+                  onPressed: () {
+                    Navigator.pop(c);
+                    _setElements(arrangeCollage(_page.elements),
+                        snapshot: true);
+                    _persist();
+                    _paperSnack(context, '机器编好了，不喜欢可撤销', onUndo: _undoOnce);
+                  },
+                  icon: const Icon(CupertinoIcons.wand_stars, size: 18),
+                  label: const Text('机器帮我编好看'),
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 52)),
+                ),
+              ],
               const SizedBox(height: 20),
               Text('版式 · 点一下就套，可撤销',
                   style: TextStyle(
@@ -1907,11 +1953,20 @@ class _JournalBookPageState extends State<JournalBookPage> {
               ),
             ),
             TextButton(
-              onPressed: () => setState(() {
-                _editing = !_editing;
-                _selectedId = null;
-                if (!_editing) _persist();
-              }),
+              onPressed: () {
+                final finishing = _editing;
+                setState(() {
+                  _editing = !_editing;
+                  _selectedId = null;
+                });
+                if (finishing) {
+                  _persist();
+                  if (_editedThisSession) {
+                    _paperSnack(context, '这一页编好了');
+                  }
+                  _editedThisSession = false;
+                }
+              },
               child: Text(_editing ? '完成' : '编排'),
             ),
           ],
