@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travelcraft/models/journal_book.dart';
+import 'package:travelcraft/screens/journal/journal_canvas.dart';
 import 'package:travelcraft/screens/journal/journal_screens.dart';
 import 'package:travelcraft/services/journal_book_store.dart';
 import 'package:travelcraft/theme/app_themes.dart';
@@ -131,6 +132,29 @@ void main() {
     await tester.pump();
     await tester.scrollUntilVisible(find.text('P.2 / 2'), 120);
     expect(find.text('P.2 / 2'), findsOneWidget);
+  });
+
+  testWidgets('脱敏藏金额注脚与票根', (tester) async {
+    const page = JournalPage(id: 'p1', elements: [
+      CanvasElement(
+          id: 'e1',
+          type: CanvasElementType.text,
+          content: '人均 ¥380',
+          x: 0.5,
+          y: 0.4),
+      CanvasElement(
+          id: 'e2',
+          type: CanvasElementType.text,
+          content: '洱海边的风',
+          x: 0.5,
+          y: 0.7),
+    ]);
+    await tester.pumpWidget(_wrap(const Scaffold(
+        body: JournalCanvas(
+            page: page, style: JournalBookStyle.collage, desensitized: true))));
+    await tester.pump();
+    expect(find.text('人均 ¥380'), findsNothing);
+    expect(find.text('洱海边的风'), findsOneWidget);
   });
 
   testWidgets('示例本可生成且有两页', (tester) async {

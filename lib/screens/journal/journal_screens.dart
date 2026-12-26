@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -2317,6 +2318,27 @@ class _LongCollagePageState extends State<LongCollagePage> {
                         ? _selected.remove(i)
                         : _selected.add(i)),
               ),
+          ]),
+          Row(children: [
+            Expanded(
+              child: Text('发图时配一句文案，机器替你写好。',
+                  style: TextStyle(color: p.inkWarmSecondary, fontSize: 13)),
+            ),
+            TextButton.icon(
+              onPressed: pages.isEmpty
+                  ? null
+                  : () async {
+                      final tags = {
+                        for (final (_, page) in pages) ...page.tags,
+                      }.take(4).join(' · ');
+                      await Clipboard.setData(ClipboardData(
+                          text:
+                              '《${widget.book.title}》${pages.length} 页手账${tags.isEmpty ? '' : ' · $tags'}，慢慢编完了。'));
+                      if (mounted) _paperSnack(context, '分享文案已复制');
+                    },
+              icon: const Icon(CupertinoIcons.doc_on_clipboard, size: 16),
+              label: const Text('复制分享文案'),
+            ),
           ]),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

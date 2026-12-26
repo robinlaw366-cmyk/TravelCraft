@@ -8,6 +8,10 @@ import '../../models/journal_book.dart';
 import '../../theme/app_tokens.dart';
 import '../../theme/paper_tokens.dart';
 
+/// 脱敏金额识别：注脚/tag 里写了钱数，分享时一并藏起。
+bool _hasMoney(String content) =>
+    RegExp(r'[¥￥]\s*\d|\d+\s*(元|块)|人均|总共花').hasMatch(content);
+
 Color paperColor(BuildContext context, JournalBookStyle style) {
   final p = context.paper;
   if (p.isDark) return p.paperCard;
@@ -169,7 +173,9 @@ class JournalCanvas extends StatelessWidget {
                     ),
                   ),
                 for (final e in sorted)
-                  if (!(desensitized && e.type == CanvasElementType.ticket))
+                  if (!(desensitized &&
+                      (e.type == CanvasElementType.ticket ||
+                          _hasMoney(e.content))))
                     _ElementView(
                       element: e,
                       pageWidth: w,
