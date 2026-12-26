@@ -62,6 +62,9 @@ class _BookshelfPageState extends State<BookshelfPage> {
   String _query = '';
   final _searchController = TextEditingController();
 
+  List<String> get _allTags =>
+      {for (final b in _books) ...b.allTags}.take(8).toList();
+
   @override
   void initState() {
     super.initState();
@@ -203,7 +206,7 @@ class _BookshelfPageState extends State<BookshelfPage> {
   }
 
   Future<void> _open(JournalBook book,
-      {int pageIndex = 0, bool editing = false}) async {
+      {int pageIndex = -1, bool editing = false}) async {
     final updated = await Navigator.of(context).push<JournalBook>(
       MaterialPageRoute(
           builder: (_) => JournalBookPage(
@@ -315,6 +318,21 @@ class _BookshelfPageState extends State<BookshelfPage> {
                   ),
                 ),
               ),
+            ],
+            if (_books.isNotEmpty && _allTags.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (var i = 0; i < _allTags.length; i++)
+                  _FilterTag(
+                    label: _allTags[i],
+                    seed: i + 1,
+                    selected: q == _allTags[i],
+                    onTap: () => setState(() {
+                      _query = q == _allTags[i] ? '' : _allTags[i];
+                      _searchController.text = _query;
+                    }),
+                  ),
+              ]),
             ],
             const SizedBox(height: 32),
             if (_loading)
@@ -1356,7 +1374,7 @@ class JournalBookPage extends StatefulWidget {
   const JournalBookPage(
       {super.key,
       required this.book,
-      this.initialPageIndex = 0,
+      this.initialPageIndex = -1,
       this.initialEditing = false});
   @override
   State<JournalBookPage> createState() => _JournalBookPageState();
@@ -1381,8 +1399,18 @@ class _JournalBookPageState extends State<JournalBookPage> {
     _book = widget.book.pages.isEmpty
         ? widget.book.copyWith(pages: [JournalPage(id: 'page-${_uuid.v4()}')])
         : widget.book;
-    _pageIndex = widget.initialPageIndex.clamp(0, _book.pages.length - 1);
+    _pageIndex = widget.initialPageIndex < 0
+        ? 0
+        : widget.initialPageIndex.clamp(0, _book.pages.length - 1);
     _editing = widget.initialEditing;
+    if (widget.initialPageIndex < 0) {
+      // 没指定页（不是搜索定位）就回到上次读到的那页。
+      JournalBookStore().lastPage(_book.id).then((index) {
+        if (index != null && mounted) {
+          setState(() => _pageIndex = index.clamp(0, _book.pages.length - 1));
+        }
+      });
+    }
   }
 
   Future<void> _persist() async {
@@ -1492,6 +1520,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
       _pageIndex = index;
       _selectedId = null;
     });
+    JournalBookStore().rememberPage(_book.id, index);
   }
 
   /// 主编辑（双击/工具条「编辑」）：tag/文字/票根/天气/地图改内容，

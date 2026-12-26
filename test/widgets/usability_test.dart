@@ -114,6 +114,25 @@ void main() {
     expect(find.text('好吃'), findsOneWidget);
   });
 
+  testWidgets('书架 tag 纸签一点筛选', (tester) async {
+    await tester.pumpWidget(_wrap(BookshelfPage(initialBooks: [_book()])));
+    await tester.pump();
+    await tester.tap(find.text('踩坑').first);
+    await tester.pump();
+    expect(find.text('找到的页'), findsOneWidget);
+  });
+
+  testWidgets('打开本子回到上次读到的页', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'journal_last_page_v1': '{"b1":1}',
+    });
+    await tester.pumpWidget(_wrap(JournalBookPage(book: _book())));
+    await tester.pump();
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('P.2 / 2'), 120);
+    expect(find.text('P.2 / 2'), findsOneWidget);
+  });
+
   testWidgets('示例本可生成且有两页', (tester) async {
     final book = JournalBookStore.exampleBook();
     expect(book.pages.length, 2);

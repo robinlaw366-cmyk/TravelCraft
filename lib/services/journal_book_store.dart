@@ -282,6 +282,34 @@ class JournalBookStore {
     );
   }
 
+  static const _lastPageKey = 'journal_last_page_v1';
+
+  /// 记住每本上次读到的页，合上再打开还在原地。
+  Future<void> rememberPage(String bookId, int index) async {
+    final prefs = await SharedPreferences.getInstance();
+    final map = _lastPageMap(prefs);
+    map[bookId] = index;
+    await prefs.setString(_lastPageKey, jsonEncode(map));
+  }
+
+  Future<int?> lastPage(String bookId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return _lastPageMap(prefs)[bookId];
+  }
+
+  Map<String, int> _lastPageMap(SharedPreferences prefs) {
+    try {
+      final raw = prefs.getString(_lastPageKey);
+      if (raw == null) return {};
+      return {
+        for (final e in (jsonDecode(raw) as Map).entries)
+          '${e.key}': (e.value as num).toInt(),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
   static JournalBook newBook(String title, String destination) {
     final now = DateTime.now();
     return JournalBook(
