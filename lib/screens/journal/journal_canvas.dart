@@ -389,7 +389,7 @@ class _ElementViewState extends State<_ElementView> {
     final t = context.tokens;
     switch (e.type) {
       case CanvasElementType.photo:
-        final hasFile = e.content.isNotEmpty && File(e.content).existsSync();
+        // 不在 build 里同步查文件：解码限宽，失败走生成风景兜底。
         // 拍立得：白边+宽注脚；真照片优先，无图生成风景必有图。
         return Container(
           padding: const EdgeInsets.fromLTRB(6, 6, 6, 20),
@@ -400,9 +400,13 @@ class _ElementViewState extends State<_ElementView> {
           ),
           child: SizedBox(
             height: width * 0.66,
-            child: hasFile
-                ? Image.file(File(e.content), fit: BoxFit.cover)
-                : GeneratedLandscape(seed: e.colorSeed + e.id.hashCode),
+            child: e.content.isEmpty
+                ? GeneratedLandscape(seed: e.colorSeed + e.id.hashCode)
+                : Image.file(File(e.content),
+                    fit: BoxFit.cover,
+                    cacheWidth: 720,
+                    errorBuilder: (_, __, ___) =>
+                        GeneratedLandscape(seed: e.colorSeed + e.id.hashCode)),
           ),
         );
       case CanvasElementType.text:

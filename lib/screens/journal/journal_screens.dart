@@ -535,43 +535,51 @@ class _PolaroidPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.paper;
-    return _Pressable(
-      onTap: onTap,
-      child: Transform.rotate(
-        angle: CollageGrammar.tiltRad(index + 1) * 0.6,
-        child: SizedBox(
-          width: 168,
-          child: Stack(clipBehavior: Clip.none, children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(CollageGrammar.polaroidSide,
-                  CollageGrammar.polaroidSide, CollageGrammar.polaroidSide, 6),
-              decoration: BoxDecoration(
-                color: p.polaroid,
-                borderRadius: BorderRadius.circular(PaperRadius.polaroid),
-                border: Border.all(color: p.hairlineWarm, width: 0.8),
-              ),
-              child: Column(children: [
-                SizedBox(
-                    width: 126,
-                    height: 168,
-                    child: JournalCanvas(page: page, style: book.style)),
-                const SizedBox(height: 6),
-                Row(children: [
-                  Expanded(
-                    child: Text(book.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+    return Semantics(
+      button: true,
+      label: '打开《${book.title}》第 ${index + 1} 页',
+      child: _Pressable(
+        onTap: onTap,
+        child: Transform.rotate(
+          angle: CollageGrammar.tiltRad(index + 1) * 0.6,
+          child: SizedBox(
+            width: 168,
+            child: Stack(clipBehavior: Clip.none, children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(
+                    CollageGrammar.polaroidSide,
+                    CollageGrammar.polaroidSide,
+                    CollageGrammar.polaroidSide,
+                    6),
+                decoration: BoxDecoration(
+                  color: p.polaroid,
+                  borderRadius: BorderRadius.circular(PaperRadius.polaroid),
+                  border: Border.all(color: p.hairlineWarm, width: 0.8),
+                ),
+                child: Column(children: [
+                  SizedBox(
+                      width: 126,
+                      height: 168,
+                      child: JournalCanvas(page: page, style: book.style)),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    Expanded(
+                      child: Text(book.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 12, color: PaperTokens.polaroidInk)),
+                    ),
+                    Text(Folio.pageNo(index, total),
                         style: const TextStyle(
-                            fontSize: 12, color: PaperTokens.polaroidInk)),
-                  ),
-                  Text(Folio.pageNo(index, total),
-                      style: const TextStyle(
-                          fontSize: 11, color: PaperTokens.polaroidMuted)),
+                            fontSize: 11, color: PaperTokens.polaroidMuted)),
+                  ]),
                 ]),
-              ]),
-            ),
-            Positioned(top: -8, left: 52, child: _Tape(seed: index, width: 64)),
-          ]),
+              ),
+              Positioned(
+                  top: -8, left: 52, child: _Tape(seed: index, width: 64)),
+            ]),
+          ),
         ),
       ),
     );

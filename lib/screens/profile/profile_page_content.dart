@@ -188,7 +188,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                   onTap: () => showAboutDialog(
                     context: context,
                     applicationName: '旅记',
-                    applicationVersion: '1.0.0',
+                    applicationVersion: '2.11.0',
                     applicationLegalese: '© 2026 旅记 · 一本手账，记下这一路',
                   ),
                 ),
