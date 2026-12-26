@@ -207,13 +207,19 @@ Future<void> _capture(
 }
 
 Future<GlobalKey> _pumpPage(WidgetTester tester, Widget page,
-    {bool dark = false}) async {
-  tester.view.physicalSize = _phoneSize * 2;
+    {bool dark = false, Size size = _phoneSize, double textScale = 1}) async {
+  tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   final key = GlobalKey();
   await tester.pumpWidget(
-    RepaintBoundary(key: key, child: _wrap(page, dark: dark)),
+    RepaintBoundary(
+        key: key,
+        child: MediaQuery(
+          data: MediaQueryData(
+              size: size, textScaler: TextScaler.linear(textScale)),
+          child: _wrap(page, dark: dark),
+        )),
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 800));
@@ -306,6 +312,26 @@ void main() {
     expect(find.text('找到的页'), findsOneWidget);
     while (tester.takeException() != null) {}
     await _capture(tester, key, '53-journal-search.png');
+  });
+
+  testWidgets('54 深色暖纸书架', (tester) async {
+    final key = await _pumpPage(
+        tester, BookshelfPage(initialBooks: _fakeBooks()),
+        dark: true);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('手账本'), findsWidgets);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '54-journal-bookshelf-dark.png');
+  });
+
+  testWidgets('55 窄屏大字体编辑器', (tester) async {
+    final key = await _pumpPage(
+        tester, JournalBookPage(book: _fakeBooks().first, initialEditing: true),
+        size: const Size(320, 640), textScale: 1.3);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('加东西'), findsOneWidget);
+    while (tester.takeException() != null) {}
+    await _capture(tester, key, '55-journal-editor-narrow-large.png');
   });
 
   testWidgets('51 主页面三 tab', (tester) async {

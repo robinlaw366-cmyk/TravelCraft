@@ -74,6 +74,44 @@ void main() {
     expect(find.textContaining('P.2 / 2'), findsWidgets);
   });
 
+  testWidgets('搜索可一键清掉回到最近几页', (tester) async {
+    await tester.pumpWidget(_wrap(BookshelfPage(initialBooks: [_book()])));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, '踩坑');
+    await tester.pump();
+    expect(find.text('找到的页'), findsOneWidget);
+    await tester.tap(find.byTooltip('清掉搜索'));
+    await tester.pump();
+    expect(find.text('最近几页'), findsOneWidget);
+  });
+
+  testWidgets('阅读态左右滑翻页', (tester) async {
+    await tester.pumpWidget(_wrap(JournalBookPage(book: _book())));
+    await tester.pump();
+    expect(find.textContaining('P.1 / 2'), findsWidgets);
+    await tester.fling(
+        find.byType(JournalBookPage), const Offset(-300, 0), 800);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('P.2 / 2'), findsWidgets);
+  });
+
+  testWidgets('编辑撤销后可重做', (tester) async {
+    await tester.pumpWidget(
+        _wrap(JournalBookPage(book: _book(), initialEditing: true)));
+    await tester.pump();
+    await tester.tap(find.text('加东西'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('好吃'));
+    await tester.pumpAndSettle();
+    expect(find.text('好吃'), findsOneWidget);
+    await tester.tap(find.byTooltip('撤销'));
+    await tester.pumpAndSettle();
+    expect(find.text('好吃'), findsNothing);
+    await tester.tap(find.byTooltip('重做'));
+    await tester.pumpAndSettle();
+    expect(find.text('好吃'), findsOneWidget);
+  });
+
   testWidgets('示例本可生成且有两页', (tester) async {
     final book = JournalBookStore.exampleBook();
     expect(book.pages.length, 2);

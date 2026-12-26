@@ -94,6 +94,7 @@ class JournalCanvas extends StatelessWidget {
   final void Function(String id)? onSelect;
   final void Function(CanvasElement element)? onChanged;
   final VoidCallback? onGestureStart;
+  final VoidCallback? onGestureEnd;
   // B 中简化统一手势：双击=主编辑、长按=更多、点空白=取消选中。
   final void Function(CanvasElement element)? onDoubleTapElement;
   final void Function(CanvasElement element)? onLongPressElement;
@@ -110,6 +111,7 @@ class JournalCanvas extends StatelessWidget {
     this.onSelect,
     this.onChanged,
     this.onGestureStart,
+    this.onGestureEnd,
     this.onDoubleTapElement,
     this.onLongPressElement,
     this.onTapBlank,
@@ -179,6 +181,7 @@ class JournalCanvas extends StatelessWidget {
                       onSelect: onSelect,
                       onChanged: onChanged,
                       onGestureStart: onGestureStart,
+                      onGestureEnd: onGestureEnd,
                       onDoubleTapElement: onDoubleTapElement,
                       onLongPressElement: onLongPressElement,
                     ),
@@ -250,6 +253,7 @@ class _ElementView extends StatefulWidget {
   final void Function(String id)? onSelect;
   final void Function(CanvasElement element)? onChanged;
   final VoidCallback? onGestureStart;
+  final VoidCallback? onGestureEnd;
   final void Function(CanvasElement element)? onDoubleTapElement;
   final void Function(CanvasElement element)? onLongPressElement;
 
@@ -264,6 +268,7 @@ class _ElementView extends StatefulWidget {
     this.onSelect,
     this.onChanged,
     this.onGestureStart,
+    this.onGestureEnd,
     this.onDoubleTapElement,
     this.onLongPressElement,
   });
@@ -363,6 +368,10 @@ class _ElementViewState extends State<_ElementView> {
                   scale: (s.scale * d.scale).clamp(0.4, 2.6),
                   rotation: s.rotation + d.rotation,
                 ));
+              },
+              onScaleEnd: (_) {
+                _start = null;
+                widget.onGestureEnd?.call();
               },
               child: child,
             )

@@ -20,7 +20,8 @@ import 'journal_canvas.dart';
 const _uuid = Uuid();
 
 /// 统一反馈语言：暖纸底 + 墨字 + 可选撤销，成功/失败/提示同一副面孔。
-void _paperSnack(BuildContext context, String message, {VoidCallback? onUndo}) {
+void _paperSnack(BuildContext context, String message,
+    {VoidCallback? onUndo, VoidCallback? onRetry}) {
   final p = context.paper;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -28,14 +29,20 @@ void _paperSnack(BuildContext context, String message, {VoidCallback? onUndo}) {
       content: Text(message, style: TextStyle(color: p.inkWarm)),
       backgroundColor: p.paperCard,
       behavior: SnackBarBehavior.floating,
+      // 浮在底部 dock/胶囊导航上方，不挡拇指区；4 秒够看清够撤销。
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+      duration: const Duration(seconds: 4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PaperRadius.card),
         side: BorderSide(color: p.hairlineWarm, width: 0.8),
       ),
-      action: onUndo == null
-          ? null
-          : SnackBarAction(
-              label: '撤销', textColor: p.terracotta, onPressed: onUndo),
+      action: onUndo != null
+          ? SnackBarAction(
+              label: '撤销', textColor: p.terracotta, onPressed: onUndo)
+          : onRetry != null
+              ? SnackBarAction(
+                  label: '再试一次', textColor: p.terracotta, onPressed: onRetry)
+              : null,
     ));
 }
 
@@ -51,6 +58,7 @@ class _BookshelfPageState extends State<BookshelfPage> {
   List<JournalBook> _books = [];
   bool _loading = true;
   String _query = '';
+  final _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -273,10 +281,23 @@ class _BookshelfPageState extends State<BookshelfPage> {
             if (_books.isNotEmpty) ...[
               const SizedBox(height: 16),
               TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   hintText: '找旧页：本子名、地点、tag、一句话',
                   prefixIcon: const Icon(CupertinoIcons.search, size: 18),
+                  suffixIcon: q.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: '清掉搜索',
+                          icon: const Icon(CupertinoIcons.clear_circled_solid,
+                              size: 18),
+                          onPressed: () => setState(() {
+                            _query = '';
+                            _searchController.clear();
+                          }),
+                        ),
                   isDense: true,
                   filled: true,
                   fillColor: p.paperCard,
@@ -416,7 +437,7 @@ class _StaggerIn extends StatelessWidget {
 
 /// 按压材质反馈：纸卡微缩回弹；减少动态只变透明。
 class _Pressable extends StatefulWidget {
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final Widget child;
   const _Pressable(
@@ -508,6 +529,7 @@ class _PolaroidPage extends StatelessWidget {
               ),
               child: Column(children: [
                 SizedBox(
+                    width: 126,
                     height: 168,
                     child: JournalCanvas(page: page, style: book.style)),
                 const SizedBox(height: 6),
@@ -516,11 +538,12 @@ class _PolaroidPage extends StatelessWidget {
                     child: Text(book.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: p.inkWarm)),
+                        style: const TextStyle(
+                            fontSize: 12, color: Color(0xFF3A2E24))),
                   ),
                   Text(Folio.pageNo(index, total),
-                      style:
-                          TextStyle(fontSize: 11, color: p.inkWarmSecondary)),
+                      style: const TextStyle(
+                          fontSize: 11, color: Color(0xFF8A7A68))),
                 ]),
               ]),
             ),
@@ -857,7 +880,10 @@ class _MaterialsPageState extends State<MaterialsPage> {
     if (text.isEmpty) return;
     await FragmentStore().add(text);
     _controller.clear();
+    // 筛选开着时新素材可能被藏起来：清掉筛选，让它立刻出现在眼前。
+    if (mounted) setState(() => _filterTag = null);
     await _load();
+    if (mounted) _paperSnack(context, '记下了，tag 已贴好');
   }
 
   Future<void> _deleteFragment(Fragment f) async {
@@ -1112,11 +1138,14 @@ class _MaterialsPageState extends State<MaterialsPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              FilledButton(
-                  onPressed: _add,
-                  style:
-                      FilledButton.styleFrom(minimumSize: const Size(72, 52)),
-                  child: const Text('记下')),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                builder: (_, v, __) => FilledButton(
+                    onPressed: v.text.trim().isEmpty ? null : _add,
+                    style:
+                        FilledButton.styleFrom(minimumSize: const Size(72, 52)),
+                    child: const Text('记下')),
+              ),
             ]),
           ),
         ]),
@@ -1129,7 +1158,7 @@ class _FilterTag extends StatelessWidget {
   final String label;
   final int seed;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   const _FilterTag(
       {required this.label,
       required this.seed,
@@ -1316,6 +1345,8 @@ class _JournalBookPageState extends State<JournalBookPage> {
   bool _snap = true;
   String? _selectedId;
   final _undo = UndoStack();
+  String? _pendingGestureSnapshot;
+  int _flipDirection = 1;
 
   JournalPage get _page => _book.pages[_pageIndex];
 
@@ -1415,6 +1446,25 @@ class _JournalBookPageState extends State<JournalBookPage> {
       _setElements(decodeElements(prev));
       _persist();
     }
+  }
+
+  void _redoOnce() {
+    final next = _undo.redo(encodeElements(_page.elements));
+    if (next != null) {
+      _setElements(decodeElements(next));
+      _persist();
+    }
+  }
+
+  void _flipTo(int index) {
+    if (index < 0 || index >= _book.pages.length || index == _pageIndex) {
+      return;
+    }
+    setState(() {
+      _flipDirection = index > _pageIndex ? 1 : -1;
+      _pageIndex = index;
+      _selectedId = null;
+    });
   }
 
   /// 主编辑（双击/工具条「编辑」）：tag/文字/票根/天气/地图改内容，
@@ -1831,24 +1881,24 @@ class _JournalBookPageState extends State<JournalBookPage> {
             icon: Icon(CupertinoIcons.chevron_left, color: p.inkWarm),
             onPressed: () => Navigator.of(context).pop(_book),
           ),
-          title:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_book.title,
-                style:
-                    TextStyle(color: p.inkWarm, fontWeight: FontWeight.w700)),
-            Text(
-                '${Folio.pageNo(_pageIndex, _book.pages.length)}'
-                '${_page.weather != null ? ' · ${_page.weather}' : ''}',
-                style: Folio.kickerStyle
-                    .copyWith(fontSize: 10, color: p.inkWarmSecondary)),
-          ]),
+          // 单行标题：页码在下方页码行，窄屏大字体不挤没书名。
+          title: Text(_book.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: p.inkWarm, fontWeight: FontWeight.w700)),
           actions: [
-            if (_editing)
+            if (_editing) ...[
               IconButton(
                 tooltip: '撤销',
                 icon: Icon(CupertinoIcons.arrow_uturn_left, color: p.inkWarm),
                 onPressed: _undo.canUndo ? _undoOnce : null,
               ),
+              IconButton(
+                tooltip: '重做',
+                icon: Icon(CupertinoIcons.arrow_uturn_right, color: p.inkWarm),
+                onPressed: _undo.canRedo ? _redoOnce : null,
+              ),
+            ],
             IconButton(
               tooltip: '分享长拼图',
               icon: Icon(CupertinoIcons.share, color: p.inkWarm),
@@ -1924,25 +1974,67 @@ class _JournalBookPageState extends State<JournalBookPage> {
               )
             : null,
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 56),
           children: [
-            JournalCanvas(
-              page: _page,
-              style: _book.style,
-              editing: _editing,
-              selectedId: _selectedId,
-              snapEnabled: _snap,
-              onSelect: (id) => setState(() => _selectedId = id),
-              onGestureStart: () => _undo.push(encodeElements(_page.elements)),
-              onDoubleTapElement: _editElement,
-              onLongPressElement: _moreSheet,
-              onTapBlank: () => setState(() => _selectedId = null),
-              onChanged: (element) {
-                _setElements([
-                  for (final e in _page.elements)
-                    e.id == element.id ? element : e,
-                ]);
-              },
+            GestureDetector(
+              // 阅读态左右滑翻页（编辑态手势归元素，不抢）。
+              onHorizontalDragEnd: _editing
+                  ? null
+                  : (d) {
+                      final v = d.primaryVelocity ?? 0;
+                      if (v < -240) _flipTo(_pageIndex + 1);
+                      if (v > 240) _flipTo(_pageIndex - 1);
+                    },
+              child: AnimatedSwitcher(
+                duration: MotionTokens.duration(context, MotionTokens.standard),
+                switchInCurve: MotionTokens.curve,
+                switchOutCurve: MotionTokens.curve,
+                transitionBuilder: (child, anim) {
+                  final reduced = MotionTokens.reduced(context);
+                  return FadeTransition(
+                    opacity: anim,
+                    child: reduced
+                        ? child
+                        : SlideTransition(
+                            position: Tween<Offset>(
+                              begin: Offset(0.04 * _flipDirection, 0),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                  );
+                },
+                child: JournalCanvas(
+                  key: ValueKey(_page.id),
+                  page: _page,
+                  style: _book.style,
+                  editing: _editing,
+                  selectedId: _selectedId,
+                  snapEnabled: _snap,
+                  onSelect: (id) => setState(() => _selectedId = id),
+                  // 快照先挂起：真动了才进撤销栈，点选不污染、不清重做。
+                  onGestureStart: () =>
+                      _pendingGestureSnapshot = encodeElements(_page.elements),
+                  onGestureEnd: () {
+                    _pendingGestureSnapshot = null;
+                    _persist(); // 松手落盘，拖完直接返回也不丢
+                  },
+                  onDoubleTapElement: _editElement,
+                  onLongPressElement: _moreSheet,
+                  onTapBlank: () => setState(() => _selectedId = null),
+                  onChanged: (element) {
+                    final pending = _pendingGestureSnapshot;
+                    if (pending != null) {
+                      _undo.push(pending);
+                      _pendingGestureSnapshot = null;
+                    }
+                    _setElements([
+                      for (final e in _page.elements)
+                        e.id == element.id ? element : e,
+                    ]);
+                  },
+                ),
+              ),
             ),
             if (_page.elements.isEmpty) ...[
               const SizedBox(height: 14),
@@ -1958,42 +2050,46 @@ class _JournalBookPageState extends State<JournalBookPage> {
               ),
             ],
             const SizedBox(height: 14),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              IconButton(
-                icon: const Icon(CupertinoIcons.chevron_left),
-                onPressed: _pageIndex > 0
-                    ? () => setState(() {
-                          _pageIndex--;
-                          _selectedId = null;
-                        })
-                    : null,
+            Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  IconButton(
+                    icon: const Icon(CupertinoIcons.chevron_left),
+                    onPressed:
+                        _pageIndex > 0 ? () => _flipTo(_pageIndex - 1) : null,
+                  ),
+                  Text(Folio.pageNo(_pageIndex, _book.pages.length),
+                      style: TextStyle(color: p.inkWarmSecondary)),
+                  IconButton(
+                    icon: const Icon(CupertinoIcons.chevron_right),
+                    onPressed: _pageIndex < _book.pages.length - 1
+                        ? () => _flipTo(_pageIndex + 1)
+                        : null,
+                  ),
+                  TextButton.icon(
+                    onPressed: _addPageAuto,
+                    icon:
+                        const Icon(CupertinoIcons.photo_on_rectangle, size: 16),
+                    label: const Text('加一页'),
+                  ),
+                  TextButton(
+                    onPressed: _addBlankPage,
+                    child: const Text('空白页'),
+                  ),
+                  IconButton(
+                    tooltip: '复制或删除这一页',
+                    icon: const Icon(CupertinoIcons.ellipsis),
+                    onPressed: _pageMenu,
+                  ),
+                ]),
+            if (!_editing && _book.pages.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('左右滑翻页',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: p.inkWarmSecondary, fontSize: 13)),
               ),
-              Text(Folio.pageNo(_pageIndex, _book.pages.length),
-                  style: TextStyle(color: p.inkWarmSecondary)),
-              IconButton(
-                icon: const Icon(CupertinoIcons.chevron_right),
-                onPressed: _pageIndex < _book.pages.length - 1
-                    ? () => setState(() {
-                          _pageIndex++;
-                          _selectedId = null;
-                        })
-                    : null,
-              ),
-              TextButton.icon(
-                onPressed: _addPageAuto,
-                icon: const Icon(CupertinoIcons.photo_on_rectangle, size: 16),
-                label: const Text('加一页'),
-              ),
-              TextButton(
-                onPressed: _addBlankPage,
-                child: const Text('空白页'),
-              ),
-              IconButton(
-                tooltip: '复制或删除这一页',
-                icon: const Icon(CupertinoIcons.ellipsis),
-                onPressed: _pageMenu,
-              ),
-            ]),
             if (_editing)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -2069,7 +2165,7 @@ class _LongCollagePageState extends State<LongCollagePage> {
             name: '${widget.book.title}-长拼图.png', mimeType: 'image/png'),
       ], text: '《${widget.book.title}》手账长图');
     } catch (_) {
-      if (mounted) _paperSnack(context, '长图没生成成功，再试一次');
+      if (mounted) _paperSnack(context, '长图没生成成功', onRetry: _share);
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -2122,9 +2218,11 @@ class _LongCollagePageState extends State<LongCollagePage> {
                 label: Folio.pageNo(i, widget.book.pages.length),
                 seed: i,
                 selected: _selected.contains(i),
-                onTap: () => setState(() => _selected.contains(i)
-                    ? _selected.remove(i)
-                    : _selected.add(i)),
+                onTap: _sharing
+                    ? null
+                    : () => setState(() => _selected.contains(i)
+                        ? _selected.remove(i)
+                        : _selected.add(i)),
               ),
           ]),
           SwitchListTile(
@@ -2132,7 +2230,8 @@ class _LongCollagePageState extends State<LongCollagePage> {
             title: const Text('分享脱敏'),
             subtitle: const Text('隐藏票根与金额'),
             value: _desensitized,
-            onChanged: (v) => setState(() => _desensitized = v),
+            onChanged:
+                _sharing ? null : (v) => setState(() => _desensitized = v),
           ),
           const SizedBox(height: 6),
           Text(pages.isEmpty ? '还没选页，点上面页码选几页再分享。' : '下面就是导出长图的真预览，所见即所得。',
