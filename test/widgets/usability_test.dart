@@ -71,7 +71,8 @@ void main() {
     expect(find.text('找到的页'), findsOneWidget);
     await tester.tap(find.text('大理三日').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('P.2 / 2'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('P.2 / 2'), 120);
+    expect(find.text('P.2 / 2'), findsOneWidget);
   });
 
   testWidgets('搜索可一键清掉回到最近几页', (tester) async {
@@ -88,11 +89,12 @@ void main() {
   testWidgets('阅读态左右滑翻页', (tester) async {
     await tester.pumpWidget(_wrap(JournalBookPage(book: _book())));
     await tester.pump();
-    expect(find.textContaining('P.1 / 2'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('P.1 / 2'), 120);
+    expect(find.text('P.1 / 2'), findsOneWidget);
     await tester.fling(
         find.byType(JournalBookPage), const Offset(-300, 0), 800);
     await tester.pumpAndSettle();
-    expect(find.textContaining('P.2 / 2'), findsWidgets);
+    expect(find.text('P.2 / 2'), findsOneWidget);
   });
 
   testWidgets('编辑撤销后可重做', (tester) async {

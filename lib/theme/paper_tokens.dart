@@ -53,6 +53,9 @@ class PaperTokens {
 
   /// 拍立得白边（深色为深纸白边，不发冷白）。
   final Color polaroid;
+  // 拍立得注脚墨：相纸恒奶油色，深色模式下也不能用夜灯墨。
+  static const polaroidInk = Color(0xFF3A2E24);
+  static const polaroidMuted = Color(0xFF8A7A68);
 
   /// 和纸胶带色板：6 低饱和色，半透明叠贴；单一胶带色更安静，轮换克制。
   final List<Color> tapeColors;

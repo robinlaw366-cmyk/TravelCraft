@@ -539,11 +539,11 @@ class _PolaroidPage extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 12, color: Color(0xFF3A2E24))),
+                            fontSize: 12, color: PaperTokens.polaroidInk)),
                   ),
                   Text(Folio.pageNo(index, total),
                       style: const TextStyle(
-                          fontSize: 11, color: Color(0xFF8A7A68))),
+                          fontSize: 11, color: PaperTokens.polaroidMuted)),
                 ]),
               ]),
             ),
