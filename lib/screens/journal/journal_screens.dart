@@ -12,6 +12,7 @@ import 'package:uuid/uuid.dart';
 import '../../models/journal_book.dart';
 import '../../services/fragment_store.dart';
 import '../../services/journal_book_store.dart';
+import '../../services/photo_vault.dart';
 import '../../theme/app_tokens.dart';
 import '../../theme/motion_tokens.dart';
 import '../../theme/paper_tokens.dart';
@@ -97,13 +98,15 @@ class _BookshelfPageState extends State<BookshelfPage> {
   Future<void> _firstPageFromPhotos() async {
     final picked = await ImagePicker().pickMultiImage();
     if (picked.isEmpty || !mounted) return;
+    final kept = [for (final f in picked) await PhotoVault.keep(f.path)];
+    if (!mounted) return;
     final now = DateTime.now();
     final elements = arrangeCollage([
       for (var i = 0; i < picked.length; i++)
         CanvasElement(
           id: 'el-${_uuid.v4()}',
           type: CanvasElementType.photo,
-          content: picked[i].path,
+          content: kept[i],
           x: 0.5,
           y: 0.5,
           width: 0.66,
@@ -1422,7 +1425,8 @@ class _JournalBookPageState extends State<JournalBookPage> {
   Future<void> _addPhoto() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked != null) {
-      _addElement(CanvasElementType.photo, picked.path, width: 0.66);
+      _addElement(CanvasElementType.photo, await PhotoVault.keep(picked.path),
+          width: 0.66);
     }
   }
 
@@ -1496,9 +1500,10 @@ class _JournalBookPageState extends State<JournalBookPage> {
     if (e.type == CanvasElementType.photo) {
       final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (picked == null) return;
+      final kept = await PhotoVault.keep(picked.path);
       _setElements([
         for (final el in _page.elements)
-          el.id == e.id ? el.copyWith(content: picked.path) : el,
+          el.id == e.id ? el.copyWith(content: kept) : el,
       ], snapshot: true);
       _persist();
       return;
@@ -1783,12 +1788,13 @@ class _JournalBookPageState extends State<JournalBookPage> {
   Future<void> _addPageAuto() async {
     final picked = await ImagePicker().pickMultiImage();
     if (picked.isEmpty) return;
+    final kept = [for (final f in picked) await PhotoVault.keep(f.path)];
     final elements = arrangeCollage([
       for (var i = 0; i < picked.length; i++)
         CanvasElement(
           id: 'el-${_uuid.v4()}',
           type: CanvasElementType.photo,
-          content: picked[i].path,
+          content: kept[i],
           x: 0.5,
           y: 0.5,
           width: 0.66,
@@ -2203,6 +2209,7 @@ class _LongCollagePageState extends State<LongCollagePage> {
   };
   bool _desensitized = true;
   bool _sharing = false;
+  int get pagesCount => _selected.length;
   final _boundaryKey = GlobalKey();
 
   Future<void> _share() async {
@@ -2212,7 +2219,9 @@ class _LongCollagePageState extends State<LongCollagePage> {
       final boundary = _boundaryKey.currentContext?.findRenderObject()
           as RenderRepaintBoundary?;
       if (boundary == null) throw StateError('no boundary');
-      final image = await boundary.toImage(pixelRatio: 2);
+      // 页多降像素防内存爆：清晰度让位于生成成功。
+      final ratio = pagesCount > 8 ? 1.2 : (pagesCount > 4 ? 1.6 : 2.0);
+      final image = await boundary.toImage(pixelRatio: ratio);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       if (bytes == null) throw StateError('no bytes');
       await Share.shareXFiles([

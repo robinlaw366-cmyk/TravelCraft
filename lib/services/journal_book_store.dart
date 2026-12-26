@@ -9,26 +9,92 @@ import '../models/journal_book.dart';
 /// JSON（local_guides_v1）生成手账本，旧数据不修改、不删除，手账不丢。
 class JournalBookStore {
   static const _key = 'journal_books_v1';
+  static const _backupKey = 'journal_books_v1_backup';
+  static const _quarantineKey = 'journal_books_v1_quarantine';
   static const _uuid = Uuid();
 
+  /// 逐本容错：坏一本不连累全部；整表坏了回退上一份备份，
+  /// 坏原文隔离留档，绝不让下一次保存把手账覆盖没。
   Future<List<JournalBook>> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
     if (raw == null || raw.isEmpty) return [];
+    final books = _parse(raw);
+    if (books != null) return books;
+    await prefs.setString(_quarantineKey, raw);
+    final backup = prefs.getString(_backupKey);
+    if (backup != null && backup.isNotEmpty) {
+      final restored = _parse(backup);
+      if (restored != null) return restored;
+    }
+    return [];
+  }
+
+  List<JournalBook>? _parse(String raw) {
     try {
-      return [
-        for (final b in (jsonDecode(raw) as List))
-          if (b is Map<String, dynamic>) JournalBook.fromMap(b),
-      ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      final list = jsonDecode(raw);
+      if (list is! List) return null;
+      final books = <JournalBook>[];
+      for (final b in list) {
+        if (b is! Map<String, dynamic>) continue;
+        try {
+          books.add(JournalBook.fromMap(b));
+        } catch (_) {
+          // 单本坏了跳过，其余照常打开。
+        }
+      }
+      return books..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     } catch (_) {
-      return [];
+      return null;
     }
   }
 
   Future<void> saveAll(List<JournalBook> books) async {
     final prefs = await SharedPreferences.getInstance();
+    final previous = prefs.getString(_key);
+    if (previous != null && previous.isNotEmpty) {
+      await prefs.setString(_backupKey, previous);
+    }
     await prefs.setString(
         _key, jsonEncode(books.map((b) => b.toMap()).toList()));
+  }
+
+  /// 备份导出：全部手账 JSON（不含照片文件本身，路径随本走）。
+  Future<String> exportJson() async {
+    final books = await load();
+    return jsonEncode({
+      'app': 'travelcraft-journal',
+      'version': 1,
+      'books': books.map((b) => b.toMap()).toList(),
+    });
+  }
+
+  /// 备份导入：按 id 合并，新的覆盖旧的，不删本机独有的本子。
+  /// 格式不对抛 FormatException，调用方提示用户，不动现有数据。
+  Future<int> importJson(String raw) async {
+    final decoded = jsonDecode(raw);
+    final list = decoded is Map ? decoded['books'] : decoded;
+    if (list is! List) throw const FormatException('not a backup');
+    final incoming = <JournalBook>[];
+    for (final b in list) {
+      if (b is Map<String, dynamic>) {
+        try {
+          incoming.add(JournalBook.fromMap(b));
+        } catch (_) {}
+      }
+    }
+    if (incoming.isEmpty) throw const FormatException('empty backup');
+    final books = await load();
+    for (final book in incoming) {
+      final i = books.indexWhere((b) => b.id == book.id);
+      if (i < 0) {
+        books.insert(0, book);
+      } else if (book.updatedAt.isAfter(books[i].updatedAt)) {
+        books[i] = book;
+      }
+    }
+    await saveAll(books);
+    return incoming.length;
   }
 
   Future<void> delete(String id) async {

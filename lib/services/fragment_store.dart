@@ -83,7 +83,8 @@ class FragmentStore {
           ),
     ];
     if (created.isEmpty) return const [];
-    final list = await load()..insertAll(0, created);
+    final list = await load()
+      ..insertAll(0, created);
     await _save(list);
     return created;
   }

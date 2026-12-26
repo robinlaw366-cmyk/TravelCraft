@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
@@ -118,6 +119,65 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const HelpPage()),
                   ),
+                ),
+                const IosRowDivider(),
+                IosListRow(
+                  icon: CupertinoIcons.square_arrow_up_fill,
+                  brickColor: t.brickTeal,
+                  title: '导出备份',
+                  subtitle: '全部手账复制到剪贴板，自己存好',
+                  showChevron: true,
+                  onTap: () async {
+                    final json = await JournalBookStore().exportJson();
+                    await Clipboard.setData(ClipboardData(text: json));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('备份已复制，粘到备忘录存好')));
+                  },
+                ),
+                const IosRowDivider(),
+                IosListRow(
+                  icon: CupertinoIcons.square_arrow_down_fill,
+                  brickColor: t.brickAmber,
+                  title: '导入备份',
+                  subtitle: '粘贴备份内容，按本子合并，不删现有的',
+                  showChevron: true,
+                  onTap: () async {
+                    final controller = TextEditingController();
+                    final raw = await showDialog<String>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('导入备份'),
+                        content: TextField(
+                          controller: controller,
+                          maxLines: 6,
+                          decoration:
+                              const InputDecoration(hintText: '把备份内容粘到这里'),
+                        ),
+                        actions: [
+                          TextButton(
+                              onPressed: () => Navigator.pop(c),
+                              child: const Text('取消')),
+                          TextButton(
+                              onPressed: () =>
+                                  Navigator.pop(c, controller.text.trim()),
+                              child: const Text('合并进来')),
+                        ],
+                      ),
+                    );
+                    if (raw == null || raw.isEmpty || !context.mounted) return;
+                    try {
+                      final count = await JournalBookStore().importJson(raw);
+                      await _load();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('已合并 $count 本手账')));
+                    } catch (_) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('这份内容不像旅记备份，没动现有手账')));
+                    }
+                  },
                 ),
                 const IosRowDivider(),
                 IosListRow(

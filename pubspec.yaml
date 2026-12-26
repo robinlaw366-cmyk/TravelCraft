@@ -1,7 +1,7 @@
 name: travelcraft
 description: "旅记 - 一本旅行手账"
 publish_to: 'none'
-version: 2.7.0+270
+version: 2.8.0+280
 
 environment:
   sdk: ^3.6.0
@@ -27,6 +27,7 @@ dependencies:
   share_plus: ^10.0.0
   uuid: ^4.4.0
   image_picker: ^1.0.7
+  path_provider: ^2.1.5
 
   # 液态玻璃（iOS 原生/shader，见 docs/design/liquid-glass-package.md）
   adaptive_liquid_glass: ^0.11.0
