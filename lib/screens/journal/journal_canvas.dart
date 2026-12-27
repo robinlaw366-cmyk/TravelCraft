@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../models/journal_book.dart';
+import '../../services/photo_vault.dart';
 import '../../theme/app_tokens.dart';
 import '../../theme/paper_tokens.dart';
 import '../../utils/money_mask.dart';
@@ -403,7 +404,7 @@ class _ElementViewState extends State<_ElementView> {
             height: width * 0.66,
             child: e.content.isEmpty
                 ? GeneratedLandscape(seed: e.colorSeed + e.id.hashCode)
-                : Image.file(File(e.content),
+                : Image.file(File(PhotoVault.resolveDisplay(e.content)),
                     fit: BoxFit.cover,
                     cacheWidth: 720,
                     errorBuilder: (_, __, ___) =>

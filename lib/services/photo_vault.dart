@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../models/journal_book.dart';
 import 'journal_book_store.dart';
 
 /// 照片保险柜：选图后拷进应用文档目录，清相册缓存/换相册路径也不丢图。
@@ -17,14 +18,95 @@ import 'journal_book_store.dart';
 /// journal_photos/ 一层内文件名形如 uuid 加扩展名的普通文件；
 /// journal 三个 key 一个都不存在或 prefs 读取失败时整轮跳过
 /// （fail-closed：删错一张比不清理严重得多）。
+///
+/// 路径自愈（2.14.0）：元素里存的是拷贝当时的绝对路径，iOS
+/// 容器路径变化后前缀失效、照片还在 journal_photos/ 里却全
+/// 变占位。显示面统一走 resolveDisplay 确定性重拼（只认自己
+/// 造的 uuid 文件名＋journal_photos 段，不猜测、不改道非保险
+/// 柜路径）；启动时 repairStoredPaths 把目标文件真实存在的
+/// 路径写回主库，修不了的原样保留＋占位，绝不静默清引用。
 abstract final class PhotoVault {
   static const _uuid = Uuid();
   static final _ownName = RegExp(
       r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[A-Za-z0-9]{1,8}$');
 
+  /// 当前保险柜目录缓存：启动 prime 一次，build 里零 IO 解析。
+  static String? _vaultDirPath;
+
   static Future<Directory> _photoDir() async {
     final docs = await getApplicationDocumentsDirectory();
-    return Directory('${docs.path}/journal_photos');
+    final dir = Directory('${docs.path}/journal_photos');
+    _vaultDirPath = dir.path;
+    return dir;
+  }
+
+  /// 启动时缓存保险柜目录供显示面同步解析；失败不抛错，
+  /// resolveDisplay 回退存储路径（旧行为，占位兜底）。
+  static Future<void> prime() async {
+    try {
+      await _photoDir();
+    } catch (_) {
+      // 目录拿不到就不自愈，绝不挡启动。
+    }
+  }
+
+  /// 显示路径解析（纯函数）：存储路径是保险柜文件（uuid 文件
+  /// 名＋journal_photos 段，或裸文件名）时重拼到当前保险柜
+  /// 目录；其余（相册原路径回退、旧攻略 URL、异名文件、目录
+  /// 未知）原样返回。文件不存在时由显示面占位兜底，数据不动。
+  static String resolveDisplay(String stored, {String? dirOverride}) {
+    final dir = dirOverride ?? _vaultDirPath;
+    if (dir == null || dir.isEmpty || stored.isEmpty) return stored;
+    final name = stored.split('/').last;
+    if (!_ownName.hasMatch(name)) return stored;
+    final inVault = stored == name ||
+        stored.contains('/journal_photos/') ||
+        stored.startsWith('journal_photos/');
+    if (!inVault) return stored;
+    return '$dir/$name';
+  }
+
+  /// 落盘修正：逐本逐页逐照片元素，解析路径与存储不同且目标
+  /// 文件真实存在才写回（模型层改 content，不碰用户文字与
+  /// 隔离原文）；目标不存在（异机备份等）原样保留。返回修正
+  /// 张数。任何失败返回 0，不挡启动与编排。
+  static Future<int> repairStoredPaths({Directory? dirOverride}) async {
+    try {
+      final dir = dirOverride ?? await _photoDir();
+      final store = JournalBookStore();
+      final books = await store.load();
+      var repaired = 0;
+      final existsCache = <String, bool>{};
+      Future<bool> exists(String path) async =>
+          existsCache[path] ??= await File(path).exists();
+      final fixed = <JournalBook>[];
+      for (final book in books) {
+        var bookChanged = false;
+        final pages = <JournalPage>[];
+        for (final page in book.pages) {
+          final elements = <CanvasElement>[];
+          for (final e in page.elements) {
+            if (e.type == CanvasElementType.photo && e.content.isNotEmpty) {
+              final resolved =
+                  resolveDisplay(e.content, dirOverride: dir.path);
+              if (resolved != e.content && await exists(resolved)) {
+                elements.add(e.copyWith(content: resolved));
+                repaired++;
+                bookChanged = true;
+                continue;
+              }
+            }
+            elements.add(e);
+          }
+          pages.add(page.copyWith(elements: elements));
+        }
+        fixed.add(bookChanged ? book.copyWith(pages: pages) : book);
+      }
+      if (repaired > 0) await store.saveAll(fixed);
+      return repaired;
+    } catch (_) {
+      return 0;
+    }
   }
 
   static Future<String> keep(String sourcePath) async {

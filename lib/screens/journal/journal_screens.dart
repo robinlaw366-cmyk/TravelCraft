@@ -846,7 +846,7 @@ class _CoverArt extends StatelessWidget {
     for (final page in book.pages) {
       for (final e in page.elements) {
         if (e.type == CanvasElementType.photo && e.content.isNotEmpty) {
-          return Image.file(File(e.content),
+          return Image.file(File(PhotoVault.resolveDisplay(e.content)),
               fit: BoxFit.cover,
               cacheWidth: 240,
               errorBuilder: (_, __, ___) =>
