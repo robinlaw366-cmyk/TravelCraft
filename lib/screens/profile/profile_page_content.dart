@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/fragment_store.dart';
 import '../../services/journal_book_store.dart';
+import '../../services/photo_vault.dart';
 import '../../theme/app_tokens.dart';
 import '../../theme/design_tokens.dart';
 import '../../widgets/ui/ios_grouped_list.dart';
@@ -26,6 +27,8 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
   int _books = 0;
   int _pages = 0;
   int _materials = 0;
+  int? _photoBytes;
+  bool _cleaning = false;
 
   @override
   void initState() {
@@ -36,11 +39,13 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
   Future<void> _load() async {
     final books = await JournalBookStore().load();
     final fragments = await FragmentStore().load();
+    final photos = await PhotoVault.usage();
     if (!mounted) return;
     setState(() {
       _books = books.length;
       _pages = books.fold(0, (sum, b) => sum + b.pages.length);
       _materials = fragments.length;
+      _photoBytes = photos.bytes;
     });
   }
 
@@ -195,6 +200,37 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                   },
                 ),
                 const IosRowDivider(),
+                // 本机空间可见但不打扰（2.13.0，与小程序同口径）：
+                // 点按只清无任何引用且过宽限期的照片，结果明说。
+                IosListRow(
+                  icon: CupertinoIcons.archivebox_fill,
+                  brickColor: t.brickGray,
+                  title: '本机空间',
+                  subtitle: _cleaning
+                      ? '清理中…'
+                      : _photoBytes == null
+                          ? '点按清理无用照片'
+                          : '照片 ${(_photoBytes! / 1048576).toStringAsFixed(1)} MB · 点按清理无用照片',
+                  showChevron: true,
+                  onTap: _cleaning
+                      ? null
+                      : () async {
+                          setState(() => _cleaning = true);
+                          final r = await PhotoVault.cleanupOrphans();
+                          final photos = await PhotoVault.usage();
+                          if (!mounted || !context.mounted) return;
+                          setState(() {
+                            _cleaning = false;
+                            _photoBytes = photos.bytes;
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text(r.removed > 0
+                                ? '已清理 ${r.removed} 张无用照片，腾出 ${(r.freedBytes / 1048576).toStringAsFixed(1)} MB'
+                                : '没有无用照片，空间很干净'),
+                          ));
+                        },
+                ),
+                const IosRowDivider(),
                 IosListRow(
                   icon: CupertinoIcons.info_circle_fill,
                   brickColor: t.inkHint,
@@ -203,7 +239,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                   onTap: () => showAboutDialog(
                     context: context,
                     applicationName: '旅记',
-                    applicationVersion: '2.12.0',
+                    applicationVersion: '2.13.0',
                     applicationLegalese: '© 2026 旅记 · 一本手账，记下这一路',
                   ),
                 ),

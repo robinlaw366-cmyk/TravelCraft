@@ -1,7 +1,7 @@
 name: travelcraft
 description: "旅记 - 一本旅行手账"
 publish_to: 'none'
-version: 2.12.0+2120
+version: 2.13.0+2130
 
 environment:
   sdk: ^3.6.0

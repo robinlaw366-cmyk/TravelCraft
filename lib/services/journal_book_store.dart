@@ -13,6 +13,10 @@ class JournalBookStore {
   static const _quarantineKey = 'journal_books_v1_quarantine';
   static const _uuid = Uuid();
 
+  /// 主库/轮换备份/隔离原文：照片孤儿清理的引用面与 fail-closed
+  /// 护栏（三个都不存在＝引用不可证，整轮不删，见 PhotoVault）。
+  static const knownKeys = [_key, _backupKey, _quarantineKey];
+
   /// 逐本容错：坏一本不连累全部；整表坏了回退上一份备份，
   /// 坏原文隔离留档，绝不让下一次保存把手账覆盖没。
   Future<List<JournalBook>> load() async {
