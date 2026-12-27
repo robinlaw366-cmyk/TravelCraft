@@ -102,3 +102,14 @@ List<CanvasElement> arrangeCollage(List<CanvasElement> elements) {
         ),
   ];
 }
+
+/// 长卷分段：每段最多 4 页，超长卷分多张图一次分享，
+/// 不靠降像素硬撑单张巨图（生成失败只有重试同一条死路）。
+/// 返回 [start, end) 页区间；0 页也给一段（刊头+目录+尾页）。
+List<(int, int)> longScrollSegments(int pageCount, {int perSegment = 4}) {
+  if (pageCount <= 0) return const [(0, 0)];
+  return [
+    for (var start = 0; start < pageCount; start += perSegment)
+      (start, start + perSegment > pageCount ? pageCount : start + perSegment),
+  ];
+}

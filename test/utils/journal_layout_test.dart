@@ -26,4 +26,13 @@ void main() {
     expect(out[1].y, greaterThan(.75));
     expect(out[2].x, greaterThan(out[1].x));
   });
+  test('长卷分段每段 ≤4 页、覆盖全部页', () {
+    expect(longScrollSegments(0), [(0, 0)]);
+    expect(longScrollSegments(1), [(0, 1)]);
+    expect(longScrollSegments(4), [(0, 4)]);
+    expect(longScrollSegments(9), [(0, 4), (4, 8), (8, 9)]);
+    for (final (a, b) in longScrollSegments(30)) {
+      expect(b - a, lessThanOrEqualTo(4));
+    }
+  });
 }

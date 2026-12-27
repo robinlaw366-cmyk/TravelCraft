@@ -70,4 +70,15 @@ void main() {
     await expectLater(store.importJson('随便一段话'), throwsFormatException);
     expect((await store.load()).length, 3);
   });
+
+  test('导入旧备份盖不过新数据时计数为 0，不撒谎', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = JournalBookStore();
+    await store.saveAll([_book('b1', '新版', DateTime(2026, 6))]);
+    final stale = jsonEncode({
+      'books': [_book('b1', '旧版', DateTime(2026)).toMap()],
+    });
+    expect(await store.importJson(stale), 0);
+    expect((await store.load()).single.title, '新版');
+  });
 }

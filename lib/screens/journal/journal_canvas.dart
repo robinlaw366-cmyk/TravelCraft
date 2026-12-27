@@ -7,10 +7,7 @@ import 'package:flutter/material.dart';
 import '../../models/journal_book.dart';
 import '../../theme/app_tokens.dart';
 import '../../theme/paper_tokens.dart';
-
-/// 脱敏金额识别：注脚/tag 里写了钱数，分享时一并藏起。
-bool _hasMoney(String content) =>
-    RegExp(r'[¥￥]\s*\d|\d+\s*(元|块)|人均|总共花').hasMatch(content);
+import '../../utils/money_mask.dart';
 
 Color paperColor(BuildContext context, JournalBookStyle style) {
   final p = context.paper;
@@ -175,7 +172,7 @@ class JournalCanvas extends StatelessWidget {
                 for (final e in sorted)
                   if (!(desensitized &&
                       (e.type == CanvasElementType.ticket ||
-                          _hasMoney(e.content))))
+                          hasMoneyContent(e.content))))
                     _ElementView(
                       element: e,
                       pageWidth: w,
@@ -329,59 +326,63 @@ class _ElementViewState extends State<_ElementView> {
         ]),
       ),
     );
+    // 坐标真话：x/y 都是元素中心。纵向用 FractionalTranslation
+    // 按真实高度居中，不按类型猜系数——同 y 的元素视觉中心对齐。
     return Positioned(
       left: e.x * widget.pageWidth - width / 2,
-      top: e.y * widget.pageHeight -
-          width *
-              switch (e.type) {
-                CanvasElementType.photo => 0.36,
-                CanvasElementType.mapCard => 0.28,
-                CanvasElementType.sticker => 0.25,
-                _ => 0.09,
-              },
-      child: widget.editing
-          ? GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => widget.onSelect?.call(e.id),
-              onDoubleTap: () {
-                widget.onSelect?.call(e.id);
-                widget.onDoubleTapElement?.call(e);
-              },
-              onLongPress: () {
-                widget.onSelect?.call(e.id);
-                widget.onLongPressElement?.call(e);
-              },
-              onScaleStart: (d) {
-                _start = e;
-                _focalStart = d.focalPoint;
-                widget.onSelect?.call(e.id);
-                widget.onGestureStart?.call();
-              },
-              onScaleUpdate: (d) {
-                final s = _start;
-                if (s == null) return;
-                var nx =
-                    s.x + (d.focalPoint.dx - _focalStart.dx) / widget.pageWidth;
-                var ny = s.y +
-                    (d.focalPoint.dy - _focalStart.dy) / widget.pageHeight;
-                if (widget.snapEnabled) {
-                  nx = snapValue(nx);
-                  ny = snapValue(ny);
-                }
-                widget.onChanged?.call(s.copyWith(
-                  x: nx.clamp(0.05, 0.95),
-                  y: ny.clamp(0.05, 0.95),
-                  scale: (s.scale * d.scale).clamp(0.4, 2.6),
-                  rotation: s.rotation + d.rotation,
-                ));
-              },
-              onScaleEnd: (_) {
-                _start = null;
-                widget.onGestureEnd?.call();
-              },
-              child: child,
-            )
-          : child,
+      top: e.y * widget.pageHeight,
+      child: FractionalTranslation(
+        translation: const Offset(0, -0.5),
+        child: widget.editing
+            ? GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => widget.onSelect?.call(e.id),
+                onDoubleTap: () {
+                  widget.onSelect?.call(e.id);
+                  widget.onDoubleTapElement?.call(e);
+                },
+                onLongPress: () {
+                  widget.onSelect?.call(e.id);
+                  widget.onLongPressElement?.call(e);
+                },
+                onScaleStart: (d) {
+                  _start = e;
+                  _focalStart = d.focalPoint;
+                  widget.onSelect?.call(e.id);
+                  widget.onGestureStart?.call();
+                },
+                onScaleUpdate: (d) {
+                  final s = _start;
+                  if (s == null) return;
+                  var nx = s.x +
+                      (d.focalPoint.dx - _focalStart.dx) / widget.pageWidth;
+                  var ny = s.y +
+                      (d.focalPoint.dy - _focalStart.dy) / widget.pageHeight;
+                  if (widget.snapEnabled) {
+                    // 吸附与纸面点阵同格（18px）：中心吸到点上，
+                    // 纵横按各自边长换算，阈值约 4px 轻吸不抢手。
+                    nx = snapValue(nx,
+                        grid: CollageGrammar.dotGrid / widget.pageWidth,
+                        threshold: 4 / widget.pageWidth);
+                    ny = snapValue(ny,
+                        grid: CollageGrammar.dotGrid / widget.pageHeight,
+                        threshold: 4 / widget.pageHeight);
+                  }
+                  widget.onChanged?.call(s.copyWith(
+                    x: nx.clamp(0.05, 0.95),
+                    y: ny.clamp(0.05, 0.95),
+                    scale: (s.scale * d.scale).clamp(0.4, 2.6),
+                    rotation: s.rotation + d.rotation,
+                  ));
+                },
+                onScaleEnd: (_) {
+                  _start = null;
+                  widget.onGestureEnd?.call();
+                },
+                child: child,
+              )
+            : child,
+      ),
     );
   }
 

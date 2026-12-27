@@ -85,16 +85,20 @@ class JournalBookStore {
     }
     if (incoming.isEmpty) throw const FormatException('empty backup');
     final books = await load();
+    var applied = 0;
     for (final book in incoming) {
       final i = books.indexWhere((b) => b.id == book.id);
       if (i < 0) {
         books.insert(0, book);
+        applied++;
       } else if (book.updatedAt.isAfter(books[i].updatedAt)) {
         books[i] = book;
+        applied++;
       }
     }
     await saveAll(books);
-    return incoming.length;
+    // 报真合并数，不报收到数：旧备份盖不过新数据时数字不撒谎。
+    return applied;
   }
 
   Future<void> delete(String id) async {

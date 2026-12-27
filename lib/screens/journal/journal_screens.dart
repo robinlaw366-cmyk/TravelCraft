@@ -18,6 +18,7 @@ import '../../theme/app_tokens.dart';
 import '../../theme/motion_tokens.dart';
 import '../../theme/paper_tokens.dart';
 import '../../utils/journal_layout.dart';
+import '../../utils/money_mask.dart';
 import 'journal_canvas.dart';
 
 const _uuid = Uuid();
@@ -352,7 +353,12 @@ class _BookshelfPageState extends State<BookshelfPage> {
                 _EmptyPaper(
                     icon: CupertinoIcons.search,
                     title: '没找到「$q」',
-                    hint: '换个词试试，或者清掉搜索翻最近几页。'),
+                    hint: '换个词试试，或者清掉搜索翻最近几页。',
+                    actionLabel: '清掉搜索',
+                    onAction: () => setState(() {
+                          _query = '';
+                          _searchController.clear();
+                        })),
               ],
               const SizedBox(height: 16),
               SizedBox(
@@ -1399,6 +1405,7 @@ class _JournalBookPageState extends State<JournalBookPage> {
   String? _pendingGestureSnapshot;
   int _flipDirection = 1;
   bool _editedThisSession = false;
+  bool _savedOnce = false;
 
   JournalPage get _page => _book.pages[_pageIndex];
 
@@ -1425,6 +1432,8 @@ class _JournalBookPageState extends State<JournalBookPage> {
   Future<void> _persist() async {
     _book = _book.copyWith(updatedAt: DateTime.now());
     await JournalBookStore().upsert(_book);
+    // 保存可见：落盘完成才亮「已保存」，不提前报喜。
+    if (mounted && !_savedOnce) setState(() => _savedOnce = true);
   }
 
   void _setElements(List<CanvasElement> elements, {bool snapshot = false}) {
@@ -1989,13 +1998,17 @@ class _JournalBookPageState extends State<JournalBookPage> {
                 onPressed: _undo.canRedo ? _redoOnce : null,
               ),
             ],
-            IconButton(
-              tooltip: '分享长拼图',
-              icon: Icon(CupertinoIcons.share, color: p.inkWarm),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => LongCollagePage(book: _book)),
+            // 分享归阅读态：编辑选中态常驻可点目标守 ≤8，
+            // 也避免编到一半分享出未定稿的样子。
+            if (!_editing)
+              IconButton(
+                tooltip: '分享长拼图',
+                icon: Icon(CupertinoIcons.share, color: p.inkWarm),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => LongCollagePage(book: _book)),
+                ),
               ),
-            ),
             TextButton(
               onPressed: () {
                 final finishing = _editing;
@@ -2192,7 +2205,8 @@ class _JournalBookPageState extends State<JournalBookPage> {
             if (_editing)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('拖动移动 · 双指缩放旋转 · 双击编辑 · 长按更多 · 点空白取消',
+                child: Text(
+                    '${_savedOnce ? '已保存 · ' : '松手自动保存 · '}拖动移动 · 双指缩放旋转 · 双击编辑 · 长按更多 · 点空白取消',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: p.inkWarmSecondary, fontSize: 13)),
               ),
@@ -2248,24 +2262,30 @@ class _LongCollagePageState extends State<LongCollagePage> {
   bool _desensitized = true;
   bool _sharing = false;
   int get pagesCount => _selected.length;
-  final _boundaryKey = GlobalKey();
+  final _segmentKeys = <int, GlobalKey>{};
 
   Future<void> _share() async {
     if (_sharing) return;
     setState(() => _sharing = true);
     try {
-      final boundary = _boundaryKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
-      if (boundary == null) throw StateError('no boundary');
-      // 页多降像素防内存爆：清晰度让位于生成成功。
-      final ratio = pagesCount > 8 ? 1.2 : (pagesCount > 4 ? 1.6 : 2.0);
-      final image = await boundary.toImage(pixelRatio: ratio);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      if (bytes == null) throw StateError('no bytes');
-      await Share.shareXFiles([
-        XFile.fromData(Uint8List.view(bytes.buffer),
-            name: '${widget.book.title}-长拼图.png', mimeType: 'image/png'),
-      ], text: '《${widget.book.title}》手账长图');
+      // 长卷分段导出：每段 ≤4 页、恒 2 倍像素，多张一次分享，
+      // 不再靠降像素硬撑单张巨图。
+      final segments = longScrollSegments(pagesCount);
+      final files = <XFile>[];
+      for (var seg = 0; seg < segments.length; seg++) {
+        final boundary = _segmentKeys[seg]?.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+        if (boundary == null) throw StateError('no boundary');
+        final image = await boundary.toImage(pixelRatio: 2.0);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (bytes == null) throw StateError('no bytes');
+        files.add(XFile.fromData(Uint8List.view(bytes.buffer),
+            name: segments.length == 1
+                ? '${widget.book.title}-长拼图.png'
+                : '${widget.book.title}-长拼图-${seg + 1}.png',
+            mimeType: 'image/png'));
+      }
+      await Share.shareXFiles(files, text: '《${widget.book.title}》手账长图');
     } catch (_) {
       if (mounted) _paperSnack(context, '长图没生成成功', onRetry: _share);
     } finally {
@@ -2337,7 +2357,8 @@ class _LongCollagePageState extends State<LongCollagePage> {
                   ? null
                   : () async {
                       final tags = {
-                        for (final (_, page) in pages) ...page.tags,
+                        for (final (_, page) in pages)
+                          ...visibleTags(page, desensitized: _desensitized),
                       }.take(4).join(' · ');
                       await Clipboard.setData(ClipboardData(
                           text:
@@ -2351,152 +2372,186 @@ class _LongCollagePageState extends State<LongCollagePage> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('分享脱敏'),
-            subtitle: const Text('隐藏票根与金额'),
+            subtitle: Text(_desensitized
+                ? '已藏 ${pages.fold(0, (n, e) => n + desensitizedHiddenCount(e.$2))} 件票根/金额'
+                : '隐藏票根与金额'),
             value: _desensitized,
             onChanged:
                 _sharing ? null : (v) => setState(() => _desensitized = v),
           ),
           const SizedBox(height: 6),
-          Text(pages.isEmpty ? '还没选页，点上面页码选几页再分享。' : '下面就是导出长图的真预览，所见即所得。',
+          Text(
+              pages.isEmpty
+                  ? '还没选页，点上面页码选几页再分享。'
+                  : '下面就是导出长图的真预览，所见即所得。'
+                      '${longScrollSegments(pages.length).length > 1 ? '页多将分 ${longScrollSegments(pages.length).length} 张图一次发出。' : ''}',
               style: TextStyle(color: p.inkWarmSecondary, fontSize: 13)),
           const SizedBox(height: 12),
           // 长卷杂志排版：刊头/双线/章节接缝/folio/tracklist 目录/明信片背尾页。
-          RepaintBoundary(
-            key: _boundaryKey,
-            child: Container(
-              color: paperColor(context, widget.book.style),
-              padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('TRAVEL JOURNAL · LONG SCROLL',
-                        style: Folio.kickerStyle
-                            .copyWith(color: p.inkWarmSecondary)),
-                    const SizedBox(height: 8),
-                    Text(widget.book.title,
-                        style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            color: p.inkWarm)),
-                    const SizedBox(height: 6),
-                    Text(
-                        '${widget.book.destination.isEmpty ? '旅行' : widget.book.destination} · ${pages.length} 页'
-                        '${_desensitized ? ' · 已脱敏' : ''}',
-                        style: TextStyle(color: p.inkWarmSecondary)),
-                    const SizedBox(height: 12),
-                    Container(height: 2.5, color: p.inkWarm),
-                    const SizedBox(height: 3),
-                    Container(height: 0.8, color: p.inkWarm),
-                    const SizedBox(height: 18),
-                    for (final (i, page) in pages) ...[
-                      Row(children: [
-                        Text(Folio.pageNo(i, widget.book.pages.length),
+          // 分段导出：每段 ≤4 页一个 RepaintBoundary，同色段容器
+          // 无缝堆叠，预览与单段时视觉一致，所见即所得。
+          for (var seg = 0;
+              seg < longScrollSegments(pages.length).length;
+              seg++)
+            RepaintBoundary(
+              key: _segmentKeys.putIfAbsent(seg, GlobalKey.new),
+              child: Container(
+                color: paperColor(context, widget.book.style),
+                padding: EdgeInsets.fromLTRB(
+                    22,
+                    seg == 0 ? 26 : 0,
+                    22,
+                    seg == longScrollSegments(pages.length).length - 1
+                        ? 22
+                        : 0),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (seg == 0) ...[
+                        Text('TRAVEL JOURNAL · LONG SCROLL',
                             style: Folio.kickerStyle
-                                .copyWith(color: p.terracotta)),
-                        const SizedBox(width: 10),
-                        Expanded(
-                            child:
-                                Container(height: 0.8, color: p.hairlineWarm)),
-                        if (page.weather != null) ...[
-                          const SizedBox(width: 10),
-                          Text(page.weather!,
-                              style: TextStyle(
-                                  fontSize: 12, color: p.inkWarmSecondary)),
-                        ],
-                      ]),
-                      const SizedBox(height: 10),
-                      JournalCanvas(
-                        page: page,
-                        style: widget.book.style,
-                        desensitized: _desensitized,
-                      ),
-                      const SizedBox(height: 10),
-                      // 接缝线：章节分隔虚线
-                      CustomPaint(
-                          painter: _DashedBorderPainter(color: p.hairlineWarm),
-                          size: const Size(double.infinity, 1)),
-                      const SizedBox(height: 18),
-                    ],
-                    // tracklist 目录
-                    Text('CONTENTS',
-                        style: Folio.kickerStyle
-                            .copyWith(color: p.inkWarmSecondary)),
-                    const SizedBox(height: 8),
-                    for (final (i, page) in pages)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(children: [
-                          Text('${(i + 1).toString().padLeft(2, '0')}',
-                              style: TextStyle(color: p.terracotta)),
+                                .copyWith(color: p.inkWarmSecondary)),
+                        const SizedBox(height: 8),
+                        Text(widget.book.title,
+                            style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w800,
+                                color: p.inkWarm)),
+                        const SizedBox(height: 6),
+                        Text(
+                            '${widget.book.destination.isEmpty ? '旅行' : widget.book.destination} · ${pages.length} 页'
+                            '${_desensitized ? ' · 已脱敏' : ''}',
+                            style: TextStyle(color: p.inkWarmSecondary)),
+                        const SizedBox(height: 12),
+                        Container(height: 2.5, color: p.inkWarm),
+                        const SizedBox(height: 3),
+                        Container(height: 0.8, color: p.inkWarm),
+                        const SizedBox(height: 18),
+                      ],
+                      for (final (i, page) in pages.sublist(
+                          longScrollSegments(pages.length)[seg].$1,
+                          longScrollSegments(pages.length)[seg].$2)) ...[
+                        Row(children: [
+                          Text(Folio.pageNo(i, widget.book.pages.length),
+                              style: Folio.kickerStyle
+                                  .copyWith(color: p.terracotta)),
                           const SizedBox(width: 10),
                           Expanded(
-                              child: Text(
-                                  page.tags.isEmpty
-                                      ? '第 ${i + 1} 页'
-                                      : page.tags.join(' · '),
-                                  style: TextStyle(color: p.inkWarm))),
-                          Text(Folio.pageNo(i, widget.book.pages.length),
-                              style: TextStyle(
-                                  fontSize: 12, color: p.inkWarmSecondary)),
+                              child: Container(
+                                  height: 0.8, color: p.hairlineWarm)),
+                          if (page.weather != null) ...[
+                            const SizedBox(width: 10),
+                            Text(page.weather!,
+                                style: TextStyle(
+                                    fontSize: 12, color: p.inkWarmSecondary)),
+                          ],
                         ]),
-                      ),
-                    const SizedBox(height: 18),
-                    // 明信片背尾页：左留言右邮票框+邮戳
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: p.paperCard,
-                        borderRadius: BorderRadius.circular(PaperRadius.card),
-                        border: Border.all(color: p.hairlineWarm, width: 0.8),
-                      ),
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text('这一趟，慢慢编完了。\n下次出发，再开一本。',
-                                  style:
-                                      TextStyle(color: p.inkWarm, height: 1.5)),
-                            ),
-                            Container(
-                                width: 0.8, height: 84, color: p.hairlineWarm),
-                            const SizedBox(width: 14),
-                            Column(children: [
-                              Container(
-                                width: 52,
-                                height: 64,
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                      color: p.hairlineWarm, width: 1),
-                                  borderRadius:
-                                      BorderRadius.circular(PaperRadius.tag),
-                                ),
-                                child: Icon(CupertinoIcons.placemark,
-                                    color: p.vermilion),
-                              ),
-                              const SizedBox(height: 6),
-                              Transform.rotate(
-                                angle: -0.12,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                        color:
-                                            p.vermilion.withValues(alpha: 0.75),
-                                        width: 1.4),
-                                  ),
-                                  child: Text('旅记',
-                                      style: TextStyle(
-                                          fontSize: 11, color: p.vermilion)),
-                                ),
-                              ),
+                        const SizedBox(height: 10),
+                        JournalCanvas(
+                          page: page,
+                          style: widget.book.style,
+                          desensitized: _desensitized,
+                        ),
+                        const SizedBox(height: 10),
+                        // 接缝线：章节分隔虚线
+                        CustomPaint(
+                            painter:
+                                _DashedBorderPainter(color: p.hairlineWarm),
+                            size: const Size(double.infinity, 1)),
+                        const SizedBox(height: 18),
+                      ],
+                      if (seg ==
+                          longScrollSegments(pages.length).length - 1) ...[
+                        // tracklist 目录
+                        Text('CONTENTS',
+                            style: Folio.kickerStyle
+                                .copyWith(color: p.inkWarmSecondary)),
+                        const SizedBox(height: 8),
+                        for (final (i, page) in pages)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(children: [
+                              Text('${(i + 1).toString().padLeft(2, '0')}',
+                                  style: TextStyle(color: p.terracotta)),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                  child: Text(
+                                      visibleTags(page,
+                                                  desensitized: _desensitized)
+                                              .isEmpty
+                                          ? '第 ${i + 1} 页'
+                                          : visibleTags(page,
+                                                  desensitized: _desensitized)
+                                              .join(' · '),
+                                      style: TextStyle(color: p.inkWarm))),
+                              Text(Folio.pageNo(i, widget.book.pages.length),
+                                  style: TextStyle(
+                                      fontSize: 12, color: p.inkWarmSecondary)),
                             ]),
-                          ]),
-                    ),
-                  ]),
+                          ),
+                        const SizedBox(height: 18),
+                        // 明信片背尾页：左留言右邮票框+邮戳
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: p.paperCard,
+                            borderRadius:
+                                BorderRadius.circular(PaperRadius.card),
+                            border:
+                                Border.all(color: p.hairlineWarm, width: 0.8),
+                          ),
+                          child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text('这一趟，慢慢编完了。\n下次出发，再开一本。',
+                                      style: TextStyle(
+                                          color: p.inkWarm, height: 1.5)),
+                                ),
+                                Container(
+                                    width: 0.8,
+                                    height: 84,
+                                    color: p.hairlineWarm),
+                                const SizedBox(width: 14),
+                                Column(children: [
+                                  Container(
+                                    width: 52,
+                                    height: 64,
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                          color: p.hairlineWarm, width: 1),
+                                      borderRadius: BorderRadius.circular(
+                                          PaperRadius.tag),
+                                    ),
+                                    child: Icon(CupertinoIcons.placemark,
+                                        color: p.vermilion),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Transform.rotate(
+                                    angle: -0.12,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                            color: p.vermilion
+                                                .withValues(alpha: 0.75),
+                                            width: 1.4),
+                                      ),
+                                      child: Text('旅记',
+                                          style: TextStyle(
+                                              fontSize: 11,
+                                              color: p.vermilion)),
+                                    ),
+                                  ),
+                                ]),
+                              ]),
+                        ),
+                      ],
+                    ]),
+              ),
             ),
-          ),
         ],
       ),
     );

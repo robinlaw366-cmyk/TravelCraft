@@ -55,7 +55,7 @@ class PaperTokens {
   final Color polaroid;
   // 拍立得注脚墨：相纸恒奶油色，深色模式下也不能用夜灯墨。
   static const polaroidInk = Color(0xFF3A2E24);
-  static const polaroidMuted = Color(0xFF8A7A68);
+  static const polaroidMuted = Color(0xFF71634F);
 
   /// 和纸胶带色板：6 低饱和色，半透明叠贴；单一胶带色更安静，轮换克制。
   final List<Color> tapeColors;
@@ -79,7 +79,7 @@ class PaperTokens {
     paperDeep: Color(0xFFEFE6D6),
     paperEdge: Color(0xFFE3D7C0),
     inkWarm: Color(0xFF2D2620),
-    inkWarmSecondary: Color(0xFF7A6E5E),
+    inkWarmSecondary: Color(0xFF756857),
     hairlineWarm: Color(0xFFDDD0B8),
     terracotta: Color(0xFFC86A4A),
     olive: Color(0xFF7A8B5E),

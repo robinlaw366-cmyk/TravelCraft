@@ -29,27 +29,48 @@ class Fragment {
 
 class FragmentStore {
   static const _key = 'fragments_v1';
+  static const _backupKey = 'fragments_v1_backup';
+  static const _quarantineKey = 'fragments_v1_quarantine';
   static const _uuid = Uuid();
 
+  /// 与手账本同口径容错：整表坏了隔离留档并回退上一份备份，
+  /// 绝不返回空表让下一次保存把素材覆盖没。
   Future<List<Fragment>> load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
     if (raw == null || raw.isEmpty) return [];
+    final list = _parse(raw);
+    if (list != null) return list;
+    await prefs.setString(_quarantineKey, raw);
+    final backup = prefs.getString(_backupKey);
+    if (backup != null && backup.isNotEmpty) {
+      final restored = _parse(backup);
+      if (restored != null) return restored;
+    }
+    return [];
+  }
+
+  List<Fragment>? _parse(String raw) {
     try {
-      final list = (jsonDecode(raw) as List<dynamic>)
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return null;
+      return decoded
           .whereType<Map<String, dynamic>>()
           .map(Fragment.fromMap)
           .where((f) => f.text.isNotEmpty)
           .toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return list;
     } catch (_) {
-      return [];
+      return null;
     }
   }
 
   Future<void> _save(List<Fragment> fragments) async {
     final prefs = await SharedPreferences.getInstance();
+    final previous = prefs.getString(_key);
+    if (previous != null && previous.isNotEmpty) {
+      await prefs.setString(_backupKey, previous);
+    }
     await prefs.setString(
         _key, jsonEncode(fragments.map((f) => f.toMap()).toList()));
   }

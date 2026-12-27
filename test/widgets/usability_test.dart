@@ -157,6 +157,45 @@ void main() {
     expect(find.text('洱海边的风'), findsOneWidget);
   });
 
+  testWidgets('脱敏藏中文数字金额，计数提示藏了几件', (tester) async {
+    const page = JournalPage(id: 'p1', elements: [
+      CanvasElement(
+          id: 'e1',
+          type: CanvasElementType.text,
+          content: '住宿一千二',
+          x: 0.5,
+          y: 0.4),
+      CanvasElement(
+          id: 'e2',
+          type: CanvasElementType.text,
+          content: '洱海边的风',
+          x: 0.5,
+          y: 0.7),
+    ]);
+    await tester.pumpWidget(_wrap(const Scaffold(
+        body: JournalCanvas(
+            page: page, style: JournalBookStyle.collage, desensitized: true))));
+    await tester.pump();
+    expect(find.text('住宿一千二'), findsNothing);
+    expect(find.text('洱海边的风'), findsOneWidget);
+
+    final book = _book().copyWith(pages: [page]);
+    await tester.pumpWidget(_wrap(LongCollagePage(book: book)));
+    await tester.pump();
+    expect(find.text('已藏 1 件票根/金额'), findsOneWidget);
+  });
+
+  testWidgets('编辑态不常驻分享钮（常驻可点 ≤8），阅读态有', (tester) async {
+    await tester.pumpWidget(
+        _wrap(JournalBookPage(book: _book(), initialEditing: true)));
+    await tester.pump();
+    expect(find.byTooltip('分享长拼图'), findsNothing);
+    await tester.pumpWidget(
+        _wrap(JournalBookPage(key: const ValueKey('read'), book: _book())));
+    await tester.pump();
+    expect(find.byTooltip('分享长拼图'), findsOneWidget);
+  });
+
   testWidgets('示例本可生成且有两页', (tester) async {
     final book = JournalBookStore.exampleBook();
     expect(book.pages.length, 2);

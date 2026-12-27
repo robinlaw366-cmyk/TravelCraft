@@ -18,4 +18,15 @@ void main() {
     expect(list.single.text, '双廊日落');
     expect(await store.add('   '), isNull);
   });
+
+  test('整表损坏回退备份且坏原文隔离，不被下一次保存覆盖没', () async {
+    final store = FragmentStore();
+    await store.add('第一条');
+    await store.add('第二条'); // 备份轮换到只含第一条的版本
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('fragments_v1', '{坏掉的JSON');
+    final restored = await store.load();
+    expect(restored.map((f) => f.text), ['第一条']);
+    expect(prefs.getString('fragments_v1_quarantine'), '{坏掉的JSON');
+  });
 }

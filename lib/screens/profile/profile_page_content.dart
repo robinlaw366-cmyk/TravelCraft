@@ -167,11 +167,26 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                     );
                     if (raw == null || raw.isEmpty || !context.mounted) return;
                     try {
+                      // 导入会覆盖同 id 本子：先留快照，合并后可撤销，
+                      // 与删本/删页/删元素同一撤销口径。
+                      final before = await JournalBookStore().load();
                       final count = await JournalBookStore().importJson(raw);
                       await _load();
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('已合并 $count 本手账')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(count == 0
+                            ? '这份备份比现有手账旧，没覆盖任何一本'
+                            : '已合并 $count 本手账'),
+                        action: count == 0
+                            ? null
+                            : SnackBarAction(
+                                label: '撤销',
+                                onPressed: () async {
+                                  await JournalBookStore().saveAll(before);
+                                  await _load();
+                                },
+                              ),
+                      ));
                     } catch (_) {
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -188,7 +203,7 @@ class _ProfilePageContentState extends State<ProfilePageContent> {
                   onTap: () => showAboutDialog(
                     context: context,
                     applicationName: '旅记',
-                    applicationVersion: '2.11.0',
+                    applicationVersion: '2.12.0',
                     applicationLegalese: '© 2026 旅记 · 一本手账，记下这一路',
                   ),
                 ),

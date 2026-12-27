@@ -15,12 +15,22 @@ void main() {
       for (final p in [PaperTokens.light, PaperTokens.dark]) {
         expect(contrast(p.inkWarm, p.paper), greaterThanOrEqualTo(4.5));
         expect(contrast(p.inkWarm, p.paperCard), greaterThanOrEqualTo(4.5));
+        // 小字对比度双端口径 ≥4.5：次字对纸底/卡纸都达标。
         expect(
-            contrast(p.inkWarmSecondary, p.paper), greaterThanOrEqualTo(3.0));
+            contrast(p.inkWarmSecondary, p.paper), greaterThanOrEqualTo(4.5));
+        expect(contrast(p.inkWarmSecondary, p.paperCard),
+            greaterThanOrEqualTo(4.5));
+        expect(contrast(PaperTokens.polaroidMuted, p.polaroid),
+            greaterThanOrEqualTo(4.5));
         expect(p.tapeColors.length, 6);
         expect(p.tape(0).a, closeTo(0.55, 0.01));
       }
       expect(PaperTokens.light.paper, const Color(0xFFF7F2E9));
+      // 深色小字点缀色对纸底 ≥4.5（folio/注脚小字在用）。
+      final d = PaperTokens.dark;
+      for (final c in [d.terracotta, d.brass, d.olive, d.vermilion]) {
+        expect(contrast(c, d.paper), greaterThanOrEqualTo(4.5));
+      }
     });
 
     test('拼贴语法与 folio 编号', () {
